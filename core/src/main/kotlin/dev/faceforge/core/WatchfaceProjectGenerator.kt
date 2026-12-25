@@ -25,7 +25,7 @@ class FaceAssets(
  *     watchface/index.js
  *     assets/default/bg.png, preview.png, time_0.png ...
  */
-class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.ACTIVE_2_ROUND) {
+class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4) {
 
     fun writeProject(layout: WatchfaceLayout, assets: FaceAssets, appId: Int, directory: File) {
         directory.deleteRecursively()
@@ -55,7 +55,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.ACTIVE
                 "const h = new DeviceRuntimeCore.WidgetFactory(new DeviceRuntimeCore.HmDomApi(__\$\$app\$\$__, __\$\$module\$\$__));\n" +
                 "__\$\$module\$\$__.module = DeviceRuntimeCore.WatchFace({\n${faceBody(layout, assets)}\n});",
         ).toByteArray()
-        imageFiles(layout, assets).forEach { (name, image) -> files["assets/$name"] = TgaEncoder.encode(image) }
+        imageFiles(layout, assets).forEach { (name, image) -> files["assets/$name"] = TgaEncoder.encode(image, spec.premultipliedImages) }
         return files
     }
 

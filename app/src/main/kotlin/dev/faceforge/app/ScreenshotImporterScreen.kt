@@ -108,7 +108,7 @@ fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel) {
 @Composable
 private fun PickStep(pick: () -> Unit) {
     Text("Turn a screenshot into a watch face", style = MaterialTheme.typography.headlineMedium)
-    Text("For the Amazfit Active 2 (Round). A straight-on screenshot works better than a photo of a watch.")
+    Text("For the Amazfit GTR 4. A straight-on screenshot works better than a photo of a watch.")
     Button(onClick = pick, modifier = Modifier.fillMaxWidth()) { Text("Choose screenshot") }
 }
 

@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 
 /** Runs the whole pipeline on a synthetic face whose true geometry is known. */
 class PipelineTest {
-    private val spec = DeviceSpec.ACTIVE_2_ROUND
+    private val spec = DeviceSpec.GTR_4
     private val out = File(System.getProperty("faceforge.out") ?: "build/sample-face")
 
     private val awt = GlyphRenderer { text, height, color, style, cell ->
@@ -99,10 +99,18 @@ class PipelineTest {
 
     @Test fun tgaMatchesOfficialHeader() {
         // Header captured from Zepp's own packager for a 20 x 10 image with alpha.
-        val bytes = TgaEncoder.encode(RgbaImage(20, 10))
+        val bytes = TgaEncoder.encode(RgbaImage(20, 10), premultiplied = false)
         assertEquals("2e010100000001200000000020000a000820534f4d48140000000100", bytes.take(28).joinToString("") { "%02x".format(it) })
         assertEquals(1408, bytes.size)
-        assertEquals(447424, TgaEncoder.encode(RgbaImage(466, 466).circularMasked()).size)
+        assertEquals(447424, TgaEncoder.encode(RgbaImage(466, 466).circularMasked(), premultiplied = true).size)
+    }
+
+    @Test fun multipliesColourByAlphaForGtr4() {
+        // Zepp's packager turns red at alpha 136 into 136,0,0,136 for the GTR 4 and 255,0,0,136 for the Active 2.
+        val image = RgbaImage(16, 1).apply { this[0, 0] = argbOf(136, 255, 0, 0) }
+        fun entry(premultiplied: Boolean) = TgaEncoder.encode(image, premultiplied).drop(68).take(4).map { it.toInt() and 0xFF }
+        assertEquals(listOf(136, 0, 0, 136), entry(true))
+        assertEquals(listOf(255, 0, 0, 136), entry(false))
     }
 
     @Test fun writesCompleteFace() {

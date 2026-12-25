@@ -1,6 +1,6 @@
 # AmazWatch
 
-Turns a screenshot into an installable watch face for the **Amazfit Active 2 (Round)**.
+Turns a screenshot into an installable watch face for the **Amazfit GTR 4**.
 
 Choose a screenshot, fit it to the circle, correct the detected parts, build, install.
 
@@ -16,6 +16,9 @@ Choose a screenshot, fit it to the circle, correct the detected parts, build, in
 
 **Not tested:** the app on a phone, and a face on a real watch.
 Install `sample/face.zpk` before anything else. If it shows up and runs, the package format is right.
+
+The Active 2 (Round) has the same screen and is defined in `DeviceSpec` too; change `GTR_4` to
+`ACTIVE_2_ROUND` in `FaceViewModel` to build for it.
 
 ## Get the APK
 
@@ -59,7 +62,7 @@ flowchart LR
 - Watch faces use `watchface/index.js`. `page/index.js` is for mini apps.
 - The watch does not read PNG. Assets keep the `.png` name but hold a TGA variant (`TgaEncoder`).
 - The container is `.zab` > `.zpk` > `device.zip`. Zepp's QR install takes the `.zpk`.
-- `hmUI` is a global only at API level 1. The watch supports API 4.2, but the generated faces target
+- `hmUI` is a global only at API level 1. The watch supports API 3.5, but the generated faces target
   1.0 so that the phone does not need a JavaScript bundler.
 
 ## Pipeline
@@ -121,7 +124,7 @@ sequenceDiagram
 
 - Android cannot do B-163 out of the box; it needs a small binary-field implementation.
 - Only one app can hold the authenticated session, so Zepp must be disconnected first.
-- Gadgetbridge now lists the Active 2 among watches that use Bluetooth Classic for transfers. The BLE
+- Gadgetbridge lists some newer watches as using Bluetooth Classic for transfers. The BLE
   sequence above comes from a December 2024 copy of its code, so confirm it against current code first.
 - Gadgetbridge is AGPL. Copying its code would put this app under the AGPL too.
 
@@ -130,11 +133,11 @@ sequenceDiagram
 | Value | Where | Now |
 | --- | --- | --- |
 | Screen and preview size | `DeviceSpec` | 466 and 314 |
-| `deviceSource` ids | `DeviceSpec` | 8 ids, Round only |
+| `deviceSource` ids | `DeviceSpec` | 3 ids |
 | API level of generated faces | `DeviceSpec` | 1.0 |
-| Image format | `TgaEncoder` | Chip family "ZPS" |
+| Image format | `TgaEncoder` | `premultipliedImages`: chip family "NXP" |
 | Always-on constant | `WatchfaceProjectGenerator.faceBody` | `ONAL_AOD`, falling back to `ONLY_AOD` |
-| Bluetooth name | `WatchFinder` | Contains "Active 2" |
+| Bluetooth name | `DeviceSpec` | Contains "GTR 4" |
 
 Device list: https://docs.zepp.com/docs/reference/related-resources/device-list/
 
