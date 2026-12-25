@@ -1,0 +1,254 @@
+package dev.faceforge.app
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import dev.faceforge.core.AnalogHands
+import dev.faceforge.core.Box
+import dev.faceforge.core.ColorPicker
+import dev.faceforge.core.ComplicationKind
+import dev.faceforge.core.DeviceSpec
+import dev.faceforge.core.FaceBuilder
+import dev.faceforge.core.HandPose
+import dev.faceforge.core.PreviewRenderer
+import dev.faceforge.core.RgbaImage
+import dev.faceforge.core.TextElement
+import dev.faceforge.core.WatchfaceLayout
+import dev.faceforge.core.WatchfaceProjectGenerator
+import dev.faceforge.core.ZpkPackager
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+enum class Step { PICK, CROP, EDIT, INSTALL }
+
+/** What is selected in the editor: a text box by id, or a hand by name. */
+sealed interface Selection {
+    data class Text(val id: String) : Selection
+    data class Hand(val part: HandPart) : Selection
+}
+
+enum class HandPart(val label: String) { HOUR("Hour hand"), MINUTE("Minute hand"), SECOND("Second hand") }
+
+data class FaceState(
+    val step: Step = Step.PICK,
+    val photo: Bitmap? = null,
+    val cropped: RgbaImage? = null,
+    val croppedBitmap: Bitmap? = null,
+    val layout: WatchfaceLayout = WatchfaceLayout("My face"),
+    val selection: Selection? = null,
+    val liftHands: Boolean = true,
+    val handColor: Int = 0xFFFFFFFF.toInt(),
+    val preview: Bitmap? = null,
+    val packages: ZpkPackager.Packages? = null,
+    val projectZip: ByteArray? = null,
+    val qrText: String? = null,
+    val watch: WatchFinder.Result? = null,
+    val busy: String? = null,
+    val message: String? = null,
+)
+
+class FaceViewModel(application: Application) : AndroidViewModel(application) {
+    val spec = DeviceSpec.ACTIVE_2_ROUND
+    private val builder = FaceBuilder(spec, CanvasGlyphRenderer())
+    private val generator = WatchfaceProjectGenerator(spec)
+    private val packager = ZpkPackager(generator, spec)
+    private val finder = WatchFinder(application)
+
+    /** One id per imported screenshot: re-installing an edited face replaces the earlier version. */
+    private var projectKey = ""
+
+    private val mutable = MutableStateFlow(FaceState())
+    val state: StateFlow<FaceState> = mutable.asStateFlow()
+
+    fun open(uri: Uri) = work("Opening image") {
+        val photo = withContext(Dispatchers.IO) { loadScreenshot(getApplication<Application>().contentResolver, uri) }
+        projectKey = System.currentTimeMillis().toString()
+        mutable.value = FaceState(step = Step.CROP, photo = photo)
+    }
+
+    fun confirmCrop(crop: CropTransform, window: Float) {
+        val photo = state.value.photo ?: return
+        work("Finding the time and complications") {
+            val image = withContext(Dispatchers.Default) { cropToWatch(photo, crop, window, spec.screenSize) }
+            mutable.update {
+                it.copy(
+                    step = Step.EDIT, cropped = image, croppedBitmap = image.toBitmap(), selection = null,
+                    layout = it.layout.copy(texts = emptyList(), hands = null),
+                )
+            }
+            runDetector(OnDeviceDetector(spec), image)
+        }
+    }
+
+    fun detectWithAi(apiKey: String) {
+        val image = state.value.cropped ?: return
+        work("Asking the AI model") { runDetector(VisionModelDetector(apiKey.trim(), spec), image) }
+    }
+
+    private suspend fun runDetector(detector: FaceDetector, image: RgbaImage) {
+        val found = detector.detect(image)
+        mutable.update {
+            it.copy(
+                layout = it.layout.copy(texts = found.texts, hands = found.hands),
+                selection = null,
+                message = if (found.texts.isEmpty() && found.hands == null) "Nothing detected. Add the parts yourself below." else null,
+            )
+        }
+    }
+
+    // ---- editing
+
+    fun select(selection: Selection?) = mutable.update { it.copy(selection = selection) }
+    fun rename(name: String) = editLayout { it.copy(name = name.take(30)) }
+    fun setAlwaysOn(on: Boolean) = editLayout { it.copy(alwaysOnDisplay = on) }
+    fun setLiftHands(lift: Boolean) = mutable.update { it.copy(liftHands = lift) }
+    fun setHandColor(color: Int) = mutable.update { it.copy(handColor = color) }
+
+    fun updateText(id: String, change: (TextElement) -> TextElement) = editLayout { layout ->
+        layout.copy(texts = layout.texts.map { if (it.id == id) change(it).let { e -> e.copy(box = clamp(e.box)) } else it })
+    }
+
+    fun addText(kind: ComplicationKind?) {
+        val size = if (kind == null) Box(133, 190, 200, 70) else Box(198, 300, 70, 26)
+        val element = TextElement(idFor(kind), kind, size, 0xFFFFFFFF.toInt())
+        if (state.value.layout.texts.any { it.id == element.id }) return
+        editLayout { it.copy(texts = it.texts + element) }
+        select(Selection.Text(element.id))
+    }
+
+    fun resampleColor(id: String) {
+        val image = state.value.cropped ?: return
+        updateText(id) { it.copy(color = ColorPicker.textColor(image, it.box)) }
+    }
+
+    fun addHands() {
+        editLayout {
+            it.copy(
+                hands = AnalogHands(
+                    spec.center, spec.center,
+                    HandPose(304.5, 110, 7, 18), HandPose(54.0, 165, 5, 18), null,
+                ),
+            )
+        }
+        select(Selection.Hand(HandPart.HOUR))
+    }
+
+    fun setHand(part: HandPart, pose: HandPose?) = editLayout { layout ->
+        val hands = layout.hands ?: AnalogHands(spec.center, spec.center, null, null, null)
+        val changed = when (part) {
+            HandPart.HOUR -> hands.copy(hour = pose)
+            HandPart.MINUTE -> hands.copy(minute = pose)
+            HandPart.SECOND -> hands.copy(second = pose)
+        }
+        layout.copy(hands = changed.takeIf { it.all.isNotEmpty() })
+    }
+
+    fun movePivot(dx: Int, dy: Int) = editLayout { layout ->
+        layout.copy(hands = layout.hands?.let { it.copy(centerX = it.centerX + dx, centerY = it.centerY + dy) })
+    }
+
+    fun deleteSelection() {
+        when (val s = state.value.selection) {
+            is Selection.Text -> editLayout { l -> l.copy(texts = l.texts.filterNot { it.id == s.id }) }
+            is Selection.Hand -> setHand(s.part, null)
+            null -> return
+        }
+        select(null)
+    }
+
+    private fun editLayout(change: (WatchfaceLayout) -> WatchfaceLayout) =
+        mutable.update { it.copy(layout = change(it.layout)) }
+
+    private fun clamp(box: Box): Box {
+        val w = box.w.coerceIn(8, spec.screenSize)
+        val h = box.h.coerceIn(8, spec.screenSize)
+        return Box(box.x.coerceIn(0, spec.screenSize - w), box.y.coerceIn(0, spec.screenSize - h), w, h)
+    }
+
+    // ---- building and installing
+
+    fun build() {
+        val now = state.value
+        val image = now.cropped ?: return
+        work("Building the watch face") {
+            withContext(Dispatchers.Default) {
+                val layout = now.layout.copy(name = now.layout.name.ifBlank { "My face" })
+                val assets = builder.build(image, layout, now.liftHands, now.handColor)
+                val id = WatchfaceProjectGenerator.appIdFor(projectKey)
+                val packages = packager.build(layout, assets, id, System.currentTimeMillis() / 1000)
+                val folder = File(getApplication<Application>().cacheDir, "project")
+                generator.writeProject(layout, assets, id, folder)
+                val preview = PreviewRenderer.render(layout, assets, spec).toBitmap()
+                val zip = zipFolder(folder)
+                mutable.update {
+                    it.copy(step = Step.INSTALL, preview = preview, packages = packages, projectZip = zip, qrText = null)
+                }
+            }
+        }
+    }
+
+    fun publish(repository: String, token: String) {
+        val zpk = state.value.packages?.zpk ?: return
+        work("Uploading to GitHub") {
+            // A new name every time, because GitHub caches raw files for several minutes.
+            val name = "face-${System.currentTimeMillis()}.zpk"
+            val text = GitHubPublisher(repository.trim(), token.trim()).publish(name, zpk)
+            mutable.update { it.copy(qrText = text) }
+        }
+    }
+
+    fun findWatch() = work("Looking for the watch") {
+        val result = finder.find()
+        mutable.update { it.copy(watch = result) }
+    }
+
+    fun back() = mutable.update {
+        when (it.step) {
+            Step.INSTALL -> it.copy(step = Step.EDIT)
+            Step.EDIT -> it.copy(step = Step.CROP)
+            else -> FaceState()
+        }
+    }
+
+    fun say(message: String?) = mutable.update { it.copy(message = message) }
+
+    private fun work(label: String, block: suspend () -> Unit) {
+        if (state.value.busy != null) return
+        mutable.update { it.copy(busy = label, message = null) }
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutable.update { it.copy(message = e.message ?: "$label failed") }
+            } finally {
+                mutable.update { it.copy(busy = null) }
+            }
+        }
+    }
+
+    private fun zipFolder(folder: File): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            folder.walkTopDown().filter { it.isFile }.forEach {
+                zip.putNextEntry(ZipEntry(it.relativeTo(folder).invariantSeparatorsPath))
+                zip.write(it.readBytes())
+                zip.closeEntry()
+            }
+        }
+        return out.toByteArray()
+    }
+}

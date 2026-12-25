@@ -1,0 +1,137 @@
+package dev.faceforge.core
+
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** true = this pixel must be replaced. */
+class Mask(val width: Int, val height: Int) {
+    val bits = BooleanArray(width * height)
+    operator fun get(x: Int, y: Int) = x in 0 until width && y in 0 until height && bits[y * width + x]
+
+    fun addBox(box: Box, grow: Int = 0) {
+        for (y in max(0, box.y - grow) until min(height, box.y + box.h + grow))
+            for (x in max(0, box.x - grow) until min(width, box.x + box.w + grow)) bits[y * width + x] = true
+    }
+
+    /** Marks the capsule covered by a hand, tail included. */
+    fun addHand(cx: Int, cy: Int, pose: HandPose, grow: Int) {
+        val rad = pose.angle * PI / 180
+        val dx = sin(rad)
+        val dy = -cos(rad)
+        for (y in 0 until height) for (x in 0 until width) {
+            val px = (x - cx).toDouble()
+            val py = (y - cy).toDouble()
+            val along = (px * dx + py * dy).coerceIn(-pose.tail.toDouble() - grow, pose.length.toDouble() + grow)
+            if (hypot(px - along * dx, py - along * dy) <= pose.halfWidth + grow) bits[y * width + x] = true
+        }
+    }
+
+    fun addDisc(cx: Int, cy: Int, radius: Int) {
+        for (y in 0 until height) for (x in 0 until width)
+            if (hypot((x - cx).toDouble(), (y - cy).toDouble()) <= radius) bits[y * width + x] = true
+    }
+}
+
+object Inpainter {
+    /**
+     * For analog hands. Each hidden pixel is filled from the nearest visible pixels on the SAME
+     * circle around the dial centre, so rings, tick tracks and sunburst textures survive.
+     */
+    fun fillAlongRings(image: RgbaImage, mask: Mask, cx: Int, cy: Int): RgbaImage {
+        val out = image.copy()
+        val leftovers = Mask(image.width, image.height)
+        for (y in 0 until image.height) for (x in 0 until image.width) {
+            if (!mask[x, y]) continue
+            val radius = hypot((x - cx).toDouble(), (y - cy).toDouble())
+            val start = kotlin.math.atan2((x - cx).toDouble(), (cy - y).toDouble())
+            val step = 1.0 / max(radius, 1.0)
+            val limit = (PI / step).toInt()
+            fun probe(direction: Int): Pair<Int, Int>? {
+                for (k in 1..limit) {
+                    val t = start + direction * k * step
+                    val sx = (cx + radius * sin(t)).roundToInt()
+                    val sy = (cy - radius * cos(t)).roundToInt()
+                    if (image.contains(sx, sy) && !mask[sx, sy]) return image[sx, sy] to k
+                }
+                return null
+            }
+            val left = probe(-1)
+            val right = probe(1)
+            if (left == null || right == null) {
+                leftovers.bits[y * image.width + x] = true
+            } else {
+                val t = left.second.toDouble() / (left.second + right.second)
+                out[x, y] = lerp(left.first, right.first, t)
+            }
+        }
+        return if (leftovers.bits.any { it }) fillSmooth(out, leftovers) else out
+    }
+
+    /** For text boxes. Push-pull pyramid fill: smooth, fast, no OpenCV needed. */
+    fun fillSmooth(image: RgbaImage, mask: Mask): RgbaImage {
+        class Level(val w: Int, val h: Int) {
+            val c = Array(3) { FloatArray(w * h) }
+            val weight = FloatArray(w * h)
+        }
+        val base = Level(image.width, image.height)
+        for (i in image.argb.indices) if (!mask.bits[i]) {
+            base.c[0][i] = image.argb[i].r.toFloat()
+            base.c[1][i] = image.argb[i].g.toFloat()
+            base.c[2][i] = image.argb[i].b.toFloat()
+            base.weight[i] = 1f
+        }
+        val levels = mutableListOf(base)
+        while (levels.last().w > 1 || levels.last().h > 1) {
+            val s = levels.last()
+            val d = Level((s.w + 1) / 2, (s.h + 1) / 2)
+            for (y in 0 until s.h) for (x in 0 until s.w) {
+                val si = y * s.w + x
+                val di = (y / 2) * d.w + x / 2
+                if (s.weight[si] == 0f) continue
+                for (k in 0..2) d.c[k][di] += s.c[k][si] * s.weight[si]
+                d.weight[di] += s.weight[si]
+            }
+            for (i in d.weight.indices) if (d.weight[i] > 0f) {
+                for (k in 0..2) d.c[k][i] /= d.weight[i]
+                d.weight[i] = 1f
+            }
+            levels += d
+        }
+        for (l in levels.size - 2 downTo 0) {
+            val fine = levels[l]
+            val coarse = levels[l + 1]
+            for (y in 0 until fine.h) for (x in 0 until fine.w) {
+                val i = y * fine.w + x
+                if (fine.weight[i] > 0f) continue
+                val fx = ((x + 0.5f) / 2 - 0.5f).coerceIn(0f, (coarse.w - 1).toFloat())
+                val fy = ((y + 0.5f) / 2 - 0.5f).coerceIn(0f, (coarse.h - 1).toFloat())
+                val x0 = fx.toInt(); val y0 = fy.toInt()
+                val x1 = min(x0 + 1, coarse.w - 1); val y1 = min(y0 + 1, coarse.h - 1)
+                val tx = fx - x0; val ty = fy - y0
+                for (k in 0..2) {
+                    val p = coarse.c[k]
+                    val top = p[y0 * coarse.w + x0] * (1 - tx) + p[y0 * coarse.w + x1] * tx
+                    val bottom = p[y1 * coarse.w + x0] * (1 - tx) + p[y1 * coarse.w + x1] * tx
+                    fine.c[k][i] = top * (1 - ty) + bottom * ty
+                }
+            }
+        }
+        val out = image.copy()
+        for (i in out.argb.indices) if (mask.bits[i]) {
+            out.argb[i] = argbOf(255, base.c[0][i].roundToInt(), base.c[1][i].roundToInt(), base.c[2][i].roundToInt())
+        }
+        return out
+    }
+
+    private fun lerp(p: Int, q: Int, t: Double): Int = argbOf(
+        255,
+        (p.r + (q.r - p.r) * t).roundToInt(),
+        (p.g + (q.g - p.g) * t).roundToInt(),
+        (p.b + (q.b - p.b) * t).roundToInt(),
+    )
+}

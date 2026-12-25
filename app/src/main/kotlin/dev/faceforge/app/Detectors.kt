@@ -1,0 +1,193 @@
+package dev.faceforge.app
+
+import android.util.Base64
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import dev.faceforge.core.AnalogHands
+import dev.faceforge.core.Box
+import dev.faceforge.core.ColorPicker
+import dev.faceforge.core.ComplicationKind
+import dev.faceforge.core.DeviceSpec
+import dev.faceforge.core.FontStyle
+import dev.faceforge.core.HandDetector
+import dev.faceforge.core.HandPose
+import dev.faceforge.core.RgbaImage
+import dev.faceforge.core.TextClassifier
+import dev.faceforge.core.TextElement
+import dev.faceforge.core.TextHit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+data class Detection(val texts: List<TextElement>, val hands: AnalogHands?)
+
+fun interface FaceDetector {
+    suspend fun detect(image: RgbaImage): Detection
+}
+
+/** Default: runs entirely on the phone. ML Kit reads the text, [HandDetector] finds the hands. */
+class OnDeviceDetector(private val spec: DeviceSpec) : FaceDetector {
+    override suspend fun detect(image: RgbaImage): Detection {
+        // Reading at 2x helps with the small text in complications.
+        val zoom = 2
+        val bitmap = image.toBitmap()
+        val large = android.graphics.Bitmap.createScaledBitmap(bitmap, image.width * zoom, image.height * zoom, true)
+        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        val result = try {
+            suspendCancellableCoroutine { continuation ->
+                recognizer.process(InputImage.fromBitmap(large, 0))
+                    .addOnSuccessListener { continuation.resume(it) }
+                    .addOnFailureListener { continuation.resumeWithException(it) }
+            }
+        } finally {
+            recognizer.close()
+        }
+        val hits = result.textBlocks.flatMap { it.lines }.mapNotNull { line ->
+            line.boundingBox?.let { TextHit(line.text, Box(it.left / zoom, it.top / zoom, it.width() / zoom, it.height() / zoom)) }
+        }
+        return withContext(Dispatchers.Default) {
+            val texts = TextClassifier.classify(hits, spec).map { guess ->
+                TextElement(
+                    id = idFor(guess.kind),
+                    kind = guess.kind,
+                    box = guess.box,
+                    color = ColorPicker.textColor(image, guess.box),
+                    font = if (guess.kind == null) FontStyle.BOLD else FontStyle.SANS,
+                    confidence = guess.confidence,
+                )
+            }
+            Detection(texts, HandDetector.detect(image, spec.center, spec.center, texts.map { it.box }))
+        }
+    }
+}
+
+/** Optional: a vision model copes better with busy dials. Sends the cropped image to Anthropic's API. */
+class VisionModelDetector(private val apiKey: String, private val spec: DeviceSpec) : FaceDetector {
+
+    override suspend fun detect(image: RgbaImage): Detection = withContext(Dispatchers.IO) {
+        val content = JSONObject()
+            .put("model", MODEL)
+            .put("max_tokens", 4096)
+            .put(
+                "messages",
+                org.json.JSONArray().put(
+                    JSONObject().put("role", "user").put(
+                        "content",
+                        org.json.JSONArray()
+                            .put(
+                                JSONObject().put("type", "image").put(
+                                    "source",
+                                    JSONObject().put("type", "base64").put("media_type", "image/png")
+                                        .put("data", Base64.encodeToString(image.toPng(), Base64.NO_WRAP)),
+                                ),
+                            )
+                            .put(JSONObject().put("type", "text").put("text", PROMPT)),
+                    ),
+                ),
+            )
+        val connection = URL("https://api.anthropic.com/v1/messages").openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 120_000
+            connection.doOutput = true
+            connection.setRequestProperty("content-type", "application/json")
+            connection.setRequestProperty("anthropic-version", "2023-06-01")
+            connection.setRequestProperty("x-api-key", apiKey)
+            connection.outputStream.use { it.write(content.toString().toByteArray()) }
+            if (connection.responseCode != 200) {
+                val error = connection.errorStream?.bufferedReader()?.readText().orEmpty()
+                throw IOException("AI detection failed (${connection.responseCode}): ${error.take(200)}")
+            }
+            val blocks = JSONObject(connection.inputStream.bufferedReader().readText()).getJSONArray("content")
+            val text = (0 until blocks.length()).map { blocks.getJSONObject(it) }.filter { it.optString("type") == "text" }
+                .joinToString("") { it.getString("text") }
+            parse(text, image)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun parse(reply: String, image: RgbaImage): Detection {
+        val start = reply.indexOf('{')
+        val end = reply.lastIndexOf('}')
+        if (start < 0 || end <= start) throw IOException("The AI reply did not contain a layout")
+        val json = JSONObject(reply.substring(start, end + 1))
+
+        val texts = mutableListOf<TextElement>()
+        val list = json.optJSONArray("texts")
+        for (i in 0 until (list?.length() ?: 0)) {
+            val item = list!!.getJSONObject(i)
+            val name = item.getString("kind")
+            val kind = if (name == "TIME") null else ComplicationKind.entries.firstOrNull { it.name == name } ?: continue
+            if (texts.any { it.kind == kind }) continue
+            val b = item.getJSONArray("box")
+            val x = b.getInt(0).coerceIn(0, spec.screenSize - 8)
+            val y = b.getInt(1).coerceIn(0, spec.screenSize - 8)
+            val box = Box(x, y, b.getInt(2).coerceIn(8, spec.screenSize - x), b.getInt(3).coerceIn(8, spec.screenSize - y))
+            val font = FontStyle.entries.firstOrNull { it.name == item.optString("font") } ?: FontStyle.SANS
+            texts += TextElement(idFor(kind), kind, box, ColorPicker.textColor(image, box), font, item.optDouble("confidence", 0.8).toFloat())
+        }
+
+        val hands = json.optJSONObject("hands")?.let { h ->
+            fun pose(key: String) = h.optJSONObject(key)?.let {
+                HandPose(
+                    angle = it.getDouble("angle").mod(360.0),
+                    length = it.getInt("length").coerceIn(20, spec.center),
+                    halfWidth = (it.getInt("width") / 2).coerceIn(1, 24),
+                    tail = it.optInt("tail", 0).coerceIn(0, 90),
+                )
+            }
+            val pivot = h.optJSONArray("pivot")
+            AnalogHands(
+                pivot?.optInt(0, spec.center) ?: spec.center, pivot?.optInt(1, spec.center) ?: spec.center,
+                pose("hour"), pose("minute"), pose("second"),
+            )
+        }?.takeIf { it.all.isNotEmpty() }
+        return Detection(texts, hands)
+    }
+
+    companion object {
+        // Any vision-capable model works; check the current list at https://docs.claude.com
+        const val MODEL = "claude-sonnet-5-6"
+
+        val PROMPT = """
+            This is a round smartwatch face, exactly 466 x 466 pixels. The origin is the top-left corner,
+            x grows right, y grows down. Find the parts that change over time. Ignore printed dial numerals,
+            tick marks, logos and decoration.
+
+            Reply with one JSON object and nothing else:
+            {
+              "texts": [
+                {"kind": "TIME", "box": [x, y, width, height], "font": "BOLD", "confidence": 0.9}
+              ],
+              "hands": {
+                "pivot": [x, y],
+                "hour":   {"angle": 304.5, "length": 110, "width": 14, "tail": 18},
+                "minute": {"angle": 54.0,  "length": 168, "width": 10, "tail": 18},
+                "second": {"angle": 216.0, "length": 180, "width": 3,  "tail": 36}
+              }
+            }
+
+            Rules:
+            - kind is one of TIME, BATTERY, STEPS, HEART_RATE, CALORIES, TEMPERATURE, DAY, MONTH, WEEKDAY.
+              Use nearby icons to tell bare numbers apart. Use each kind at most once.
+            - TIME covers hours and minutes together, without seconds or AM/PM.
+            - box must hug the glyphs tightly and must not include icons or labels.
+            - font is one of SANS, BOLD, LIGHT, CONDENSED, MONO, SERIF: the closest match.
+            - angle is degrees clockwise from 12 o'clock. length runs from pivot to tip. tail is the part
+              behind the pivot. All in pixels.
+            - The hour hand must sit between hour marks in agreement with the minute hand.
+            - Set "hands" to null on a digital face. Set a missing hand to null.
+        """.trimIndent()
+    }
+}
+
+fun idFor(kind: ComplicationKind?): String = kind?.name?.lowercase() ?: "time"

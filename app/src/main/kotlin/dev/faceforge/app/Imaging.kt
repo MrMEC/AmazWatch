@@ -1,0 +1,92 @@
+package dev.faceforge.app
+
+import android.content.ContentResolver
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ImageDecoder
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.net.Uri
+import dev.faceforge.core.FontStyle
+import dev.faceforge.core.GlyphRenderer
+import dev.faceforge.core.RgbaImage
+import kotlin.math.ceil
+import kotlin.math.max
+
+fun Bitmap.toRgba(): RgbaImage {
+    val pixels = IntArray(width * height)
+    getPixels(pixels, 0, width, 0, 0, width, height)
+    return RgbaImage(width, height, pixels)
+}
+
+fun RgbaImage.toBitmap(): Bitmap = Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888)
+
+/** Loads a picked image upright and no larger than 2048 px, so a 50 MP photo cannot exhaust memory. */
+fun loadScreenshot(resolver: ContentResolver, uri: Uri): Bitmap =
+    ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        val longest = max(info.size.width, info.size.height)
+        if (longest > 2048) {
+            val scale = 2048f / longest
+            decoder.setTargetSize((info.size.width * scale).toInt(), (info.size.height * scale).toInt())
+        }
+    }
+
+/** How the user has placed the screenshot under the round crop window (values in view pixels). */
+data class CropTransform(val scale: Float = 1f, val rotation: Float = 0f, val dx: Float = 0f, val dy: Float = 0f) {
+    /** Maps bitmap pixels into a square window whose side is [window] pixels. */
+    fun matrix(bitmap: Bitmap, window: Float): Matrix {
+        val fit = window / minOf(bitmap.width, bitmap.height)
+        return Matrix().apply {
+            postTranslate(-bitmap.width / 2f, -bitmap.height / 2f)
+            postScale(fit * scale, fit * scale)
+            postRotate(rotation)
+            postTranslate(window / 2 + dx, window / 2 + dy)
+        }
+    }
+}
+
+/** Renders the crop at the watch's native resolution. */
+fun cropToWatch(bitmap: Bitmap, crop: CropTransform, window: Float, size: Int): RgbaImage {
+    val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val matrix = crop.matrix(bitmap, window).apply { postScale(size / window, size / window) }
+    Canvas(out).apply {
+        drawColor(android.graphics.Color.BLACK)
+        drawBitmap(bitmap, matrix, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+    }
+    return out.toRgba().circularMasked()
+}
+
+/** Draws replacement digits and words with the phone's own fonts. */
+class CanvasGlyphRenderer : GlyphRenderer {
+    override fun render(text: String, height: Int, color: Int, font: FontStyle, cellWidth: Int?): RgbaImage {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            typeface = typefaceFor(font)
+            textSize = 100f
+            fontFeatureSettings = "tnum" // equal-width digits, so the clock does not wobble
+        }
+        // Size by digit height: the detected box hugs the digits, not the font's line height.
+        val bounds = Rect()
+        paint.getTextBounds("0", 0, 1, bounds)
+        paint.textSize = 100f * (height - 2) / bounds.height().coerceAtLeast(1)
+        paint.getTextBounds("0", 0, 1, bounds)
+
+        val advance = paint.measureText(text)
+        val width = cellWidth ?: ceil(advance).toInt().coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).drawText(text, (width - advance) / 2, height - 1f - bounds.bottom, paint)
+        return bitmap.toRgba()
+    }
+
+    private fun typefaceFor(font: FontStyle): Typeface = when (font) {
+        FontStyle.SANS -> Typeface.create("sans-serif", Typeface.NORMAL)
+        FontStyle.BOLD -> Typeface.create("sans-serif", Typeface.BOLD)
+        FontStyle.LIGHT -> Typeface.create("sans-serif-light", Typeface.NORMAL)
+        FontStyle.CONDENSED -> Typeface.create("sans-serif-condensed", Typeface.BOLD)
+        FontStyle.MONO -> Typeface.create("monospace", Typeface.BOLD)
+        FontStyle.SERIF -> Typeface.create("serif", Typeface.NORMAL)
+    }
+}

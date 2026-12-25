@@ -1,0 +1,139 @@
+# FaceForge
+
+Turns a screenshot into an installable watch face for the **Amazfit Active 2 (Round)**.
+
+Choose a screenshot, fit it to the circle, correct the detected parts, build, install.
+
+## What has and has not been tested
+
+| Checked | How |
+| --- | --- |
+| Hand detection, background cleaning, text sorting, image encoding, packaging | Automated tests in `core/src/test` |
+| Generated project builds | Built with Zepp's own packager (zpm 3.5.0) without errors |
+| On-phone package has the official shape | Same files and image headers as Zepp's packager. One difference: opaque backgrounds are stored as RGB565, which Zepp uses for images without transparency |
+| Generated scripts run and every image they name exists | Run against a stand-in for the watch runtime |
+| App code compiles | Type-checked against Android 14, with stand-ins for Compose, ML Kit and ZXing |
+
+**Not tested:** a full Gradle build of the app, the app on a phone, and a face on a real watch.
+Install `sample/face.zpk` before anything else. If it shows up and runs, the package format is right.
+
+## Get the APK
+
+- **GitHub:** every push to `main` tests the code, builds it and saves the result as `apk/FaceForge.apk`.
+  Each build is signed with a new debug key, so uninstall the old version before installing a new one.
+- **Android Studio:** open the folder and press Run.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph app [app - Android]
+    UI[Compose screens] --> VM[FaceViewModel]
+    VM --> DET[OnDeviceDetector / VisionModelDetector]
+    VM --> INST[Installers, WatchFinder]
+    GL[CanvasGlyphRenderer]
+  end
+  subgraph core [core - plain Kotlin, no Android]
+    HD[HandDetector, TextClassifier] --> LAY[WatchfaceLayout]
+    LAY --> FB[FaceBuilder + Inpainter]
+    FB --> GEN[WatchfaceProjectGenerator]
+    GEN --> ZPK[ZpkPackager + TgaEncoder]
+  end
+  DET --> HD
+  GL --> FB
+  VM --> FB
+  ZPK --> INST
+```
+
+| Need | Choice | Why |
+| --- | --- | --- |
+| UI | Jetpack Compose, one ViewModel, StateFlow | Three screens and one state object |
+| Text detection | ML Kit (bundled) | Offline |
+| Hand detection | Own Kotlin code | Uses clock geometry; OpenCV would add tens of MB |
+| Hard dials | Vision model, optional, your API key | Copes with textures and sub-dials |
+| Network | HttpURLConnection | Two requests in the whole app, so Retrofit is not worth it |
+| Storage | None yet | Add Room when you want a library of saved faces |
+
+## Corrections to the original brief
+
+- Watch faces use `watchface/index.js`. `page/index.js` is for mini apps.
+- The watch does not read PNG. Assets keep the `.png` name but hold a TGA variant (`TgaEncoder`).
+- The container is `.zab` > `.zpk` > `device.zip`. Zepp's QR install takes the `.zpk`.
+- `hmUI` is a global only at API level 1. The watch supports API 4.2, but the generated faces target
+  1.0 so that the phone does not need a JavaScript bundler.
+
+## Pipeline
+
+1. **Crop.** Pan, zoom and rotate under a round window, then render at 466 x 466.
+2. **Detect.** ML Kit reads text; `TextClassifier` decides what each piece means. `HandDetector`
+   compares each ring of the dial with its median colour, then picks the hour and minute hands that
+   agree with each other.
+3. **Correct.** Drag boxes and hand tips. Bare numbers are guesses: 72 could be heart rate or anything else.
+4. **Clean.** Pixels under hands are filled from the same ring, so tick tracks survive. Text boxes get
+   a smooth fill, which blurs any texture behind them.
+5. **Make assets.** Hands are lifted from the picture or redrawn. Digits are always redrawn in the
+   closest phone font, because a screenshot shows only a few of the ten digits.
+6. **Generate and package.**
+
+Known limits: busy dials with sub-dials confuse the on-device hand detection; photos taken at an angle
+are not straightened; sub-dial hands, progress arcs, seconds and AM/PM are not generated; text always
+follows a straight line. Digital time follows the watch's 12/24-hour setting, but no AM/PM mark is drawn.
+
+## Installing
+
+### Zepp app (keeps your normal setup)
+
+Zepp Developer Mode reads a QR code such as `zpkd1://host/path/face.zpk` and downloads that file over
+https, so the file must be on a public web address. The app uploads it to a public GitHub repository of
+yours and saves the QR code to your gallery.
+
+1. Zepp: Profile > Settings > About, tap the Zepp logo seven times.
+2. Profile > your watch > Developer Mode > + > Scan, then the gallery button.
+
+### Gadgetbridge (no upload)
+
+Gadgetbridge sends `device.zip` over Bluetooth itself. It replaces the Zepp app rather than running beside
+it, and needs the watch's auth key, which is created when the watch is first paired with Zepp.
+
+## Direct Bluetooth: what it would take
+
+Not included. The app only finds the watch. Outline, from reading the open-source Gadgetbridge code:
+
+```mermaid
+sequenceDiagram
+  participant P as Phone
+  participant W as Watch
+  P->>W: connect, discover services, raise MTU, enable notifications
+  P->>W: auth 0x04 + 48-byte ECDH public key (curve B-163)
+  W->>P: 16-byte random + watch public key
+  Note over P: session key = shared secret bytes 8..23 XOR auth key
+  P->>W: auth 0x05 + random encrypted with auth key + random encrypted with session key
+  W->>P: success (0x25 = wrong key)
+  P->>W: firmware channel: request parameters
+  W->>P: chunk size
+  P->>W: type = watchface, size, CRC32, chunk size
+  loop until every byte is acknowledged
+    P->>W: data packets of MTU - 3 bytes
+    W->>P: offset received
+  end
+  P->>W: complete, then finalize
+```
+
+- Android cannot do B-163 out of the box; it needs a small binary-field implementation.
+- Only one app can hold the authenticated session, so Zepp must be disconnected first.
+- Gadgetbridge now lists the Active 2 among watches that use Bluetooth Classic for transfers. The BLE
+  sequence above comes from a December 2024 copy of its code, so confirm it against current code first.
+- Gadgetbridge is AGPL. Copying its code would put this app under the AGPL too.
+
+## Check when firmware changes
+
+| Value | Where | Now |
+| --- | --- | --- |
+| Screen and preview size | `DeviceSpec` | 466 and 314 |
+| `deviceSource` ids | `DeviceSpec` | 8 ids, Round only |
+| API level of generated faces | `DeviceSpec` | 1.0 |
+| Image format | `TgaEncoder` | Chip family "ZPS" |
+| Always-on constant | `WatchfaceProjectGenerator.faceBody` | `ONAL_AOD`, falling back to `ONLY_AOD` |
+| Bluetooth name | `WatchFinder` | Contains "Active 2" |
+
+Device list: https://docs.zepp.com/docs/reference/related-resources/device-list/

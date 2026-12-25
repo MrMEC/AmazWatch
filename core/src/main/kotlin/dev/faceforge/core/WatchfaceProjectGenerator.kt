@@ -1,0 +1,295 @@
+package dev.faceforge.core
+
+import java.io.File
+
+/** Every image a face needs, keyed by the ids used in [WatchfaceLayout]. */
+class FaceAssets(
+    val background: RgbaImage,
+    /** Key: [TextElement.id]. */
+    val glyphs: Map<String, GlyphSet>,
+    val hands: HandSprites? = null,
+)
+
+/**
+ * Turns a layout plus images into a Zepp OS watchface.
+ *
+ * Two outputs from the same data:
+ *  - [writeProject]  a source folder you can open in the Zeus CLI or edit by hand
+ *  - [deviceFiles]   the already-compiled files the watch expects (see [ZpkPackager])
+ *
+ * Folder layout. Watchfaces use `watchface/index.js`; `page/index.js` is only for mini APPS and
+ * a face that has one instead will not start:
+ *
+ *     app.json
+ *     app.js
+ *     watchface/index.js
+ *     assets/default/bg.png, preview.png, time_0.png ...
+ */
+class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.ACTIVE_2_ROUND) {
+
+    fun writeProject(layout: WatchfaceLayout, assets: FaceAssets, appId: Int, directory: File) {
+        directory.deleteRecursively()
+        val images = File(directory, "assets/$TARGET").apply { mkdirs() }
+        File(directory, "watchface").mkdirs()
+        File(directory, "app.json").writeText(sourceAppJson(layout, appId))
+        File(directory, "app.js").writeText("App({\n$APP_BODY\n})\n")
+        File(directory, "watchface/index.js").writeText("WatchFace({\n${faceBody(layout, assets)}\n})\n")
+        imageFiles(layout, assets).forEach { (name, image) -> File(images, name).writeBytes(image.toPng()) }
+    }
+
+    /** Files for device.zip, in the exact shape Zepp's own packager produces. */
+    fun deviceFiles(layout: WatchfaceLayout, assets: FaceAssets, appId: Int, timestampSeconds: Long): Map<String, ByteArray> {
+        val files = linkedMapOf<String, ByteArray>()
+        files["app.json"] = deviceAppJson(layout, appId, timestampSeconds).toByteArray()
+        files["app.js"] = wrap(
+            """
+            __${'$'}${'$'}app${'$'}${'$'}__.__globals__ = {
+              lang: new DeviceRuntimeCore.HmUtils.Lang(DeviceRuntimeCore.HmUtils.getLanguage()),
+              px: DeviceRuntimeCore.HmUtils.getPx(${spec.screenSize})
+            };
+            __${'$'}${'$'}app${'$'}${'$'}__.__globals__.gettext = DeviceRuntimeCore.HmUtils.gettextFactory({}, __${'$'}${'$'}app${'$'}${'$'}__.__globals__.lang, 'en-US');
+            """.trimIndent() + "\n__\$\$app\$\$__.app = DeviceRuntimeCore.App({\n$APP_BODY\n});",
+        ).toByteArray()
+        files["watchface/index.js"] = wrap(
+            "const __\$\$module\$\$__ = __\$\$app\$\$__.current;\n" +
+                "const h = new DeviceRuntimeCore.WidgetFactory(new DeviceRuntimeCore.HmDomApi(__\$\$app\$\$__, __\$\$module\$\$__));\n" +
+                "__\$\$module\$\$__.module = DeviceRuntimeCore.WatchFace({\n${faceBody(layout, assets)}\n});",
+        ).toByteArray()
+        imageFiles(layout, assets).forEach { (name, image) -> files["assets/$name"] = TgaEncoder.encode(image) }
+        return files
+    }
+
+    // ---------------------------------------------------------------- app.json
+
+    private fun appBlock(layout: WatchfaceLayout, appId: Int) = """
+        "configVersion": "v2",
+        "app": {
+          "appId": $appId,
+          "appName": ${quote(layout.name)},
+          "appType": "watchface",
+          "version": { "code": 1, "name": "1.0.0" },
+          "icon": "preview.png",
+          "vender": "FaceForge",
+          "description": "Made with FaceForge"
+        },
+        "permissions": [${layout.texts.mapNotNull { it.kind?.permission }.distinct().joinToString { quote(it) }}],
+        "runtime": {
+          "apiVersion": { "compatible": "${spec.apiCompatible}", "target": "${spec.apiTarget}", "minVersion": "${spec.apiMin}" }
+        },
+        "i18n": { "en-US": { "appName": ${quote(layout.name)} } },
+        "defaultLanguage": "en-US"
+    """.trimIndent().prependIndent("  ")
+
+    private fun moduleBlock(layout: WatchfaceLayout) = """
+        "module": {
+          "watchface": { "path": "watchface/index", "main": 1, "editable": 0, "lockscreen": ${if (layout.alwaysOnDisplay) 1 else 0}, "hightCost": 0 }
+        },
+        "platforms": [
+          ${spec.deviceSources.joinToString(",\n          ") { "{ \"name\": ${quote(spec.name)}, \"deviceSource\": $it }" }}
+        ],
+        "designWidth": ${spec.screenSize}
+    """.trimIndent() // "hightCost" is Zepp's own spelling.
+
+    fun sourceAppJson(layout: WatchfaceLayout, appId: Int): String =
+        "{\n${appBlock(layout, appId)},\n  \"targets\": {\n    \"$TARGET\": {\n${moduleBlock(layout).prependIndent("      ")}\n    }\n  }\n}\n"
+
+    /** The packager flattens the chosen target into the root of app.json. */
+    fun deviceAppJson(layout: WatchfaceLayout, appId: Int, timestampSeconds: Long): String =
+        "{\n${appBlock(layout, appId)},\n${moduleBlock(layout).prependIndent("  ")},\n" +
+            "  \"packageInfo\": { \"mode\": \"production\", \"timeStamp\": $timestampSeconds, \"expiredTime\": 172800, \"zpm\": \"3.5.0\" }\n}\n"
+
+    // ---------------------------------------------------------------- assets
+
+    fun imageFiles(layout: WatchfaceLayout, assets: FaceAssets): Map<String, RgbaImage> {
+        val out = linkedMapOf<String, RgbaImage>()
+        out["bg.png"] = assets.background
+        out["preview.png"] = PreviewRenderer.render(layout, assets, spec).scaledTo(spec.previewSize, spec.previewSize)
+        assets.hands?.let { h ->
+            h.hour?.let { out["hand_hour.png"] = it.image }
+            h.minute?.let { out["hand_minute.png"] = it.image }
+            h.second?.let { out["hand_second.png"] = it.image }
+        }
+        for (element in layout.texts) {
+            val set = glyphsFor(element, assets)
+            set.digits.forEachIndexed { i, image -> out["${element.id}_$i.png"] = image }
+            set.words.forEachIndexed { i, image -> out["${element.id}_word_$i.png"] = image }
+            set.colon?.let { out["${element.id}_colon.png"] = it }
+            set.unit?.let { out["${element.id}_unit.png"] = it }
+            set.minus?.let { out["${element.id}_minus.png"] = it }
+            set.noData?.let { out["${element.id}_none.png"] = it }
+        }
+        return out
+    }
+
+    private fun glyphsFor(element: TextElement, assets: FaceAssets): GlyphSet =
+        requireNotNull(assets.glyphs[element.id]) { "No glyph images were made for ${element.label}" }
+
+    // ---------------------------------------------------------------- watchface/index.js
+
+    private fun faceBody(layout: WatchfaceLayout, assets: FaceAssets): String {
+        val js = StringBuilder()
+        js.line("build() {")
+        js.line("  const NORMAL = hmUI.show_level.ONLY_NORMAL")
+        // Zepp's docs spell this ONAL_AOD; other working faces use ONLY_AOD. Accept either.
+        js.line("  const AOD = hmUI.show_level.ONAL_AOD || hmUI.show_level.ONLY_AOD")
+        js.widget("IMG", "x: 0", "y: 0", "w: ${spec.screenSize}", "h: ${spec.screenSize}", "src: 'bg.png'", "show_level: NORMAL")
+
+        for (element in layout.texts) {
+            val set = glyphsFor(element, assets)
+            when (element.kind) {
+                null -> {
+                    js.clock(element, set, "NORMAL")
+                    if (layout.alwaysOnDisplay) js.clock(element, set, "AOD")
+                }
+                ComplicationKind.DAY -> js.day(element, set)
+                ComplicationKind.MONTH -> js.month(element, set)
+                ComplicationKind.WEEKDAY -> js.weekday(element, set)
+                else -> js.sensorNumber(element, element.kind, set)
+            }
+        }
+
+        // Hands last, so they pass over the complications.
+        val hands = layout.hands
+        val sprites = assets.hands
+        if (hands != null && sprites != null) {
+            js.hand("hour", hands, sprites.hour, "NORMAL")
+            js.hand("minute", hands, sprites.minute, "NORMAL")
+            js.hand("second", hands, sprites.second, "NORMAL")
+            if (layout.alwaysOnDisplay) {
+                js.hand("hour", hands, sprites.hour, "AOD")
+                js.hand("minute", hands, sprites.minute, "AOD")
+            }
+        }
+        js.line("},")
+        js.append("onDestroy() {}")
+        return js.toString()
+    }
+
+    private fun StringBuilder.clock(element: TextElement, set: GlyphSet, level: String) {
+        val p = ClockPlacement.of(element.box, set)
+        val digits = files(element.id, 10)
+        widget(
+            "IMG_TIME",
+            "hour_zero: 1", "hour_startX: ${p.hourX}", "hour_startY: ${p.y}", "hour_array: $digits", "hour_space: 0", "hour_align: hmUI.align.LEFT",
+            "minute_zero: 1", "minute_startX: ${p.minuteX}", "minute_startY: ${p.y}", "minute_array: $digits", "minute_space: 0",
+            "minute_follow: 0", "minute_align: hmUI.align.LEFT",
+            "show_level: $level",
+        )
+        if (set.colon != null) widget("IMG", "x: ${p.colonX}", "y: ${p.y}", "src: '${element.id}_colon.png'", "show_level: $level")
+    }
+
+    private fun StringBuilder.sensorNumber(element: TextElement, kind: ComplicationKind, set: GlyphSet) {
+        val box = element.box
+        val height = set.digits.first().height
+        // Room for the longest value: "100%" or "12345" is wider than what the screenshot showed.
+        val width = maxOf(box.w, set.digits.first().width * (if (kind == ComplicationKind.STEPS) 5 else 4) + (set.unit?.width ?: 0))
+        val options = mutableListOf(
+            "x: ${box.centerX - width / 2}", "y: ${box.centerY - height / 2}", "w: $width", "h: $height",
+            "type: hmUI.data_type.${kind.dataType}",
+            "font_array: ${files(element.id, 10)}", "h_space: 0", "align_h: hmUI.align.CENTER_H",
+        )
+        if (set.unit != null) options += listOf("unit_en", "unit_sc", "unit_tc").map { "$it: '${element.id}_unit.png'" }
+        if (set.unit != null && kind == ComplicationKind.TEMPERATURE) {
+            options += listOf("imperial_unit_en", "imperial_unit_sc", "imperial_unit_tc").map { "$it: '${element.id}_unit.png'" }
+        }
+        if (set.minus != null) options += "negative_image: '${element.id}_minus.png'"
+        if (set.noData != null) options += "invalid_image: '${element.id}_none.png'"
+        options += "show_level: NORMAL"
+        widget("TEXT_IMG", *options.toTypedArray())
+    }
+
+    private fun StringBuilder.day(element: TextElement, set: GlyphSet) {
+        val digit = set.digits.first()
+        val digits = files(element.id, 10)
+        widget(
+            "IMG_DATE",
+            "day_startX: ${element.box.centerX - digit.width}", "day_startY: ${element.box.centerY - digit.height / 2}",
+            "day_sc_array: $digits", "day_tc_array: $digits", "day_en_array: $digits",
+            "day_zero: 1", "day_space: 0", "day_align: hmUI.align.LEFT", "day_is_character: false", "show_level: NORMAL",
+        )
+    }
+
+    private fun StringBuilder.month(element: TextElement, set: GlyphSet) {
+        val word = set.words.first()
+        val names = files("${element.id}_word", 12)
+        widget(
+            "IMG_DATE",
+            "month_startX: ${element.box.centerX - word.width / 2}", "month_startY: ${element.box.centerY - word.height / 2}",
+            "month_sc_array: $names", "month_tc_array: $names", "month_en_array: $names",
+            "month_is_character: true", "show_level: NORMAL",
+        )
+    }
+
+    private fun StringBuilder.weekday(element: TextElement, set: GlyphSet) {
+        val word = set.words.first()
+        val names = files("${element.id}_word", 7)
+        widget(
+            "IMG_WEEK",
+            "x: ${element.box.centerX - word.width / 2}", "y: ${element.box.centerY - word.height / 2}",
+            "week_en: $names", "week_tc: $names", "week_sc: $names", "show_level: NORMAL",
+        )
+    }
+
+    private fun StringBuilder.hand(name: String, hands: AnalogHands, sprite: HandSprite?, level: String) {
+        if (sprite == null) return
+        widget(
+            "TIME_POINTER",
+            "${name}_centerX: ${hands.centerX}", "${name}_centerY: ${hands.centerY}",
+            "${name}_posX: ${sprite.pivotX}", "${name}_posY: ${sprite.pivotY}",
+            "${name}_path: 'hand_$name.png'", "show_level: $level",
+        )
+    }
+
+    private fun files(prefix: String, count: Int) = (0 until count).joinToString(", ", "[", "]") { "'${prefix}_$it.png'" }
+
+    private fun StringBuilder.line(text: String) { append(text).append('\n') }
+
+    private fun StringBuilder.widget(type: String, vararg options: String) {
+        line("  hmUI.createWidget(hmUI.widget.$type, {")
+        options.forEach { line("    $it,") }
+        line("  })")
+    }
+
+    /** Loader code every bundled script carries; the watch runtime expects these names. */
+    private fun wrap(body: String): String = """
+        |try {
+        |(() => {
+        |const __${'$'}${'$'}app${'$'}${'$'}__ = __${'$'}${'$'}hmAppManager${'$'}${'$'}__.currentApp;
+        |$body
+        |})();
+        |} catch (e) {
+        |  console.log('Mini Program Error', e);
+        |  e && e.stack && e.stack.split(/\n/).forEach(i => console.log('error stack', i));
+        |}
+        |""".trimMargin()
+
+    companion object {
+        const val TARGET = "default"
+        private const val APP_BODY = "  globalData: {},\n  onCreate() {},\n  onDestroy() {}"
+
+        /** Stable per-face id, so re-installing an edited face replaces the old one. */
+        fun appIdFor(projectKey: String): Int = 7_000_000 + (projectKey.hashCode().toLong() and 0xFFFFFFFFL).mod(2_000_000L).toInt()
+
+        fun quote(value: String): String = buildString {
+            append('"')
+            for (c in value) when {
+                c == '"' || c == '\\' -> append('\\').append(c)
+                c < ' ' -> append("\\u%04x".format(c.code))
+                else -> append(c)
+            }
+            append('"')
+        }
+    }
+}
+
+/** Where the parts of "10:09" go. Shared by the script and the preview so they always agree. */
+data class ClockPlacement(val hourX: Int, val colonX: Int, val minuteX: Int, val y: Int) {
+    companion object {
+        fun of(box: Box, set: GlyphSet): ClockPlacement {
+            val digit = set.digits.first()
+            val colon = set.colon?.width ?: 0
+            val left = box.centerX - (digit.width * 4 + colon) / 2
+            return ClockPlacement(left, left + digit.width * 2, left + digit.width * 2 + colon, box.centerY - digit.height / 2)
+        }
+    }
+}
