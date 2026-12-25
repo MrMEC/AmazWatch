@@ -17,7 +17,7 @@ import kotlin.coroutines.resume
  * Gadgetbridge is using is already connected, and a second client would only fight with it.
  * The README explains what a direct transport would have to do.
  */
-class WatchFinder(private val context: Context) {
+class WatchFinder(private val context: Context, private val nameContains: String) {
 
     sealed interface Result {
         data class Found(val name: String, val address: String, val paired: Boolean) : Result
@@ -65,9 +65,8 @@ class WatchFinder(private val context: Context) {
         }
     }
 
-    /** VERIFY: the advertised name can change with firmware. The Square model is excluded on purpose. */
     private fun matches(name: String?): Boolean =
-        name != null && name.contains("Active 2", ignoreCase = true) && !name.contains("Square", ignoreCase = true)
+        name != null && name.contains(nameContains, ignoreCase = true)
 
     companion object {
         private const val SCAN_MILLIS = 12_000L

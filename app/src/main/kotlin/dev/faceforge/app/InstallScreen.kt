@@ -128,7 +128,7 @@ private fun ZeppSection(state: FaceState, model: FaceViewModel) {
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Save QR code to gallery") }
         Text(
-            "1. In Zepp, open Profile, Settings, About and tap the Zepp logo seven times.\n" +
+            "1. In Zepp, open your profile (on newer versions, your picture on the Home tab), then Settings, About, and tap the Zepp logo seven times.\n" +
                 "2. Open Profile, your watch, Developer Mode, then +, Scan.\n" +
                 "3. Use the gallery button there and pick the saved QR code.",
         )
@@ -137,7 +137,7 @@ private fun ZeppSection(state: FaceState, model: FaceViewModel) {
 
 private fun describe(result: WatchFinder.Result): String = when (result) {
     is WatchFinder.Result.Found -> "Found ${result.name}" + if (result.paired) ", paired with this phone." else ". It is not paired with this phone."
-    WatchFinder.Result.NotFound -> "No Active 2 found. Keep the watch close and try again."
+    WatchFinder.Result.NotFound -> "Watch not found. Keep it close and try again."
     WatchFinder.Result.BluetoothOff -> "Bluetooth is off."
     WatchFinder.Result.PermissionMissing -> "Allow Nearby devices for AmazWatch in Android settings to look for the watch."
     is WatchFinder.Result.ScanFailed -> "Android could not start the scan (code ${result.code})."

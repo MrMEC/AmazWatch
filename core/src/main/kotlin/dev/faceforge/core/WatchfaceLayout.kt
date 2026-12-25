@@ -1,6 +1,6 @@
 package dev.faceforge.core
 
-/** A rectangle in screen pixels (0..466 on the Active 2 Round). */
+/** A rectangle in screen pixels (0..466 on the GTR 4). */
 data class Box(val x: Int, val y: Int, val w: Int, val h: Int) {
     val centerX: Int get() = x + w / 2
     val centerY: Int get() = y + h / 2

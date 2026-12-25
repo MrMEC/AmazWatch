@@ -4,25 +4,27 @@ import java.io.ByteArrayOutputStream
 
 /**
  * Zepp OS does not decode real PNGs from a package. The official packager rewrites every asset
- * as a TGA variant but KEEPS the .png file name. This is that conversion for the Active 2, whose
- * chip family is "ZPS" in Zepp's tooling (VGLite GPU layout):
+ * as a TGA variant but KEEPS the .png file name. This is that conversion for the GTR 4 (chip
+ * family "NXP" in Zepp's tooling) and the Active 2 ("ZPS"). They differ only in transparency:
  *
  *   - 18-byte TGA header, top-left origin
  *   - 46-byte image id: "SOMH", then the real width as uint16 LE
  *   - rows padded to a multiple of 16 pixels
  *   - opaque image  -> type 2, RGB565 little endian
- *   - with alpha    -> type 1, 8-bit indices into 256 palette entries stored R,G,B,A
+ *   - with alpha    -> type 1, 8-bit indices into 256 palette entries stored R,G,B,A;
+ *                      multiplied by alpha on NXP, untouched on ZPS
  *
  * VERIFY for other watches: older chips use a different palette byte order and row alignment.
  */
 object TgaEncoder {
     private const val ID_LENGTH = 46
 
-    fun encode(image: RgbaImage): ByteArray = if (image.isOpaque) encode565(image) else encodeIndexed(image)
+    fun encode(image: RgbaImage, premultiplied: Boolean): ByteArray =
+        if (image.isOpaque) encode565(image, premultiplied) else encodeIndexed(image, premultiplied)
 
     fun paddedWidth(width: Int): Int = (width + 15) / 16 * 16
 
-    private fun header(image: RgbaImage, indexed: Boolean): ByteArray {
+    private fun header(image: RgbaImage, indexed: Boolean, premultiplied: Boolean): ByteArray {
         val h = ByteArray(18 + ID_LENGTH)
         val stride = paddedWidth(image.width)
         h[0] = ID_LENGTH.toByte()
@@ -40,14 +42,14 @@ object TgaEncoder {
         h[17] = 0x20            // rows run top to bottom
         "SOMH".toByteArray(Charsets.US_ASCII).copyInto(h, 18)
         h[22] = image.width.toByte(); h[23] = (image.width ushr 8).toByte()
-        h[26] = 1               // written by current official tooling
+        h[26] = if (premultiplied) 0 else 1
         return h
     }
 
-    private fun encode565(image: RgbaImage): ByteArray {
+    private fun encode565(image: RgbaImage, premultiplied: Boolean): ByteArray {
         val stride = paddedWidth(image.width)
         val out = ByteArrayOutputStream()
-        out.write(header(image, indexed = false))
+        out.write(header(image, indexed = false, premultiplied))
         for (y in 0 until image.height) for (x in 0 until stride) {
             val c = if (x < image.width) image[x, y] else 0
             val v = ((c.r shr 3) shl 11) or ((c.g shr 2) shl 5) or (c.b shr 3)
@@ -57,14 +59,15 @@ object TgaEncoder {
         return out.toByteArray()
     }
 
-    private fun encodeIndexed(image: RgbaImage): ByteArray {
+    private fun encodeIndexed(image: RgbaImage, premultiplied: Boolean): ByteArray {
         val (palette, indexOf) = Palette.build(image)
         val stride = paddedWidth(image.width)
         val out = ByteArrayOutputStream()
-        out.write(header(image, indexed = true))
+        out.write(header(image, indexed = true, premultiplied))
         for (i in 0 until 256) {
             val c = palette.getOrElse(i) { 0 }
-            out.write(c.r); out.write(c.g); out.write(c.b); out.write(c.a)
+            val scale = if (premultiplied) c.a else 255
+            out.write(c.r * scale / 255); out.write(c.g * scale / 255); out.write(c.b * scale / 255); out.write(c.a)
         }
         for (y in 0 until image.height) for (x in 0 until stride) {
             // Entry 0 is always fully transparent, so padding never shows.

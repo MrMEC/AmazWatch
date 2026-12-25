@@ -60,11 +60,11 @@ data class FaceState(
 )
 
 class FaceViewModel(application: Application) : AndroidViewModel(application) {
-    val spec = DeviceSpec.ACTIVE_2_ROUND
+    val spec = DeviceSpec.GTR_4
     private val builder = FaceBuilder(spec, CanvasGlyphRenderer())
     private val generator = WatchfaceProjectGenerator(spec)
     private val packager = ZpkPackager(generator, spec)
-    private val finder = WatchFinder(application)
+    private val finder = WatchFinder(application, spec.bluetoothName)
 
     /** One id per imported screenshot: re-installing an edited face replaces the earlier version. */
     private var projectKey = ""
