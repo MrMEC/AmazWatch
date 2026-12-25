@@ -8,10 +8,16 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 class MainActivity : ComponentActivity() {
@@ -25,7 +31,17 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(darkColorScheme(primary = Color(0xFF7FD1C0), secondary = Color(0xFFF2B872))) {
                 val state by model.state.collectAsStateWithLifecycle()
                 BackHandler(enabled = state.step != Step.PICK && state.busy == null) { model.back() }
-                if (state.step == Step.INSTALL) InstallScreen(state, model) else ScreenshotImporterScreen(state, model)
+                var settingsOpen by rememberSaveable { mutableStateOf(false) }
+                val openSettings = { settingsOpen = true }
+                // Settings covers the current screen instead of replacing it, so the crop and typed text survive.
+                Box(if (settingsOpen) Modifier.clearAndSetSemantics { } else Modifier) {
+                    if (state.step == Step.INSTALL) InstallScreen(state, model, openSettings)
+                    else ScreenshotImporterScreen(state, model, openSettings)
+                }
+                if (settingsOpen) {
+                    BackHandler { settingsOpen = false }
+                    SettingsScreen(model.spec.name) { settingsOpen = false }
+                }
             }
         }
     }

@@ -37,12 +37,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun InstallScreen(state: FaceState, model: FaceViewModel) {
+fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit) {
     val context = LocalContext.current
     val packages = state.packages ?: return
     val askBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { model.findWatch() }
 
-    Scaffold { insets ->
+    Scaffold(topBar = { MainBar(onSettings) }) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
