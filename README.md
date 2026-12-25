@@ -12,9 +12,9 @@ Choose a screenshot, fit it to the circle, correct the detected parts, build, in
 | Generated project builds | Built with Zepp's own packager (zpm 3.5.0) without errors |
 | On-phone package has the official shape | Same files and image headers as Zepp's packager. One difference: opaque backgrounds are stored as RGB565, which Zepp uses for images without transparency |
 | Generated scripts run and every image they name exists | Run against a stand-in for the watch runtime |
-| App code compiles | Type-checked against Android 14, with stand-ins for Compose, ML Kit and ZXing |
+| The app builds | Full Gradle build on GitHub Actions |
 
-**Not tested:** a full Gradle build of the app, the app on a phone, and a face on a real watch.
+**Not tested:** the app on a phone, and a face on a real watch.
 Install `sample/face.zpk` before anything else. If it shows up and runs, the package format is right.
 
 ## Get the APK
