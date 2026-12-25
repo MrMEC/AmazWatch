@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
@@ -92,7 +94,7 @@ fun InstallScreen(state: FaceState, model: FaceViewModel) {
 @Composable
 private fun ZeppSection(state: FaceState, model: FaceViewModel) {
     val context = LocalContext.current
-    var repository by remember { mutableStateOf("") }
+    var repository by remember { mutableStateOf("MrMEC/AmazWatch") }
     var token by remember { mutableStateOf("") } // memory only, never written to disk
 
     Text("With the Zepp app", style = MaterialTheme.typography.titleLarge)
@@ -103,7 +105,8 @@ private fun ZeppSection(state: FaceState, model: FaceViewModel) {
         OutlinedTextField(
             token, { token = it }, label = { Text("GitHub token") }, singleLine = true,
             supportingText = { Text("Fine-grained, this repository only, Contents: read and write. Not saved.") },
-            visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
         )
         Button(
             onClick = { model.publish(repository, token) },
@@ -119,7 +122,7 @@ private fun ZeppSection(state: FaceState, model: FaceViewModel) {
             onClick = {
                 model.say(
                     runCatching { saveToGallery(context, qr, "faceforge-${System.currentTimeMillis()}.png") }
-                        .fold({ "QR code saved to Pictures/FaceForge." }, { it.message ?: "Could not save the QR code." }),
+                        .fold({ "QR code saved to Pictures/AmazWatch." }, { it.message ?: "Could not save the QR code." }),
                 )
             },
             modifier = Modifier.fillMaxWidth(),
@@ -136,6 +139,6 @@ private fun describe(result: WatchFinder.Result): String = when (result) {
     is WatchFinder.Result.Found -> "Found ${result.name}" + if (result.paired) ", paired with this phone." else ". It is not paired with this phone."
     WatchFinder.Result.NotFound -> "No Active 2 found. Keep the watch close and try again."
     WatchFinder.Result.BluetoothOff -> "Bluetooth is off."
-    WatchFinder.Result.PermissionMissing -> "Allow Nearby devices for FaceForge in Android settings to look for the watch."
+    WatchFinder.Result.PermissionMissing -> "Allow Nearby devices for AmazWatch in Android settings to look for the watch."
     is WatchFinder.Result.ScanFailed -> "Android could not start the scan (code ${result.code})."
 }

@@ -108,7 +108,7 @@ class PipelineTest {
     @Test fun writesCompleteFace() {
         val shot = dial(10, 9, 36)
         val layout = WatchfaceLayout(
-            name = "FaceForge Sample",
+            name = "AmazWatch Sample",
             texts = listOf(
                 TextElement("time", null, Box(150, 290, 166, 44), 0xFFFFFFFF.toInt()),
                 TextElement("battery", ComplicationKind.BATTERY, Box(110, 180, 50, 20), 0xFF66DD88.toInt()),

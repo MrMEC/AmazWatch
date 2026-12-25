@@ -69,8 +69,8 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.ACTIVE
           "appType": "watchface",
           "version": { "code": 1, "name": "1.0.0" },
           "icon": "preview.png",
-          "vender": "FaceForge",
-          "description": "Made with FaceForge"
+          "vender": "AmazWatch",
+          "description": "Made with AmazWatch"
         },
         "permissions": [${layout.texts.mapNotNull { it.kind?.permission }.distinct().joinToString { quote(it) }}],
         "runtime": {

@@ -70,23 +70,29 @@ class GitHubPublisher(private val repository: String, private val token: String)
             connection.doOutput = true
             connection.setRequestProperty("Authorization", "Bearer $token")
             connection.setRequestProperty("Accept", "application/vnd.github+json")
-            val body = JSONObject().put("message", "Add $fileName")
+            val body = JSONObject().put("message", "Add $fileName").put("branch", BRANCH)
                 .put("content", Base64.encodeToString(zpk, Base64.NO_WRAP))
             connection.outputStream.use { it.write(body.toString().toByteArray()) }
             when (val code = connection.responseCode) {
                 200, 201 -> Unit
                 401, 403 -> throw IOException("GitHub refused the token. It needs Contents: read and write on this repository.")
-                404 -> throw IOException("GitHub cannot find $repository with this token")
+                404 -> throw IOException("GitHub cannot find $repository, or its '$BRANCH' branch, with this token")
                 else -> throw IOException("GitHub upload failed ($code)")
             }
             val download = JSONObject(connection.inputStream.bufferedReader().readText())
                 .getJSONObject("content").getString("download_url")
             // Private repositories return a link with an expiring token, which Zepp cannot use.
             if ("token=" in download) throw IOException("$repository is private. Zepp can only download from a public repository.")
+            if (!download.startsWith("https://raw.githubusercontent.com/")) throw IOException("GitHub returned an unexpected address")
             "zpkd1://" + download.removePrefix("https://")
         } finally {
             connection.disconnect()
         }
+    }
+
+    companion object {
+        /** Faces stay off `main`, so `main` can be locked against the token used here. */
+        const val BRANCH = "faces"
     }
 }
 
@@ -101,7 +107,7 @@ fun saveToGallery(context: Context, bitmap: Bitmap, name: String) {
     val values = ContentValues().apply {
         put(MediaStore.Images.Media.DISPLAY_NAME, name)
         put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-        put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/FaceForge")
+        put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/AmazWatch")
     }
     val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
         ?: throw IOException("Could not create the picture")

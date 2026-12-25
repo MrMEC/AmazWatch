@@ -12,10 +12,26 @@ android {
         applicationId = "dev.faceforge.app"
         minSdk = 34
         targetSdk = 35
-        versionCode = 1
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "0.1"
         // Current phones only; add "x86_64" to run it in an emulator.
         ndk { abiFilters += "arm64-v8a" }
+    }
+    signingConfigs {
+        System.getenv("SIGNING_KEY_FILE")?.let { path ->
+            create("personal") {
+                storeFile = file(path)
+                storePassword = System.getenv("SIGNING_PASSWORD")
+                keyAlias = "amazwatch"
+                keyPassword = System.getenv("SIGNING_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            // Not debuggable. Without the personal key it falls back to a throwaway one.
+            signingConfig = signingConfigs.findByName("personal") ?: signingConfigs.getByName("debug")
+        }
     }
     buildFeatures { compose = true }
     compileOptions {

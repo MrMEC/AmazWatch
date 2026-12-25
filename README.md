@@ -1,4 +1,4 @@
-# FaceForge
+# AmazWatch
 
 Turns a screenshot into an installable watch face for the **Amazfit Active 2 (Round)**.
 
@@ -19,8 +19,8 @@ Install `sample/face.zpk` before anything else. If it shows up and runs, the pac
 
 ## Get the APK
 
-- **GitHub:** every push to `main` tests the code, builds it and saves the result as `apk/FaceForge.apk`.
-  Each build is signed with a new debug key, so uninstall the old version before installing a new one.
+- **GitHub:** download `AmazWatch.apk` from the newest entry under Releases. Every push to `main` tests,
+  builds and publishes one.
 - **Android Studio:** open the folder and press Run.
 
 ## Architecture
@@ -84,8 +84,8 @@ follows a straight line. Digital time follows the watch's 12/24-hour setting, bu
 ### Zepp app (keeps your normal setup)
 
 Zepp Developer Mode reads a QR code such as `zpkd1://host/path/face.zpk` and downloads that file over
-https, so the file must be on a public web address. The app uploads it to a public GitHub repository of
-yours and saves the QR code to your gallery.
+https, so the file must be on a public web address. The app uploads it to the `faces` branch of a
+public GitHub repository of yours and saves the QR code to your gallery.
 
 1. Zepp: Profile > Settings > About, tap the Zepp logo seven times.
 2. Profile > your watch > Developer Mode > + > Scan, then the gallery button.
@@ -137,3 +137,15 @@ sequenceDiagram
 | Bluetooth name | `WatchFinder` | Contains "Active 2" |
 
 Device list: https://docs.zepp.com/docs/reference/related-resources/device-list/
+
+## Security
+
+- No key, token or password is stored in this repository or in the app. Tokens typed into the app stay in
+  memory until it closes.
+- Pull requests do not trigger builds. The job that runs project code has read-only access; a separate job
+  publishes. Actions are pinned to exact commits and the Gradle download is checked against a fixed hash.
+- The app's token needs one permission, Contents, on this repository only. That permission can write to any
+  unprotected branch, so `main` should have a ruleset that requires a pull request.
+- Set the `SIGNING_KEY_BASE64` and `SIGNING_PASSWORD` secrets (PKCS12, alias `amazwatch`) so Android only
+  accepts updates signed with your key.
+- Faces uploaded to `faces` are public, and deleting one leaves it in the branch history.
