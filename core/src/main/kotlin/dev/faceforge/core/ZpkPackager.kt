@@ -37,7 +37,7 @@ class ZpkPackager(private val generator: WatchfaceProjectGenerator, private val 
     }
 
     companion object {
-        private fun zip(files: Map<String, ByteArray>): ByteArray {
+        fun zip(files: Map<String, ByteArray>): ByteArray {
             val out = ByteArrayOutputStream()
             ZipOutputStream(out).use { zip ->
                 for ((name, bytes) in files) {

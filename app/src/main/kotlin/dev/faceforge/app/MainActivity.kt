@@ -58,9 +58,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openShared(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND) return
-        intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-            ?.takeIf { it.scheme == "content" } // never a raw file path chosen by another app
-            ?.let(model::open)
+        val uri = when (intent?.action) {
+            Intent.ACTION_SEND -> intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            Intent.ACTION_VIEW -> intent.data
+            else -> null
+        }?.takeIf { it.scheme == "content" } ?: return // never a raw file path chosen by another app
+        if (intent?.type?.startsWith("image/") == true) model.open(uri) else model.openFaceFile(uri)
     }
 }

@@ -32,7 +32,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +50,25 @@ import androidx.compose.ui.unit.dp
 fun GalleryScreen(state: FaceState, model: FaceViewModel, grid: LazyGridState, onSettings: () -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) model.open(uri)
+    }
+    val faceFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) model.openFaceFile(uri)
+    }
+    val faceFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) model.openFaceFolder(uri)
+    }
+    var askSource by remember { mutableStateOf(false) }
+    if (askSource) {
+        AlertDialog(
+            onDismissRequest = { askSource = false },
+            title = { Text("Install a downloaded face") },
+            text = { Text("Choose the zip file as you downloaded it, or the folder you extracted it to.") },
+            confirmButton = {
+                // Some file managers give a zip an unusual type, so every file can be picked and is checked afterwards.
+                TextButton(onClick = { askSource = false; faceFile.launch(arrayOf("*/*")) }) { Text("Zip file") }
+            },
+            dismissButton = { TextButton(onClick = { askSource = false; faceFolder.launch(null) }) { Text("Folder") } },
+        )
     }
     Scaffold(topBar = { MainBar(onSettings) }) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
@@ -63,6 +85,7 @@ fun GalleryScreen(state: FaceState, model: FaceViewModel, grid: LazyGridState, o
                             onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text("Make a face from a screenshot") }
+                        OutlinedButton(onClick = { askSource = true }, modifier = Modifier.fillMaxWidth()) { Text("Install a downloaded face") }
                         Text("Watch face gallery", style = MaterialTheme.typography.headlineMedium)
                         if (state.gallery.isNotEmpty()) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
