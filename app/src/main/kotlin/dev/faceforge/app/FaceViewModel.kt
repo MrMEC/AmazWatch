@@ -13,6 +13,8 @@ import dev.faceforge.core.DeviceSpec
 import dev.faceforge.core.FaceBuilder
 import dev.faceforge.core.FaceServer
 import dev.faceforge.core.HandPose
+import dev.faceforge.core.MeterFinder
+import dev.faceforge.core.MeterLinker
 import dev.faceforge.core.PreviewRenderer
 import dev.faceforge.core.RgbaImage
 import dev.faceforge.core.TextElement
@@ -34,10 +36,11 @@ import java.util.zip.ZipOutputStream
 
 enum class Step { HOME, CROP, EDIT, INSTALL }
 
-/** What is selected in the editor: a text box by id, or a hand by name. */
+/** What is selected in the editor: a text box or progress bar by id, or a hand by name. */
 sealed interface Selection {
     data class Text(val id: String) : Selection
     data class Hand(val part: HandPart) : Selection
+    data class Bar(val id: String) : Selection
 }
 
 enum class HandPart(val label: String) { HOUR("Hour hand"), MINUTE("Minute hand"), SECOND("Second hand") }
@@ -163,7 +166,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             mutable.update {
                 it.copy(
                     step = Step.EDIT, cropped = image, croppedBitmap = image.toBitmap(), selection = null,
-                    layout = it.layout.copy(texts = emptyList(), hands = null),
+                    layout = it.layout.copy(texts = emptyList(), hands = null, meters = emptyList()),
                 )
             }
             runDetector(OnDeviceDetector(spec), image)
@@ -178,12 +181,14 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun runDetector(detector: FaceDetector, image: RgbaImage) {
         val found = detector.detect(image)
         mutable.update { it.copy(busy = "Matching fonts") }
-        val texts = fonts.match(image, found.texts)
+        val (texts, meters) = withContext(Dispatchers.Default) {
+            MeterLinker.link(MeterFinder.find(image, found.texts.map { it.box }), fonts.match(image, found.texts), spec)
+        }
         mutable.update {
             it.copy(
-                layout = it.layout.copy(texts = texts, hands = found.hands),
+                layout = it.layout.copy(texts = texts, hands = found.hands, meters = meters),
                 selection = null,
-                message = if (found.texts.isEmpty() && found.hands == null) "Nothing found. Add parts below." else null,
+                message = if (texts.isEmpty() && found.hands == null && meters.isEmpty()) "Nothing found. Add parts below." else null,
             )
         }
     }
@@ -219,6 +224,8 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setMeter(id: String, kind: ComplicationKind?) = editLayout { l -> l.copy(meters = l.meters.map { if (it.id == id) it.copy(kind = kind, confidence = 1f) else it }) }
+
     fun addHands() {
         editLayout {
             it.copy(
@@ -249,6 +256,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         when (val s = state.value.selection) {
             is Selection.Text -> editLayout { l -> l.copy(texts = l.texts.filterNot { it.id == s.id }) }
             is Selection.Hand -> setHand(s.part, null)
+            is Selection.Bar -> editLayout { l -> l.copy(meters = l.meters.filterNot { it.id == s.id }) }
             null -> return
         }
         select(null)

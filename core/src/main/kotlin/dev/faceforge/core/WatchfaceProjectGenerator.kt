@@ -8,6 +8,8 @@ class FaceAssets(
     /** Key: [TextElement.id]. */
     val glyphs: Map<String, GlyphSet>,
     val hands: HandSprites? = null,
+    /** Key: [Meter.id]. */
+    val meters: Map<String, MeterPainter.Painted> = emptyMap(),
 )
 
 /**
@@ -72,7 +74,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
           "vender": "AmazWatch",
           "description": "Made with AmazWatch"
         },
-        "permissions": [${layout.texts.mapNotNull { it.kind?.permission }.distinct().joinToString { quote(it) }}],
+        "permissions": [${(layout.texts.map { it.kind } + layout.meters.map { it.kind }).mapNotNull { it?.permission }.distinct().joinToString { quote(it) }}],
         "runtime": {
           "apiVersion": { "compatible": "${spec.apiCompatible}", "target": "${spec.apiTarget}", "minVersion": "${spec.apiMin}" }
         },
@@ -109,6 +111,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             h.minute?.let { out["hand_minute.png"] = it.image }
             h.second?.let { out["hand_second.png"] = it.image }
         }
+        for (meter in layout.meters) assets.meters[meter.id]?.frames?.forEachIndexed { i, image -> out["${meter.id}_$i.png"] = image }
         for (element in layout.texts) {
             val set = glyphsFor(element, assets)
             set.digits.forEachIndexed { i, image -> out["${element.id}_$i.png"] = image }
@@ -133,6 +136,9 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         // Zepp's docs spell this ONAL_AOD; other working faces use ONLY_AOD. Accept either.
         js.line("  const AOD = hmUI.show_level.ONAL_AOD || hmUI.show_level.ONLY_AOD")
         js.widget("IMG", "x: 0", "y: 0", "w: ${spec.screenSize}", "h: ${spec.screenSize}", "src: 'bg.png'", "show_level: NORMAL")
+
+        for (meter in layout.meters) assets.meters[meter.id]?.let { js.meter(meter, it) }
+        js.seconds(layout.meters.filter { it.kind == null }, assets)
 
         for (element in layout.texts) {
             val set = glyphsFor(element, assets)
@@ -165,6 +171,51 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         return js.toString()
     }
 
+    /** Bars that show a value update themselves; those for the seconds are left to [seconds]. */
+    private fun StringBuilder.meter(meter: Meter, painted: MeterPainter.Painted) {
+        val source = meter.kind?.let { "type: hmUI.data_type.${it.dataType}" }
+        val shape = meter.shape
+        if (shape is MeterShape.Arc) {
+            widget("ARC_PROGRESS", *arc(shape, meter).toTypedArray(), source ?: "level: 0", "show_level: NORMAL", name = meter.id)
+        } else {
+            val first = painted.frames.first()
+            val count = painted.frames.size
+            widget(
+                "IMG_LEVEL", "x: ${painted.x}", "y: ${painted.y}", "w: ${first.width}", "h: ${first.height}",
+                "image_array: ${files(meter.id, count)}", "image_length: $count", source ?: "level: 1", "show_level: NORMAL", name = meter.id,
+            )
+        }
+    }
+
+    private fun arc(shape: MeterShape.Arc, meter: Meter) = listOf(
+        "center_x: ${shape.centerX}", "center_y: ${shape.centerY}", "radius: ${shape.radius}",
+        "start_angle: ${shape.start - if (shape.start > 180) 360 else 0}", "end_angle: ${shape.start - (if (shape.start > 180) 360 else 0) + shape.sweep}",
+        "line_width: ${shape.width}", "color: 0x%06x".format(meter.lit and 0xFFFFFF),
+    )
+
+    private fun StringBuilder.seconds(meters: List<Meter>, assets: FaceAssets) {
+        if (meters.isEmpty()) return
+        line("  const clock = hmSensor.createSensor(hmSensor.id.TIME)")
+        line("  const tick = () => {")
+        for (meter in meters) {
+            val shape = meter.shape
+            if (shape is MeterShape.Arc) {
+                line("    ${meter.id}.setProperty(hmUI.prop.MORE, { ${arc(shape, meter).joinToString()}, level: Math.round(clock.second / 0.6) })")
+            } else {
+                val count = assets.meters[meter.id]?.frames?.size ?: continue
+                line("    ${meter.id}.setProperty(hmUI.prop.LEVEL, Math.max(1, Math.ceil(clock.second / 60 * $count)))")
+            }
+        }
+        line("  }")
+        // Only while the face is in view, to save power.
+        line("  let ticking = null")
+        line("  const stop = () => { if (ticking !== null) timer.stopTimer(ticking); ticking = null }")
+        widget(
+            "WIDGET_DELEGATE",
+            "resume_call: () => { stop(); tick(); ticking = timer.createTimer(1000, 1000, tick, {}) }", "pause_call: stop",
+        )
+    }
+
     private fun StringBuilder.clock(element: TextElement, set: GlyphSet, level: String) {
         val p = ClockPlacement.of(element.box, set)
         val digits = files(element.id, 10)
@@ -184,9 +235,9 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         // Room for the longest value: "100%" or "12345" is wider than what the screenshot showed.
         val width = maxOf(box.w, set.digits.first().width * (if (kind == ComplicationKind.STEPS) 5 else 4) + (set.unit?.width ?: 0))
         val options = mutableListOf(
-            "x: ${box.centerX - width / 2}", "y: ${box.centerY - height / 2}", "w: $width", "h: $height",
+            "x: ${if (element.fromLeft) box.x else box.centerX - width / 2}", "y: ${box.centerY - height / 2}", "w: $width", "h: $height",
             "type: hmUI.data_type.${kind.dataType}",
-            "font_array: ${files(element.id, 10)}", "h_space: 0", "align_h: hmUI.align.CENTER_H",
+            "font_array: ${files(element.id, 10)}", "h_space: 0", "align_h: hmUI.align.${if (element.fromLeft) "LEFT" else "CENTER_H"}",
         )
         if (set.unit != null) options += listOf("unit_en", "unit_sc", "unit_tc").map { "$it: '${element.id}_unit.png'" }
         if (set.unit != null && kind == ComplicationKind.TEMPERATURE) {
@@ -244,8 +295,8 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
 
     private fun StringBuilder.line(text: String) { append(text).append('\n') }
 
-    private fun StringBuilder.widget(type: String, vararg options: String) {
-        line("  hmUI.createWidget(hmUI.widget.$type, {")
+    private fun StringBuilder.widget(type: String, vararg options: String, name: String? = null) {
+        line("  ${if (name == null) "" else "const $name = "}hmUI.createWidget(hmUI.widget.$type, {")
         options.forEach { line("    $it,") }
         line("  })")
     }
