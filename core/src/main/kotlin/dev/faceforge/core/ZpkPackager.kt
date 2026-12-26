@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
+import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
@@ -35,27 +36,42 @@ class ZpkPackager(private val generator: WatchfaceProjectGenerator, private val 
         return Packages(deviceZip, zpk, zab)
     }
 
-    private fun zip(files: Map<String, ByteArray>): ByteArray {
-        val out = ByteArrayOutputStream()
-        ZipOutputStream(out).use { zip ->
-            for ((name, bytes) in files) {
-                zip.putNextEntry(ZipEntry(name))
-                zip.write(bytes)
-                zip.closeEntry()
-            }
-        }
-        return out.toByteArray()
-    }
-
     companion object {
-        /** The part of a finished .zpk that goes to the watch. */
-        fun deviceZipOf(zpk: ByteArray): ByteArray {
-            ZipInputStream(zpk.inputStream()).use { zip ->
-                while (true) {
-                    val entry = zip.nextEntry ?: throw IOException("This file is not a watch face.")
-                    if (entry.name == "device.zip") return zip.readBytes()
+        private fun zip(files: Map<String, ByteArray>): ByteArray {
+            val out = ByteArrayOutputStream()
+            ZipOutputStream(out).use { zip ->
+                for ((name, bytes) in files) {
+                    zip.putNextEntry(ZipEntry(name))
+                    zip.write(bytes)
+                    zip.closeEntry()
                 }
             }
+            return out.toByteArray()
+        }
+
+        /**
+         * Sorts out a face file from elsewhere. Makers share the whole .zpk, only the device part, or a zip
+         * around either of them.
+         */
+        fun open(file: ByteArray, depth: Int = 0): Packages {
+            val inner = mutableListOf<ByteArray>()
+            try {
+                ZipInputStream(file.inputStream()).use { input ->
+                    while (true) {
+                        val entry = input.nextEntry ?: break
+                        if (entry.name == "device.zip") return Packages(input.readBytes(), file)
+                        if (entry.name == "app.json") {
+                            val appSide = zip(mapOf("app.json" to input.readBytes()))
+                            return Packages(file, zip(linkedMapOf("device.zip" to file, "app-side.zip" to appSide)))
+                        }
+                        if (entry.name.endsWith(".zpk") || entry.name.endsWith(".zip")) inner += input.readBytes()
+                    }
+                }
+            } catch (e: ZipException) {
+                throw IOException("This file is damaged.", e)
+            }
+            if (depth < 2) for (candidate in inner) runCatching { return open(candidate, depth + 1) }
+            throw IOException("This file is not a watch face for this watch.")
         }
     }
 }
