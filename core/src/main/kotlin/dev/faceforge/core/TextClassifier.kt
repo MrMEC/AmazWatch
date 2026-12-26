@@ -1,5 +1,6 @@
 package dev.faceforge.core
 
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
 
@@ -165,6 +166,16 @@ object TextClassifier {
             number in 221..999 -> ComplicationKind.CALORIES to 0.35f
             else -> null
         }
+    }
+}
+
+/** Weekday, month and day on one line are one piece of text, so two thin digits get the font and colour of the words beside them. */
+fun sameDateLine(texts: List<TextElement>): List<TextElement> {
+    val words = texts.filter { it.kind == ComplicationKind.WEEKDAY || it.kind == ComplicationKind.MONTH }
+    return texts.map { day ->
+        val like = words.filter { abs(it.box.centerY - day.box.centerY) <= 3 && abs(it.box.h - day.box.h) <= max(2, day.box.h / 5) }.maxByOrNull { it.box.w }
+        if (day.kind != ComplicationKind.DAY || like == null || colorDistance(like.color, day.color) > 60) day
+        else day.copy(color = like.color, font = like.font, typeface = like.typeface, typefaces = like.typefaces)
     }
 }
 
