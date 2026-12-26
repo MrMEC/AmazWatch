@@ -6,7 +6,7 @@ PASS Settings shows build 7
 PASS screen behind Settings is hidden from screen readers
 PASS system back closes Settings
 tapped Choose screenshot
-picker ['This app can only access the photos you select', 'Recent', 'Photo taken on Dec 26, 2026, 12:26:19\u202fAM', 'Cancel', 'Photos', 'Photos', 'Albums', 'Albums']
+picker ['This app can only access the photos you select', 'Recent', 'Photo taken on Dec 26, 2026, 12:35:54\u202fAM', 'Cancel', 'Photos', 'Photos', 'Albums', 'Albums']
 PASS picked picture opens in crop
 crop-moved ['Fit the watch face to the circle', 'Drag to move, pinch to zoom, twist to straighten.', 'Detect parts', 'Reset', 'Choose another', 'AmazWatch', 'Settings']
 tapped Settings
@@ -15,13 +15,7 @@ crop-after-settings ['Fit the watch face to the circle', 'Drag to move, pinch to
 tapped Reset
 tapped Detect parts
 PASS detection finishes
-edit ['Check what was found', 'Tap a part to select it. Drag to move it, drag its corner to resize, or drag a hand by its tip.', 'Add', 'Second hand', 'Calories', 'My face', 'Name on the watch', 'Always-on display', 'Use the hands from the picture', 'AmazWatch', 'Settings']
+edit ['Check what was found', 'Tap a part to select it. Drag to move it, drag its corner to resize, or drag a hand by its tip.', 'Add', 'Hands', 'Digital time', 'Battery', 'Steps', 'Heart rate', 'My face', 'Name on the watch', 'Always-on display', 'Build watch face', 'Finding the time and complications', 'AmazWatch', 'Settings']
 tapped Build watch face
-PASS watch face builds
-install ['Install', 'Preview of the watch face', 'With the Zepp app', 'Zepp downloads the face from a web address. This puts it in a public GitHub repository of yours, where anyone can see it, and makes the QR code.', 'MrMEC/AmazWatch', 'Repository (owner/name)', 'GitHub token', 'Fine-grained, this repository only, Contents: read and write. Not saved.', 'Upload publicly and make QR code', 'With Gadgetbridge', 'Sends the face over Bluetooth with no upload. The watch must already be paired with Gadgetbridge instead of Zepp.', 'AmazWatch', 'Settings']
-tapped Settings
-settings-from-install ['Build number', '7', 'Makes faces for', 'Amazfit GTR 4', 'Back', 'Settings']
-tapped Back
-PASS returns to Install
-PASS no crash logged
-ALL PASSED
+FAIL watch face builds
+failed ['Check what was found', 'Tap a part to select it. Drag to move it, drag its corner to resize, or drag a hand by its tip.', 'Add', 'Second hand', 'Calories', 'My face', 'Name on the watch', 'Always-on display', 'Use the hands from the picture', 'AmazWatch', 'Settings']
