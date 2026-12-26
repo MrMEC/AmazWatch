@@ -2,7 +2,8 @@ package dev.faceforge.core
 
 import kotlin.math.hypot
 
-data class TextHit(val text: String, val box: Box)
+/** One line of recognised text. [words] holds the exact place of each word when the reader knows it. */
+data class TextHit(val text: String, val box: Box, val words: List<TextHit> = emptyList())
 
 /** Decides what a piece of recognised text means on a watch face. */
 object TextClassifier {
@@ -24,7 +25,8 @@ object TextClassifier {
             val text = hit.text.trim().uppercase()
             if (TIME.matches(text)) { guesses += Guess(null, hit.box, 0.95f); continue }
             if (isDialNumeral(text, hit.box, spec)) continue
-            guesses += words(text, hit.box).mapNotNull { (word, box) ->
+            guesses += hit.words.ifEmpty { listOf(hit) }.flatMap { words(it.text.trim().uppercase(), it.box) }.mapNotNull { (word, box) ->
+                if (TIME.matches(word)) return@mapNotNull Guess(null, box, 0.9f)
                 kindOf(word)?.let { (kind, confidence) -> Guess(kind, box, confidence) }
             }
         }
@@ -34,8 +36,9 @@ object TextClassifier {
         return listOfNotNull(clock) + rest
     }
 
-    /** "FRI 25 DEC" arrives as one line; split its box in proportion to the characters. */
+    /** Splits text such as "FRI|25". Without exact places, the box is shared out by character count. */
     private fun words(text: String, box: Box): List<Pair<String, Box>> {
+        if (text.isEmpty()) return emptyList()
         val perChar = box.w.toDouble() / text.length
         return Regex("""(?:[^\s,|/·•]|(?<=\d),(?=\d{3}))+""").findAll(text).map {
             it.value to Box((box.x + it.range.first * perChar).toInt(), box.y, (it.value.length * perChar).toInt().coerceAtLeast(1), box.h)

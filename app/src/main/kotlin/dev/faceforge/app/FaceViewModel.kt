@@ -11,6 +11,7 @@ import dev.faceforge.core.ColorPicker
 import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.DeviceSpec
 import dev.faceforge.core.FaceBuilder
+import dev.faceforge.core.FaceServer
 import dev.faceforge.core.HandPose
 import dev.faceforge.core.PreviewRenderer
 import dev.faceforge.core.RgbaImage
@@ -54,7 +55,8 @@ data class FaceState(
     val packages: ZpkPackager.Packages? = null,
     val projectZip: ByteArray? = null,
     val qrText: String? = null,
-    val watch: WatchFinder.Result? = null,
+    val online: Boolean = false,
+    val serverEvent: FaceServer.Event? = null,
     val busy: String? = null,
     val message: String? = null,
 )
@@ -64,13 +66,16 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     private val builder = FaceBuilder(spec, CanvasGlyphRenderer())
     private val generator = WatchfaceProjectGenerator(spec)
     private val packager = ZpkPackager(generator, spec)
-    private val finder = WatchFinder(application, spec.bluetoothName)
 
     /** One id per imported screenshot: re-installing an edited face replaces the earlier version. */
     private var projectKey = ""
 
     private val mutable = MutableStateFlow(FaceState())
     val state: StateFlow<FaceState> = mutable.asStateFlow()
+
+    init {
+        viewModelScope.launch { LocalInstall.event.collect { event -> mutable.update { it.copy(serverEvent = event) } } }
+    }
 
     fun open(uri: Uri) = work("Opening image") {
         val photo = withContext(Dispatchers.IO) { loadScreenshot(getApplication<Application>().contentResolver, uri) }
@@ -192,26 +197,20 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 generator.writeProject(layout, assets, id, folder)
                 val preview = PreviewRenderer.render(layout, assets, spec).toBitmap()
                 val zip = zipFolder(folder)
+                val link = LocalInstall.offer(packages.zpk)
                 mutable.update {
-                    it.copy(step = Step.INSTALL, preview = preview, packages = packages, projectZip = zip, qrText = null)
+                    it.copy(step = Step.INSTALL, preview = preview, packages = packages, projectZip = zip, qrText = link, online = false)
                 }
             }
         }
     }
 
-    fun publish(repository: String, token: String) {
+    fun useOnlineLink() {
         val zpk = state.value.packages?.zpk ?: return
-        work("Uploading to GitHub") {
-            // A new name every time, because GitHub caches raw files for several minutes.
-            val name = "face-${System.currentTimeMillis()}.zpk"
-            val text = GitHubPublisher(repository.trim(), token.trim()).publish(name, zpk)
-            mutable.update { it.copy(qrText = text) }
+        work("Making an online link") {
+            val link = uploadTemporarily(zpk)
+            mutable.update { it.copy(qrText = link, online = true) }
         }
-    }
-
-    fun findWatch() = work("Looking for the watch") {
-        val result = finder.find()
-        mutable.update { it.copy(watch = result) }
     }
 
     fun back() = mutable.update {

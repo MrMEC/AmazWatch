@@ -13,6 +13,7 @@ import dev.faceforge.core.FontStyle
 import dev.faceforge.core.HandDetector
 import dev.faceforge.core.HandPose
 import dev.faceforge.core.RgbaImage
+import dev.faceforge.core.TextBoxSnapper
 import dev.faceforge.core.TextClassifier
 import dev.faceforge.core.TextElement
 import dev.faceforge.core.TextHit
@@ -50,15 +51,19 @@ class OnDeviceDetector(private val spec: DeviceSpec) : FaceDetector {
             recognizer.close()
         }
         val hits = result.textBlocks.flatMap { it.lines }.mapNotNull { line ->
-            line.boundingBox?.let { TextHit(line.text, Box(it.left / zoom, it.top / zoom, it.width() / zoom, it.height() / zoom)) }
+            fun hit(text: String, at: android.graphics.Rect, words: List<TextHit> = emptyList()) =
+                TextHit(text, Box(at.left / zoom, at.top / zoom, at.width() / zoom, at.height() / zoom), words)
+            line.boundingBox?.let { at -> hit(line.text, at, line.elements.mapNotNull { e -> e.boundingBox?.let { hit(e.text, it) } }) }
         }
         return withContext(Dispatchers.Default) {
-            val texts = TextClassifier.classify(hits, spec).map { guess ->
+            val guesses = TextClassifier.classify(hits, spec)
+            val texts = guesses.map { guess ->
+                val box = TextBoxSnapper.snap(image, guess.box, guesses.map { it.box })
                 TextElement(
                     id = idFor(guess.kind),
                     kind = guess.kind,
-                    box = guess.box,
-                    color = ColorPicker.textColor(image, guess.box),
+                    box = box,
+                    color = ColorPicker.textColor(image, box),
                     font = if (guess.kind == null) FontStyle.BOLD else FontStyle.SANS,
                     confidence = guess.confidence,
                 )

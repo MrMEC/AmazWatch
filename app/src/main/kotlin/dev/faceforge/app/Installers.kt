@@ -7,7 +7,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.MediaStore
-import android.util.Base64
 import androidx.core.content.FileProvider
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
@@ -52,48 +51,38 @@ fun openInGadgetbridge(context: Context, deviceZip: Uri): Boolean {
 }
 
 /**
- * Zepp Developer Mode installs from a QR code holding `zpkd1://host/path.zpk`. Zepp swaps the
- * scheme for https and downloads the file, so it needs a public web address: a phone-local
- * server will not do. This uploads the package to a public GitHub repository you own.
+ * Backup for Zepp versions that refuse a link to this phone: a public file host that needs no account
+ * and deletes the file after a week. Returns the text to put in the QR code.
  */
-class GitHubPublisher(private val repository: String, private val token: String) {
-
-    /** Returns the text to put in the QR code. */
-    suspend fun publish(fileName: String, zpk: ByteArray): String = withContext(Dispatchers.IO) {
-        require(Regex("""[\w.-]+/[\w.-]+""").matches(repository)) { "Write the repository as owner/name" }
-        val connection = URL("https://api.github.com/repos/$repository/contents/faces/$fileName")
-            .openConnection() as HttpURLConnection
-        try {
-            connection.requestMethod = "PUT"
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 60_000
-            connection.doOutput = true
-            connection.setRequestProperty("Authorization", "Bearer $token")
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
-            val body = JSONObject().put("message", "Add $fileName").put("branch", BRANCH)
-                .put("content", Base64.encodeToString(zpk, Base64.NO_WRAP))
-            connection.outputStream.use { it.write(body.toString().toByteArray()) }
-            when (val code = connection.responseCode) {
-                200, 201 -> Unit
-                401, 403 -> throw IOException("GitHub refused the token. It needs Contents: read and write on this repository.")
-                404 -> throw IOException("GitHub cannot find $repository, or its '$BRANCH' branch, with this token")
-                else -> throw IOException("GitHub upload failed ($code)")
-            }
-            val download = JSONObject(connection.inputStream.bufferedReader().readText())
-                .getJSONObject("content").getString("download_url")
-            // Private repositories return a link with an expiring token, which Zepp cannot use.
-            if ("token=" in download) throw IOException("$repository is private. Zepp can only download from a public repository.")
-            if (!download.startsWith("https://raw.githubusercontent.com/")) throw IOException("GitHub returned an unexpected address")
-            "zpkd1://" + download.removePrefix("https://")
-        } finally {
-            connection.disconnect()
+suspend fun uploadTemporarily(zpk: ByteArray): String = withContext(Dispatchers.IO) {
+    val boundary = "amazwatch-${System.currentTimeMillis()}"
+    val connection = URL("https://tmpfile.link/api/upload").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "POST"
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 60_000
+        connection.doOutput = true
+        connection.setRequestProperty("User-Agent", "AmazWatch")
+        connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+        connection.outputStream.use { out ->
+            out.write("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"face.zpk\"\r\nContent-Type: application/octet-stream\r\n\r\n".toByteArray())
+            out.write(zpk)
+            out.write("\r\n--$boundary--\r\n".toByteArray())
         }
+        if (connection.responseCode != 200) throw IOException("The file host refused the upload (${connection.responseCode}). Try again later.")
+        val link = JSONObject(connection.inputStream.bufferedReader().readText()).optString("downloadLink")
+        if (!Regex("""https://[\w.-]+/[\w./-]+\.zpk""").matches(link)) throw IOException("The file host sent an unexpected answer. Try again later.")
+        "zpkd1://" + link.removePrefix("https://")
+    } finally {
+        connection.disconnect()
     }
+}
 
-    companion object {
-        /** Faces stay off `main`, so `main` can be locked against the token used here. */
-        const val BRANCH = "faces"
-    }
+/** False when Zepp is not installed. */
+fun openZepp(context: Context): Boolean {
+    val launch = context.packageManager.getLaunchIntentForPackage("com.huami.watch.hmwatchmanager") ?: return false
+    context.startActivity(launch)
+    return true
 }
 
 fun qrBitmap(text: String, size: Int = 900): Bitmap {
@@ -102,15 +91,22 @@ fun qrBitmap(text: String, size: Int = 900): Bitmap {
     return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
 }
 
-/** Saves the QR to the gallery so Zepp's scanner can open it on the same phone. */
-fun saveToGallery(context: Context, bitmap: Bitmap, name: String) {
+/** Saves the QR to the gallery so Zepp's scanner can open it, replacing older ones that no longer work. */
+fun saveToGallery(context: Context, bitmap: Bitmap) {
+    val images = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+    val resolver = context.contentResolver
+    runCatching {
+        resolver.delete(
+            images, "${MediaStore.MediaColumns.OWNER_PACKAGE_NAME} = ? AND ${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?",
+            arrayOf(context.packageName, "amazwatch-qr-%"),
+        )
+    }
     val values = ContentValues().apply {
-        put(MediaStore.Images.Media.DISPLAY_NAME, name)
+        put(MediaStore.Images.Media.DISPLAY_NAME, "amazwatch-qr-${System.currentTimeMillis()}.png")
         put(MediaStore.Images.Media.MIME_TYPE, "image/png")
         put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/AmazWatch")
     }
-    val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-        ?: throw IOException("Could not create the picture")
-    context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    val uri = resolver.insert(images, values) ?: throw IOException("Could not create the picture")
+    resolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         ?: throw IOException("Could not write the picture")
 }

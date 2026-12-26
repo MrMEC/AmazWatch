@@ -97,6 +97,74 @@ class PipelineTest {
         )
     }
 
+    @Test fun usesExactWordPlaces() {
+        val weekday = Box(300, 225, 38, 18)
+        val day = Box(346, 225, 25, 18)
+        val line = TextHit("FRI 25", Box(300, 225, 71, 18), listOf(TextHit("FRI", weekday), TextHit("25", day)))
+        assertEquals(
+            mapOf(ComplicationKind.WEEKDAY to weekday, ComplicationKind.DAY to day),
+            TextClassifier.classify(listOf(line), spec).associate { it.kind!! to it.box },
+        )
+    }
+
+    @Test fun movesBoxesToTheLetters() {
+        val image = RgbaImage(200, 60).apply { argb.fill(argbOf(255, 16, 34, 58)) }
+        fun letter(from: Int, to: Int) { for (y in 20 until 40) for (x in from until to) image[x, y] = -1 }
+        letter(40, 48); letter(51, 59); letter(62, 66)  // F R I
+        letter(76, 84); letter(87, 95)                  // 2 5
+        val cutOff = Box(47, 20, 25, 20)
+        val day = Box(72, 20, 23, 20)
+        val both = listOf(cutOff, day)
+        assertEquals(Box(40, 20, 26, 20), TextBoxSnapper.snap(image, cutOff, both))
+        assertEquals(Box(76, 20, 19, 20), TextBoxSnapper.snap(image, day, both))
+        // Touching something long, such as a hand: leave that edge alone.
+        letter(0, 40)
+        assertEquals(47, TextBoxSnapper.snap(image, cutOff, both).x)
+    }
+
+    @Test fun keepsTheWholeWordWhenAHandCutsIn() {
+        val image = RgbaImage(200, 60).apply { argb.fill(argbOf(255, 16, 34, 58)) }
+        for (y in 20 until 40) for (x in 40 until 90) if (x % 10 < 6) image[x, y] = argbOf(255, 80, 220, 130)
+        for (y in 0 until 60) for (x in 78 until 200) if (x - 78 > y / 2) image[x, y] = -1 // white hand
+        val box = Box(40, 20, 48, 20)
+        assertTrue(TextBoxSnapper.snap(image, box).let { it.x <= 41 && it.w >= 44 })
+    }
+
+    @Test fun followsAHandBehindText() {
+        // The second hand at 36 s passes under the digital time.
+        val found = assertNotNull(HandDetector.detect(dial(10, 9, 36), 233, 233, listOf(Box(150, 290, 166, 44))))
+        val second = assertNotNull(found.second)
+        assertTrue(HandDetector.angleGap(second.angle, 216.0) < 3 && second.length > 165)
+    }
+
+    @Test fun doesNotLiftTextBesideAHand() {
+        val shot = dial(10, 9, 36)
+        // Green text touching the side of the minute hand (54 degrees) halfway out.
+        val box = Box(300, 194, 40, 14)
+        for (y in box.y until box.y + box.h) for (x in box.x until box.x + box.w)
+            if (colorDistance(shot[x, y], argbOf(255, 0x10, 0x22, 0x3A)) < 14) shot[x, y] = argbOf(255, 0, 255, 0)
+        val text = TextElement("battery", ComplicationKind.BATTERY, box, argbOf(255, 0, 255, 0))
+        val assets = FaceBuilder(spec, awt).build(shot, WatchfaceLayout("t", listOf(text), HandDetector.detect(dial(10, 9, 36), 233, 233)), true, -1)
+        val green = assets.hands!!.minute!!.image.argb.count { (it ushr 24) > 60 && it.g > it.r + 60 }
+        assertTrue(green < 25, "$green green pixels were lifted with the hand")
+    }
+
+    @Test fun servesTheFaceToTheSamePhone() {
+        val events = java.util.concurrent.LinkedBlockingQueue<FaceServer.Event>()
+        fun next() = events.poll(5, java.util.concurrent.TimeUnit.SECONDS)
+        val zpk = ByteArray(300_000) { it.toByte() }
+        FaceServer(zpk, events::add).use { server ->
+            assertTrue(server.installLink.startsWith("zpkd1://127.0.0.1:"))
+            val url = server.installLink.replace("zpkd1://", "http://")
+            assertTrue(zpk.contentEquals(java.net.URI("$url?from=zepp").toURL().openStream().use { it.readBytes() }))
+            assertEquals(FaceServer.Event.SENT, next())
+            val other = java.net.URI(url.substringBeforeLast('/') + "/secret").toURL().openConnection() as java.net.HttpURLConnection
+            assertEquals(404, other.responseCode)
+            runCatching { java.net.URI(url.replace("http://", "https://")).toURL().openStream() }
+            assertEquals(FaceServer.Event.WANTS_HTTPS, next())
+        }
+    }
+
     @Test fun tgaMatchesOfficialHeader() {
         // Header captured from Zepp's own packager for a 20 x 10 image with alpha.
         val bytes = TgaEncoder.encode(RgbaImage(20, 10), premultiplied = false)
