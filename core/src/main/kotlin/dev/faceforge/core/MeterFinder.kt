@@ -251,9 +251,10 @@ object MeterFinder {
 
     private fun arcs(image: RgbaImage, values: List<Box>): List<Found> {
         val middle = Box(image.width / 2, image.height / 2, 0, 0)
-        val dial = best(image, middle, 5, image.width / 5..image.width / 2 - 3)
-        val small = values.mapNotNull { best(image, it, 5, max(it.w, it.h) / 2 + 4..70) }
-        return (listOfNotNull(dial) + small).distinctBy { (it.shape as MeterShape.Arc).let { a -> listOf(a.centerX / 12, a.centerY / 12, a.radius / 8) } }
+        // Trying every circle takes long, so each place is searched on its own core.
+        val places = listOf(middle to image.width / 5..image.width / 2 - 3) + values.filter { it.w <= 90 }.map { it to max(it.w, it.h) / 2 + 4..70 }
+        val found = places.parallelStream().map { (box, radii) -> listOfNotNull(best(image, box, 5, radii)) }.toList().flatten()
+        return found.distinctBy { (it.shape as MeterShape.Arc).let { a -> listOf(a.centerX / 12, a.centerY / 12, a.radius / 8) } }
     }
 
     private fun best(image: RgbaImage, around: Box, reach: Int, radii: IntRange): Found? {
@@ -276,6 +277,10 @@ object MeterFinder {
         val lit = at(start + 7, radius) ?: return null
         // Quick test first: most places are not on an arc.
         if (colorDistance(at(start + 10, radius) ?: return null, lit) > 60) return null
+        // Neither is a wide area of one colour, and leaving that early saves most of the time.
+        if ((1..12).all { at(start + 9, radius + it)?.let { c -> colorDistance(c, lit) <= 60 } == true } &&
+            (1..12).all { at(start + 9, radius - it)?.let { c -> colorDistance(c, lit) <= 60 } == true }
+        ) return null
         fun near(angle: Int, color: Int, limit: Int) = (-1..1).any { at(angle, radius + it)?.let { c -> colorDistance(c, color) <= limit } == true }
         // Clockwise as far as the first colour goes, then as far as the second goes.
         var end = start + 7
