@@ -4,7 +4,7 @@
     pip install pillow
     python3 gallery/build.py <empty work folder>
 
-Writes catalog.json, faces/<id>.zpk and previews/<id>.webp next to this file. A face that does not
+Writes catalog.json, faces/<id>.zpk, previews/<id>.webp and licenses/ next to this file. A face that does not
 build, or that Zepp's own tool does not offer for the GTR 4, is left out and named at the end.
 """
 
@@ -91,12 +91,14 @@ def build(job):
 
 def main():
     work = Path(sys.argv[1]).resolve()
-    for name in ("faces", "previews"):
+    for name in ("faces", "previews", "licenses"):
         shutil.rmtree(HERE / name, ignore_errors=True)
         (HERE / name).mkdir()
     jobs = []
     for source in json.loads((HERE / "sources.json").read_text()):
         root = checkout(source, work)
+        # The licences ask that their text travels with the faces.
+        shutil.copy(next(root.glob("LICENSE*")), HERE / "licenses" / (source["repo"].replace("/", "__") + ".txt"))
         jobs += [(source, root, f.parent) for f in sorted(root.glob(source["faces"] + "/app.json"))]
     with ThreadPoolExecutor(4) as pool:
         results = list(pool.map(build, jobs))
