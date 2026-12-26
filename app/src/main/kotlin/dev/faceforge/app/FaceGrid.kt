@@ -47,7 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
 
-private val WIDE_PADDING = 12.dp
+private val WIDE_PADDING = 16.dp
 private val SMALL_PADDING = 8.dp
 
 /** Faces in rows of two or three, under an optional [header]. */
@@ -100,11 +100,11 @@ private fun WideCard(face: GalleryFace, picture: Bitmap?, favorite: Boolean, nam
             Box {
                 WatchPicture(picture, Modifier.padding(18.dp))
                 if (face.source.isNotEmpty()) {
-                    HeartButton(favorite, { model.library.toggleFavorite(face) }, Modifier.align(Alignment.BottomEnd).padding(12.dp))
+                    HeartButton(favorite, { model.library.toggleFavorite(face) }, Modifier.align(Alignment.BottomEnd).padding(16.dp).size(48.dp))
                 }
             }
         }
-        Column(Modifier.padding(horizontal = WIDE_PADDING, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = WIDE_PADDING, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(face.name, style = MaterialTheme.typography.titleMedium, minLines = nameLines, maxLines = 2)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (face.author.isNotEmpty()) MakerPicture(face, model)
@@ -121,7 +121,7 @@ private fun WideCard(face: GalleryFace, picture: Bitmap?, favorite: Boolean, nam
 @Composable
 private fun MakerPicture(face: GalleryFace, model: FaceViewModel) {
     val picture by produceState(model.avatars[face.author], face) { if (value == null) value = model.avatar(face) }
-    Surface(Modifier.padding(end = 8.dp).size(22.dp), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+    Surface(Modifier.padding(end = 8.dp).size(20.dp), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
         val shown = picture
         if (shown != null) Image(shown.asImageBitmap(), null, Modifier.fillMaxSize())
         else Box(Modifier.clearAndSetSemantics { }, contentAlignment = Alignment.Center) { Text(face.author.take(1).uppercase(), style = MaterialTheme.typography.labelSmall) }

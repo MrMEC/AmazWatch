@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -132,7 +133,7 @@ fun HomeScreen(state: FaceState, model: FaceViewModel, tab: Tab, grids: Map<Tab,
 @Composable
 private fun ListHeader(title: String, empty: String?, content: @Composable ColumnScope.() -> Unit = {}) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(title, style = MaterialTheme.typography.displaySmall)
+        Text(title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineLarge)
         content()
         empty?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
@@ -146,7 +147,10 @@ private fun GalleryHeader(state: FaceState, shown: List<GalleryFace>, model: Fac
                 val links = shown.count { it.isLink }
                 SourceChip("Open source (${shown.size - links})", !state.showLinks) { model.showLinks(false) }
                 SourceChip("Community ($links)", state.showLinks) { model.showLinks(true) }
-                AssistChip(onMore, { Text("More") }, leadingIcon = { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(18.dp)) })
+                AssistChip(
+                    onMore, { Text("More") }, leadingIcon = { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(18.dp)) },
+                    colors = MaterialTheme.colorScheme.onSurfaceVariant.let { AssistChipDefaults.assistChipColors(labelColor = it, leadingIconContentColor = it) },
+                )
             }
         }
         if (state.galleryLoading && state.gallery.isEmpty()) {
@@ -191,7 +195,7 @@ private fun CreatePage(space: PaddingValues, model: FaceViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Create", Modifier.fillMaxWidth(), style = MaterialTheme.typography.displaySmall)
+        Text("Create", Modifier.fillMaxWidth().padding(top = 8.dp), style = MaterialTheme.typography.headlineLarge)
         WatchPicture(null, Modifier.fillMaxWidth(0.6f).padding(vertical = 16.dp))
         Button(
             onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },

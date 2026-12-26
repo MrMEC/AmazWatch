@@ -35,7 +35,7 @@ fun SettingsScreen(preferences: Preferences, watchName: String, onClose: () -> U
     val wallpaper by preferences.wallpaper.collectAsStateWithLifecycle()
     AppFrame(onBack = onClose) { space ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(space)) {
-            Text("Settings", Modifier.padding(16.dp), style = MaterialTheme.typography.displaySmall)
+            Text("Settings", Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 16.dp), style = MaterialTheme.typography.headlineLarge)
             Choice("Theme", ThemeChoice.entries, theme, { it.label }, preferences::setTheme)
             Choice("Faces per row", listOf(2, 3), columns, { "$it" }, preferences::setColumns)
             ListItem(
