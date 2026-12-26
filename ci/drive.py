@@ -53,7 +53,8 @@ if os.path.exists("ci/gallery-offline"):
     check("Try again" in texts(), "gallery explains a failed download"); shot("gallery-error"); sys.exit(0)
 check(any("free faces for" in t for t in texts()), "gallery loads"); time.sleep(8); shot("gallery")
 swipes(1); shot("gallery-scrolled"); swipes(12); shot("gallery-end")
-name = [t for t in texts() if t and not t.startswith("by ")][-1]
+import json; known = {f['name'] for f in json.load(open('gallery/catalog.json'))['faces']}
+name = [t for t in texts() if t in known][-1]
 tap(name); time.sleep(5)
 check(any("shared under" in t for t in texts()), "tapped face opens the install screen: " + name); shot("gallery-face")
 tap("Install over Bluetooth"); tap("Allow"); time.sleep(3); shot("gallery-bluetooth")
