@@ -12,9 +12,9 @@ own-items-empty ['My Items', 'Install a downloaded face', 'Faces you install wit
 tapped Install a downloaded face
 own-dialog ['Install a downloaded face', 'Choose the zip file as you downloaded it, or the folder you extracted it to.', 'Folder', 'Zip file']
 tapped Folder
-own-folder-picker ['sdk_gphone64_x86_64', 'Files on sdk_gphone64_x86_64', 'List view', 'sdk_gphone64_x86_64', 'New folder', 'Sort by...', 'More options', 'Can’t use this folder', 'To protect your privacy, choose another folder', 'CREATE NEW FOLDER', 'Alarms', 'Android', 'Audiobooks', 'DCIM', 'Documents', 'Download', 'Movies', 'Music', 'Notifications', 'Pictures', 'Podcasts', 'Recordings', 'Documents', 'USE THIS FOLDER']
+own-folder-picker []
 tapped Download
-['sdk_gphone64_x86_64', 'Download', 'Files in Download', 'List view', 'Download', 'New folder', 'Sort by...', 'More options', 'Can’t use this folder', 'To protect your privacy, choose another folder', 'CREATE NEW FOLDER', 'flarix', 'Preview the file My-face.zip', 'My-face.zip', '92.56 kB', '2:38\u202fPM', 'USE THIS FOLDER']
+['sdk_gphone64_x86_64', 'Download', 'Files in Download', 'List view', 'Download', 'New folder', 'Sort by...', 'More options', 'Can’t use this folder', 'To protect your privacy, choose another folder', 'CREATE NEW FOLDER', 'flarix', 'Preview the file My-face.zip', 'My-face.zip', '92.56 kB', '2:57\u202fPM', 'USE THIS FOLDER']
 tapped flarix
 own-folder ['sdk_gphone64_x86_64', 'Download', 'flarix', 'Files in flarix', 'List view', 'flarix', 'New folder', 'Sort by...', 'More options', 'assets', 'inner', 'watchface', 'Preview the file app.js', 'app.js', '589 B', 'Dec 25', 'Preview the file app.json', 'app.json', '1.00 kB', 'Dec 25', 'USE THIS FOLDER']
 tapped USE THIS FOLDER
@@ -24,7 +24,7 @@ PASS extracted folder opens the install screen
 tapped Install a downloaded face
 tapped Zip file
 tapped Download
-['sdk_gphone64_x86_64', 'Download', 'Images', 'Audio', 'Videos', 'Documents', 'Files in Download', 'List view', 'Show roots', 'Download', 'Search', 'More options', 'flarix', 'Preview the file My-face.zip', 'My-face.zip', '92.56 kB', '2:38\u202fPM']
+['sdk_gphone64_x86_64', 'Download', 'Images', 'Audio', 'Videos', 'Documents', 'Files in Download', 'List view', 'Show roots', 'Download', 'Search', 'More options', 'flarix', 'Preview the file My-face.zip', 'My-face.zip', '92.56 kB', '2:57\u202fPM']
 tapped My-face.zip
 own-zip-install ['AmazWatch Sample', 'From your phone', 'Install over Bluetooth', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Back', 'AmazWatch', 'More options']
 PASS downloaded zip opens the install screen
@@ -32,4 +32,5 @@ tapped Add to My Items
 own-items ['My Items', 'Install a downloaded face', 'AmazWatch Sample', 'From your phone', 'Back', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
 PASS downloaded face is kept in My Items
 PASS no crash logged
+PASS app never froze
 ALL PASSED
