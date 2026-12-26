@@ -73,13 +73,13 @@ object FigureHandFinder {
     fun erase(image: RgbaImage, hand: Mask, cx: Int, cy: Int): RgbaImage = Shapes(image, cx, cy).without(hand)
 
     /** Curved sleeves and shoes look like progress bars. Keeps only the bars that do not touch the figure. */
-    fun besideFigure(image: RgbaImage, hands: AnalogHands?, found: List<Meter>, ignore: List<Box> = emptyList()): List<Meter> {
+    fun besideFigure(image: RgbaImage, hands: AnalogHands?, found: List<MeterFinder.Found>, ignore: List<Box> = emptyList()): List<MeterFinder.Found> {
         val cuts = hands?.all?.mapNotNull { it.cut }.orEmpty()
         if (hands == null || cuts.isEmpty() || found.isEmpty()) return found
         val figure = Shapes(image, hands.centerX, hands.centerY, ignore).figure()
         cuts.forEach { cut -> cut.pixels.bits.forEachIndexed { i, on -> if (on) figure.bits[i] = true } }
-        return found.filter { meter ->
-            when (val shape = meter.shape) {
+        return found.filter { bar ->
+            when (val shape = bar.shape) {
                 is MeterShape.Arc -> (0..shape.sweep).none {
                     val angle = (shape.start + it) * PI / 180
                     figure[(shape.centerX + shape.radius * sin(angle)).roundToInt(), (shape.centerY - shape.radius * cos(angle)).roundToInt()]

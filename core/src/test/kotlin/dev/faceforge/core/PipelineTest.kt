@@ -129,7 +129,7 @@ class PipelineTest {
     @Test fun seesNoProgressBarsInAFigure() {
         val shot = figure()
         val hands = assertNotNull(FigureHandFinder.find(shot, 233, 233))
-        fun arc(x: Int, y: Int, radius: Int, start: Int, sweep: Int) = Meter("m", null, MeterShape.Arc(x, y, radius, start, sweep, 9), -1, 0, 0.5)
+        fun arc(x: Int, y: Int, radius: Int, start: Int, sweep: Int) = MeterFinder.Found(MeterShape.Arc(x, y, radius, start, sweep, 9), -1, 0, 0.5)
         val sleeve = arc(293, 235, 24, 235, 243)
         val rim = arc(233, 233, 215, 0, 360)
         assertEquals(listOf(rim), FigureHandFinder.besideFigure(shot, hands, listOf(sleeve, rim)))
