@@ -66,7 +66,7 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Install over Bluetooth") }
                 state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
-                Text("Keep Zepp installed and connected to the watch.")
+                Text("Open Zepp first and wait until it shows your watch as connected.")
                 HorizontalDivider()
 
                 Text("Or scan a QR code in Zepp", style = MaterialTheme.typography.titleMedium)
