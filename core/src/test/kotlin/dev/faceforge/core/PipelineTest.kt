@@ -122,6 +122,14 @@ class PipelineTest {
         assertEquals(47, TextBoxSnapper.snap(image, cutOff, both).x)
     }
 
+    @Test fun keepsTheWholeWordWhenAHandCutsIn() {
+        val image = RgbaImage(200, 60).apply { argb.fill(argbOf(255, 16, 34, 58)) }
+        for (y in 20 until 40) for (x in 40 until 90) if (x % 10 < 6) image[x, y] = argbOf(255, 80, 220, 130)
+        for (y in 0 until 60) for (x in 78 until 200) if (x - 78 > y / 2) image[x, y] = -1 // white hand
+        val box = Box(40, 20, 48, 20)
+        assertTrue(TextBoxSnapper.snap(image, box).let { it.x <= 41 && it.w >= 44 })
+    }
+
     @Test fun followsAHandBehindText() {
         // The second hand at 36 s passes under the digital time.
         val found = assertNotNull(HandDetector.detect(dial(10, 9, 36), 233, 233, listOf(Box(150, 290, 166, 44))))
