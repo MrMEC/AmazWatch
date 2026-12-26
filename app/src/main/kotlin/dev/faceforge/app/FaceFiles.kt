@@ -10,13 +10,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
 private const val LIMIT = 40_000_000
 
 /** A face the user downloaded: the zip as it came, or the folder it was extracted to. */
 class FaceFiles(private val resolver: ContentResolver) {
-    class Opened(val name: String, val packages: ZpkPackager.Packages)
+    class Opened(val name: String, val packages: ZpkPackager.Packages) {
+        val sha256 = MessageDigest.getInstance("SHA-256").digest(packages.deviceZip).joinToString("") { "%02x".format(it) }
+    }
 
     suspend fun file(uri: Uri): Opened = withContext(Dispatchers.IO) {
         val packages = ZpkPackager.open(read(uri, LIMIT))

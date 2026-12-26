@@ -11,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
@@ -36,6 +37,31 @@ data class GalleryFace(
     data class Version(val name: String, val url: String)
 
     val isLink get() = versions.isNotEmpty()
+
+    /** The line under the name. */
+    val credit get() = author.ifEmpty { if (isMade) "Made by you" else "From your phone" }
+
+    /** Made in this app from a screenshot. */
+    val isMade get() = id.startsWith(MADE)
+
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("author", author).put("license", license)
+        .put("source", source).put("sha256", sha256).apply {
+            if (isLink) put("versions", JSONArray(versions.map { JSONObject().put("name", it.name).put("url", it.url) }))
+        }
+
+    companion object {
+        const val MADE = "made-"
+    }
+}
+
+fun galleryFace(json: JSONObject): GalleryFace {
+    val versions = json.optJSONArray("versions")?.let { list ->
+        (0 until list.length()).map { list.getJSONObject(it) }.map { GalleryFace.Version(it.getString("name"), it.getString("url")) }
+    }
+    return GalleryFace(
+        json.getString("id"), json.getString("name"), json.getString("author"), json.optString("license").ifEmpty { null },
+        json.getString("source"), json.optString("sha256").ifEmpty { null }, versions.orEmpty(),
+    )
 }
 
 /** Reads the gallery from the repository, so new faces show up without a new version of the app. */
@@ -123,17 +149,7 @@ class Gallery(context: Context) {
 
     private fun parse(text: String): List<GalleryFace> {
         val list = JSONObject(text).getJSONArray("faces")
-        return (0 until list.length()).map { list.getJSONObject(it) }.map {
-            GalleryFace(
-                it.getString("id"), it.getString("name"), it.getString("author"), it.optString("license").ifEmpty { null },
-                it.getString("source"), it.optString("sha256").ifEmpty { null }, versions(it),
-            )
-        }
-    }
-
-    private fun versions(face: JSONObject): List<GalleryFace.Version> {
-        val list = face.optJSONArray("versions") ?: return emptyList()
-        return (0 until list.length()).map { list.getJSONObject(it) }.map { GalleryFace.Version(it.getString("name"), it.getString("url")) }
+        return (0 until list.length()).map { galleryFace(list.getJSONObject(it)) }
     }
 
     private fun download(path: String) = fetch("https://$HOST/$path", 40_000_000)
