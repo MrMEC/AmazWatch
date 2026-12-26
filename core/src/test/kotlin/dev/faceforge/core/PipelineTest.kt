@@ -17,6 +17,7 @@ import kotlin.test.assertTrue
 /** Runs the whole pipeline on a synthetic face whose true geometry is known. */
 class PipelineTest {
     private val spec = DeviceSpec.GTR_4
+    private val dark = 0xFF202420.toInt()
     private val out = File(System.getProperty("faceforge.out") ?: "build/sample-face")
 
     private val awt = GlyphRenderer { text, height, element, cell ->
@@ -155,6 +156,57 @@ class PipelineTest {
         val clock = TextElement("time", null, box, ColorPicker.textColor(shot, box))
         val matched = FontMatcher(File(root, "app/src/main/assets/fonts.bin").inputStream()).match(shot, listOf(clock)).single()
         assertEquals("DSEG7Classic-Bold", matched.typeface)
+    }
+
+    @Test fun readsValuesByTheirCaptions() {
+        fun word(text: String, x: Int, y: Int, w: Int, h: Int) = TextHit(text, Box(x, y, w, h))
+        val hits = listOf(
+            word("60", 80, 292, 30, 18), word("BPM", 115, 302, 20, 7), word("HEART RATE", 80, 320, 54, 7),
+            word("49°/o", 164, 292, 52, 18), word("1979", 164, 354, 58, 18), word("STEPS", 164, 382, 28, 7), word("20", 330, 292, 28, 18), word("WEATHER", 330, 319, 42, 7),
+        )
+        val found = TextClassifier.classify(hits, spec).associate { it.kind to it.text }
+        assertEquals(
+            mapOf<ComplicationKind?, String>(
+                ComplicationKind.HEART_RATE to "60", ComplicationKind.BATTERY to "49", ComplicationKind.STEPS to "1979", ComplicationKind.TEMPERATURE to "20",
+            ),
+            found,
+        )
+    }
+
+    @Test fun makesProgressBarsWork() {
+        val image = BufferedImage(466, 466, BufferedImage.TYPE_INT_ARGB)
+        val g = image.createGraphics()
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        val lit = Color(0xFA, 0x5C, 0x12)
+        val unlit = Color(0xDD, 0xDE, 0xE1)
+        g.color = Color(0xF6, 0xF7, 0xFA); g.fillRect(0, 0, 466, 466)
+        for (i in 0 until 14) { g.color = if (i < 7) lit else unlit; g.fillRect(163 + i * 11, 317, 8, 10) }
+        for (row in 0 until 6) for (i in 0 until 6) { g.color = if (row == 0 || row == 1 && i == 0) lit else unlit; g.fillRect(270 + i * 7, 390 - row * 7, 4, 4) }
+        g.color = unlit; g.fillRoundRect(100, 120, 200, 8, 8, 8); g.color = lit; g.fillRoundRect(100, 120, 120, 8, 8, 8); g.fillRect(110, 120, 110, 8)
+        g.stroke = java.awt.BasicStroke(3f); g.color = unlit; g.drawOval(45, 45, 376, 376); g.color = lit; g.drawArc(45, 45, 376, 376, 90, -90)
+        val shot = RgbaImage(466, 466, image.getRGB(0, 0, 466, 466, null, 0, 466))
+        fun value(kind: ComplicationKind, x: Int, y: Int, read: String, sure: Float = 0.8f) =
+            TextElement(kind.name.lowercase(), kind, Box(x, y, 50, 18), dark, read = read, confidence = sure)
+
+        val found = MeterFinder.find(shot)
+        // The battery level was read without its sign, so it looked like a heart rate.
+        val texts = listOf(value(ComplicationKind.HEART_RATE, 164, 292, "49", 0.45f), value(ComplicationKind.STEPS, 164, 370, "1,979"), value(ComplicationKind.CALORIES, 100, 95, "240"))
+        val linked = MeterLinker.link(found, texts, spec)
+        assertEquals(setOf(ComplicationKind.BATTERY, ComplicationKind.STEPS, ComplicationKind.CALORIES), linked.texts.map { it.kind }.toSet())
+        assertEquals(
+            mapOf(ComplicationKind.BATTERY to 50, ComplicationKind.STEPS to 19, ComplicationKind.CALORIES to 60, null to 25),
+            linked.meters.associate { it.kind to Math.round(it.filled * 100).toInt() },
+        )
+
+        val layout = WatchfaceLayout("Bars", linked.texts, meters = linked.meters)
+        val assets = FaceBuilder(spec, awt).build(shot, layout, liftHandsFromPhoto = false, handColor = dark)
+        assertTrue(colorDistance(assets.background[166, 322], unlit.rgb) < 12, "the battery bar is emptied")
+        assertTrue(colorDistance(assets.background[233 + 133, 233 - 133], unlit.rgb) < 40, "the ring is emptied")
+        val full = assets.meters.getValue(linked.meters.first { it.kind == ComplicationKind.BATTERY }.id)
+        assertEquals(14, full.frames.size)
+        assertTrue(colorDistance(full.frames.last()[full.frames.last().width - 5, 6], lit.rgb) < 12, "the last picture is full")
+        val script = String(WatchfaceProjectGenerator(spec).deviceFiles(layout, assets, 7_000_001, 0).getValue("watchface/index.js"))
+        listOf("type: hmUI.data_type.BATTERY", "type: hmUI.data_type.STEP", "image_length: 36", "hmUI.widget.ARC_PROGRESS", "clock.second").forEach { assertTrue(it in script, it) }
     }
 
     @Test fun findsAClockWithoutAColon() {
