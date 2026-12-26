@@ -6,11 +6,11 @@ PASS screen behind Settings is hidden from screen readers
 PASS system back closes Settings
 PASS gallery loads
 PASS tutorial text is gone
-gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
 tapped Create
 create ['Create', 'Choose screenshot', 'Back', 'AmazWatch', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
 tapped Choose screenshot
-picker ['This app can only access the photos you select', 'Recent', 'Photo taken on Dec 26, 2026, 4:18:38\u202fPM', 'Cancel', 'Photos', 'Photos', 'Albums', 'Albums']
+picker ['This app can only access the photos you select', 'Recent', 'Photo taken on Dec 26, 2026, 4:42:44\u202fPM', 'Cancel', 'Photos', 'Photos', 'Albums', 'Albums']
 PASS picked picture opens in crop
 crop-moved ['Fit to circle', 'Drag, pinch or twist', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'Menu']
 tapped Menu
@@ -22,9 +22,9 @@ crop-after-settings ['Fit to circle', 'Drag, pinch or twist', 'Detect parts', 'R
 tapped Reset
 tapped Detect parts
 PASS detection finishes
-edit ['Edit parts', 'Tap to select, drag to move', 'Add', 'Hands', 'Heart rate', 'Calories', 'Temperature', 'My face', 'Name on the watch', 'Always-on display', 'Build watch face', 'Back', 'AmazWatch', 'Menu']
+edit ['Edit parts', 'Tap to select, drag to move', 'Add', 'Hands', 'Heart rate', 'Calories', 'Temperature', 'My face', 'Name on the watch', 'Always-on display', 'Back', 'AmazWatch', 'Menu']
 --------- beginning of main
-12-26 16:19:51.144  6451  6451 I AmazWatch: Read: FRI 18 DEC 196,98,93,19, Id:25 137,165,229,80, 49% 151,308,44,16, 1,979 253,308,57,19, FRI 18 DE 200,99,74,18, FRI 18 DEC 191,99,98,16, I:26 212,166,153,78, 49% 151,308,44,16, 1,979 253,306,57,21
+12-26 16:43:58.445  6013  6013 I AmazWatch: Read: FRI 18 DEC 196,98,93,19, Id:25 137,165,229,80, 49% 151,308,44,16, 1,979 253,308,57,19, FRI 18 DE 200,99,74,18, FRI 18 DEC 191,99,98,16, I:26 212,166,153,78, 49% 151,308,44,16, 1,979 253,306,57,21
 
 PASS the clock was found, so it is not offered under Add
 PASS no hands were invented on a digital face
