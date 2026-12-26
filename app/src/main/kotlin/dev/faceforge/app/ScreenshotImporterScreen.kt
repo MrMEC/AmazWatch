@@ -30,7 +30,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -84,7 +83,7 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** Pick a screenshot, crop it to the round panel, then correct what was detected. */
+/** Crop a screenshot to the round panel, then correct what was detected. */
 @Composable
 fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -99,7 +98,6 @@ fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings:
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when (state.step) {
-                    Step.PICK -> PickStep(pick, model::openGallery)
                     Step.CROP -> CropStep(state, model, pick)
                     else -> EditStep(state, model)
                 }
@@ -108,17 +106,6 @@ fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings:
             state.busy?.let { BusyOverlay(it) }
         }
     }
-}
-
-@Composable
-private fun PickStep(pick: () -> Unit, openGallery: () -> Unit) {
-    Text("Turn a screenshot into a watch face", style = MaterialTheme.typography.headlineMedium)
-    Text("For the Amazfit GTR 4. A straight-on screenshot works better than a photo of a watch.")
-    Button(onClick = pick, modifier = Modifier.fillMaxWidth()) { Text("Choose screenshot") }
-    HorizontalDivider()
-    Text("Or pick a ready-made face", style = MaterialTheme.typography.headlineMedium)
-    Text("Free faces from other makers, ready to install on your watch.")
-    Button(onClick = openGallery, modifier = Modifier.fillMaxWidth()) { Text("Open gallery") }
 }
 
 /** Android slows Bluetooth and background work down once the screen goes dark. */
