@@ -1,0 +1,166 @@
+
+╭──────────────────────────────────────────────────────╮
+│                                                      │
+│               New version available!                 │
+│   Changelog: https://api.huami.com/t/zeus-cli-doc    │
+│   Run `npm install @zeppos/zeus-cli -g` to update!   │
+│                                                      │
+╰──────────────────────────────────────────────────────╯
+
+- Updating devices, waiting ...
+[32m✔[39m Updating devices, success.
+[ROLLUP] Start bundling JS files...
+[ROLLUP] Bundled 2 JS files in 174ms
+[RESIZE] Succeed resize icon.png to target size 306, took 9ms
+[RESIZE] Start resizing 1 images...
+[RESIZE] Resized 1 files, took 7ms
+[PNG2TGA] Converting PNG files...
+[PNG2TGA] 2 files, 590ms, done!
+[QJSC] Compiling JS files...
+[QJSC] 2 files, 15ms, done!
+[RESIZE] Succeed resize icon.png to target size 324, took 9ms
+[PNG2TGA] Converting PNG files...
+[PNG2TGA] 2 files, 391ms, done!
+[QJSC] Compiling JS files...
+[QJSC] 2 files, 8ms, done!
+[RESIZE] Succeed resize icon.png to target size 280, took 8ms
+[RESIZE] Start resizing 1 images...
+[RESIZE] Resized 1 files, took 7ms
+[PNG2TGA] Converting PNG files...
+[PNG2TGA] 2 files, 273ms, done!
+[QJSC] Compiling JS files...
+[QJSC] 2 files, 10ms, done!
+[RESIZE] Succeed resize icon.png to target size 280, took 8ms
+[RESIZE] Start resizing 1 images...
+[RESIZE] Resized 1 files, took 7ms
+[PNG2TGA] Converting PNG files...
+[PNG2TGA] 2 files, 267ms, done!
+[QJSC] Compiling JS files...
+[QJSC] 2 files, 8ms, done!
+[RESIZE] Succeed resize icon.png to target size 314, took 9ms
+[RESIZE] Start resizing 1 images...
+[RESIZE] Resized 1 files, took 8ms
+[PNG2TGA] Converting PNG files...
+[PNG2TGA] 2 files, 380ms, done!
+[QJSC] Compiling JS files...
+[QJSC] 2 files, 14ms, done!
+[RESIZE] Succeed resize icon.png to target size 243, took 7ms
+[RESIZE] Start resizing 1 images...
+[RESIZE] Resized 1 files, took 7ms
+[PNG2TGA] Converting PNG files...
+[PNG2TGA] 2 files, 215ms, done!
+[QJSC] Compiling JS files...
+[QJSC] 2 files, 10ms, done!
+[RESIZE] Succeed resize icon.png to target size 324, took 16ms
+[PNG2TGA] Converting PNG files...
+[PNG2TGA] 2 files, 361ms, done!
+[QJSC] Compiling JS files...
+[QJSC] 2 files, 10ms, done!
+[RESIZE] Succeed resize icon.png to target size 314, took 9ms
+[RESIZE] Start resizing 1 images...
+[RESIZE] Resized 1 files, took 8ms
+[PNG2TGA] Converting PNG files...
+[PNG2TGA] 2 files, 379ms, done!
+[QJSC] Compiling JS files...
+[QJSC] 2 files, 16ms, done!
+
+
+Notice:
+Please note that if your installation package includes intermediate products, you specifically authorize us to modify, edit, utilize, repackage, and distribute the installation package(including intermediate products) for the following purposes:
+
+1. Using intermediate products to generate new installation packages and distribute them to new devices;
+2. Distribute the installation package to devices with the same CPU architecture and screen resolution, not limited to the device you have currently selected.
+
+However, we will not distribute intermediate products to user devices directly. If you choose not to include intermediate products in your installation package, use the zeus prune --ip command to remove it immediately after the build is completed. However, you’ll then have to manually provide a build for each device type.
+
+
+
+real	0m5.498s
+user	0m5.575s
+sys	0m0.460s
+total 836
+drwxr-xr-x 2 runner runner   4096 Dec 26 04:28 .
+drwxr-xr-x 8 runner runner   4096 Dec 26 04:27 ..
+-rw-r--r-- 1 runner runner 846801 Dec 26 04:28 1117937-ASCII-1.0.1-20261226042759.zab
+[93m[39m
+[93m╭──────────────────────────────────────────────────────╮[39m
+[93m│                                                      │[39m
+[93m│               New version available!                 │[39m
+[93m│   Changelog: https://api.huami.com/t/zeus-cli-doc    │[39m
+[93m│   Run `npm install @zeppos/zeus-cli -g` to update!   │[39m
+[93m│                                                      │[39m
+[93m╰──────────────────────────────────────────────────────╯[39m
+[93m[39m
+[42m[ROLLUP][49m Start bundling JS files...
+[42m[ROLLUP][49m Bundled [32m2[39m JS files in [32m169ms[39m
+[43m[RESIZE][49m Succeed resize icon.png to target size 306, took [32m10ms[39m
+[43m[RESIZE][49m Start resizing [32m1[39m images...
+[43m[RESIZE][49m Resized [32m1[39m files, took [32m9ms[39m
+[46m[PNG2TGA][49m Converting PNG files...
+[46m[PNG2TGA][49m [45m2 files, 591ms, done![49m
+[44m[QJSC][49m Compiling JS files...
+[44m[QJSC][49m [45m2 files, 8ms, done![49m
+[43m[RESIZE][49m Succeed resize icon.png to target size 324, took [32m9ms[39m
+[46m[PNG2TGA][49m Converting PNG files...
+[46m[PNG2TGA][49m [45m2 files, 366ms, done![49m
+[44m[QJSC][49m Compiling JS files...
+[44m[QJSC][49m [45m2 files, 7ms, done![49m
+[43m[RESIZE][49m Succeed resize icon.png to target size 280, took [32m8ms[39m
+[43m[RESIZE][49m Start resizing [32m1[39m images...
+[43m[RESIZE][49m Resized [32m1[39m files, took [32m6ms[39m
+[46m[PNG2TGA][49m Converting PNG files...
+[46m[PNG2TGA][49m [45m2 files, 267ms, done![49m
+[44m[QJSC][49m Compiling JS files...
+[44m[QJSC][49m [45m2 files, 8ms, done![49m
+[43m[RESIZE][49m Succeed resize icon.png to target size 280, took [32m8ms[39m
+[43m[RESIZE][49m Start resizing [32m1[39m images...
+[43m[RESIZE][49m Resized [32m1[39m files, took [32m7ms[39m
+[46m[PNG2TGA][49m Converting PNG files...
+[46m[PNG2TGA][49m [45m2 files, 273ms, done![49m
+[44m[QJSC][49m Compiling JS files...
+[44m[QJSC][49m [45m2 files, 8ms, done![49m
+[43m[RESIZE][49m Succeed resize icon.png to target size 314, took [32m9ms[39m
+[43m[RESIZE][49m Start resizing [32m1[39m images...
+[43m[RESIZE][49m Resized [32m1[39m files, took [32m8ms[39m
+[46m[PNG2TGA][49m Converting PNG files...
+[46m[PNG2TGA][49m [45m2 files, 401ms, done![49m
+[44m[QJSC][49m Compiling JS files...
+[44m[QJSC][49m [45m2 files, 12ms, done![49m
+[43m[RESIZE][49m Succeed resize icon.png to target size 243, took [32m7ms[39m
+[43m[RESIZE][49m Start resizing [32m1[39m images...
+[43m[RESIZE][49m Resized [32m1[39m files, took [32m9ms[39m
+[46m[PNG2TGA][49m Converting PNG files...
+[46m[PNG2TGA][49m [45m2 files, 233ms, done![49m
+[44m[QJSC][49m Compiling JS files...
+[44m[QJSC][49m [45m2 files, 10ms, done![49m
+[43m[RESIZE][49m Succeed resize icon.png to target size 324, took [32m18ms[39m
+[46m[PNG2TGA][49m Converting PNG files...
+[46m[PNG2TGA][49m [45m2 files, 368ms, done![49m
+[44m[QJSC][49m Compiling JS files...
+[44m[QJSC][49m [45m2 files, 9ms, done![49m
+[43m[RESIZE][49m Succeed resize icon.png to target size 314, took [32m9ms[39m
+[43m[RESIZE][49m Start resizing [32m1[39m images...
+[43m[RESIZE][49m Resized [32m1[39m files, took [32m8ms[39m
+[46m[PNG2TGA][49m Converting PNG files...
+[46m[PNG2TGA][49m [45m2 files, 391ms, done![49m
+[44m[QJSC][49m Compiling JS files...
+[44m[QJSC][49m [45m2 files, 9ms, done![49m
+
+
+[33m[1mNotice:[22m[39m
+[34mPlease note that if your installation package includes intermediate products, you specifically authorize us to modify, edit, utilize, repackage, and distribute the installation package(including intermediate products) for the following purposes:[39m
+
+[34m[1m1.[22m[39m Using intermediate products to generate new installation packages and distribute them to new devices;
+[34m[1m2.[22m[39m Distribute the installation package to devices with the same CPU architecture and screen resolution, not limited to the device you have currently selected.
+
+However, we will not distribute intermediate products to user devices directly. If you choose not to include intermediate products in your installation package, use the [1m[32mzeus prune --ip[39m[22m command to remove it immediately after the build is completed. However, you’ll then have to manually provide a build for each device type.
+
+
+
+real	0m5.074s
+user	0m5.629s
+sys	0m0.420s
+total 836
+drwxr-xr-x 2 runner runner   4096 Dec 26 04:28 .
+drwxr-xr-x 8 runner runner   4096 Dec 26 04:28 ..
+-rw-r--r-- 1 runner runner 846779 Dec 26 04:28 1117937-ASCII-1.0.1-20261226042805.zab
