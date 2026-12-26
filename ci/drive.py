@@ -50,6 +50,9 @@ def swipes(k):
     time.sleep(4)
 if os.path.exists("ci/gallery-offline"):
     check("Try again" in texts(), "gallery explains a failed download"); shot("gallery-error"); sys.exit(0)
+for _ in range(15):
+    if any("Free faces for" in t for t in texts()): break
+    time.sleep(1)
 check(any("Free faces for" in t for t in texts()), "gallery loads"); time.sleep(8); shot("gallery")
 tap("Community (3)"); time.sleep(8); shot("community")
 tap("Stand-in one"); time.sleep(5); shot("community-face"); t = texts()
