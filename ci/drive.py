@@ -104,6 +104,16 @@ if PART == "gallery":
     check(r.stdout == "200" and "device.zip" in subprocess.run(["unzip", "-l", "g.zpk"], capture_output=True, text=True).stdout, "online link of a gallery face works")
     sh("shell", "input", "keyevent", "4"); time.sleep(2); shot("gallery-back")
     check(name in texts(), "back returns to the same place in the gallery")
+if PART == "share":
+    sh("push", "ci/site/device.zip", "/sdcard/Download/My-face.zip")
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
+    rows = sh("shell", "content", "query", "--uri", "content://media/external/file", "--projection", "_id:_display_name").decode(); say(rows[-300:])
+    uri = "content://media/external/file/" + re.search(r"_id=(\d+), _display_name=My-face.zip", rows).group(1)
+    for action, extra in (("VIEW", ["-d", uri]), ("SEND", ["--eu", "android.intent.extra.STREAM", uri])):
+        sh("shell", "am", "force-stop", P)
+        say(sh("shell", "am", "start", "-W", "--grant-read-uri-permission", "-a", "android.intent.action." + action, "-t", "application/zip", *extra, "-n", f"{P}/.MainActivity").decode())
+        time.sleep(5); shot(action.lower())
+        check("From your phone" in texts(), f"zip opens in the app with {action}")
 if PART == "make":
     for _ in range(14): sh("shell", "input", "swipe", "540", "700", "540", "1900", "200")
     time.sleep(1)
@@ -127,7 +137,7 @@ if PART == "make":
     if not find("Build watch face"): sh("shell", "input", "swipe", "540", "1800", "540", "700", "400")
     tap("Build watch face")
     check(wait("Install on your watch", 90), "watch face builds"); shot("install")
-    tap("Install over Bluetooth"); time.sleep(3); shot("bluetooth")
+    tap("Install over Bluetooth"); tap("Allow"); time.sleep(3); shot("bluetooth")
     check(any("found" in t or "Turn on Bluetooth" in t for t in texts()), "explains that no watch is connected")
     tap("Settings"); shot("settings-from-install"); tap("Back")
     check("Install on your watch" in texts(), "returns to Install")
