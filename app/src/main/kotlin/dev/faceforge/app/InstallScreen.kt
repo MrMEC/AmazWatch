@@ -5,9 +5,11 @@ import android.content.pm.PackageManager.PERMISSION_GRANTED
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -60,7 +63,17 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                 }
                 state.chosen?.let { face ->
                     Text(face.name, Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.titleLarge)
-                    Text("by ${face.author}, shared under ${face.license}", Modifier.align(Alignment.CenterHorizontally))
+                    Text(
+                        if (face.license != null) "by ${face.author}, shared under ${face.license}" else "by ${face.author}, from amazfitwatchfaces.com",
+                        Modifier.align(Alignment.CenterHorizontally),
+                    )
+                    if (face.versions.size > 1) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            face.versions.forEach { version ->
+                                FilterChip(version == state.version, { if (version != state.version) model.choose(face, version) }, { Text(version.name) })
+                            }
+                        }
+                    }
                     TextButton(
                         onClick = { if (!openPage(context, face.source)) model.say("No browser found on this phone.") },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -99,18 +112,21 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                 InstallStatus(state)
                 HorizontalDivider()
 
-                Text("If Zepp shows an error", style = MaterialTheme.typography.titleMedium)
-                if (state.online) {
-                    Text("The QR code above now uses the online link. Save it and scan it again.")
-                } else {
-                    Text(
-                        "Some Zepp versions only accept online links. " +
-                            if (state.chosen != null) "This face is already online, so nothing is uploaded."
-                            else "This uploads the face to tmpfile.link, where anyone with the link can download it for about a week.",
-                    )
-                    OutlinedButton(onClick = model::useOnlineLink, modifier = Modifier.fillMaxWidth()) { Text("Use an online link instead") }
+                // A linked face is not uploaded anywhere: putting copies online is up to its maker.
+                if (state.chosen?.isLink != true) {
+                    Text("If Zepp shows an error", style = MaterialTheme.typography.titleMedium)
+                    if (state.online) {
+                        Text("The QR code above now uses the online link. Save it and scan it again.")
+                    } else {
+                        Text(
+                            "Some Zepp versions only accept online links. " +
+                                if (state.chosen != null) "This face is already online, so nothing is uploaded."
+                                else "This uploads the face to tmpfile.link, where anyone with the link can download it for about a week.",
+                        )
+                        OutlinedButton(onClick = model::useOnlineLink, modifier = Modifier.fillMaxWidth()) { Text("Use an online link instead") }
+                    }
+                    HorizontalDivider()
                 }
-                HorizontalDivider()
 
                 TextButton(onClick = { showOthers = !showOthers }) { Text(if (showOthers) "Hide other options" else "Other options") }
                 if (showOthers) OtherOptions(state, packages, model)
@@ -127,7 +143,9 @@ private fun InstallStatus(state: FaceState) {
     if (state.online) return
     val text = when (state.serverEvent) {
         FaceServer.Event.SENT -> "Zepp has downloaded the face and should now be sending it to the watch."
-        FaceServer.Event.WANTS_HTTPS -> "This Zepp version needs an online link. Use the button below, then scan again."
+        FaceServer.Event.WANTS_HTTPS ->
+            if (state.chosen?.isLink == true) "This Zepp version does not accept QR codes from this phone. Use Bluetooth instead."
+            else "This Zepp version needs an online link. Use the button below, then scan again."
         null -> return
     }
     Text(text, color = MaterialTheme.colorScheme.primary)

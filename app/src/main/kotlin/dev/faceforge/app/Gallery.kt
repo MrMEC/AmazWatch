@@ -3,7 +3,10 @@ package dev.faceforge.app
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import dev.faceforge.core.ZpkPackager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -12,26 +15,39 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
-/** A face made by someone else, listed in gallery/catalog.json of this project's repository. */
+/**
+ * A face made by someone else. Those in gallery/catalog.json are stored in this project's repository. Those in
+ * gallery/links.json stay on the site they were shared on, and the phone fetches one when its user picks it.
+ */
 data class GalleryFace(
     val id: String,
     val name: String,
     val author: String,
-    val license: String,
-    /** The author's own page, which also holds the source code. */
+    val license: String?,
+    /** The author's own page. */
     val source: String,
-    val sha256: String,
-)
+    val sha256: String?,
+    /** Downloads on the author's page, the main one first. Empty for a stored face. */
+    val versions: List<Version> = emptyList(),
+) {
+    data class Version(val name: String, val url: String)
+
+    val isLink get() = versions.isNotEmpty()
+}
 
 /** Reads the gallery from the repository, so new faces show up without a new version of the app. */
 class Gallery(context: Context) {
     private val folder = File(context.cacheDir, "gallery").apply { mkdirs() }
+    private val onePage = Mutex()
+    private val asked = mutableSetOf<String>()
 
     /** The newest list, or the last one seen when there is no connection. */
-    suspend fun faces(): List<GalleryFace> = withContext(Dispatchers.IO) {
-        val saved = File(folder, "catalog.json")
+    suspend fun faces(): List<GalleryFace> = list("catalog.json") + list("links.json")
+
+    private suspend fun list(name: String): List<GalleryFace> = withContext(Dispatchers.IO) {
+        val saved = File(folder, name)
         try {
-            val text = download("catalog.json")
+            val text = download(name)
             parse(String(text)).also { saved.writeBytes(text) }
         } catch (e: IOException) {
             if (!saved.exists()) throw IOException("Could not load the gallery. Check your internet connection.", e)
@@ -40,13 +56,43 @@ class Gallery(context: Context) {
     }
 
     suspend fun preview(face: GalleryFace): Bitmap? = withContext(Dispatchers.IO) {
-        val saved = File(folder, "${face.sha256}.webp") // a new version of a face gets a new picture
+        val saved = File(folder, "${face.sha256 ?: face.id}.webp") // a new version of a face gets a new picture
         try {
-            val bytes = if (saved.exists()) saved.readBytes() else download("previews/${face.id}.webp")
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.also { if (!saved.exists()) saved.writeBytes(bytes) }
+            if (saved.exists()) return@withContext BitmapFactory.decodeFile(saved.path)
+            if (face.isLink) return@withContext pagePicture(face)?.also { picture ->
+                saved.outputStream().use { picture.compress(Bitmap.CompressFormat.WEBP_LOSSY, 85, it) }
+            }
+            val bytes = download("previews/${face.id}.webp")
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.also { saved.writeBytes(bytes) }
         } catch (e: IOException) {
             null
         }
+    }
+
+    /** The picture a page offers for links to it. One page at a time and never twice, to go easy on the site. */
+    private suspend fun pagePicture(face: GalleryFace): Bitmap? = onePage.withLock {
+        if (!asked.add(face.id)) return@withLock null
+        val page = String(fetch(face.source, 2_000_000))
+        val tag = Regex("<meta[^>]*og:image[\"'][^>]*>").find(page)?.value ?: return@withLock null
+        val address = Regex("content=[\"']([^\"']+)[\"']").find(tag)?.groupValues?.get(1)?.replace("&amp;", "&") ?: return@withLock null
+        val bytes = fetch(URL(URL(face.source), address).toString(), 10_000_000)
+        val picture = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withLock null
+        val scale = 320f / maxOf(picture.width, picture.height)
+        if (scale >= 1f) picture
+        else Bitmap.createScaledBitmap(picture, (picture.width * scale).toInt().coerceAtLeast(1), (picture.height * scale).toInt().coerceAtLeast(1), true)
+    }
+
+    /** A linked face as its page serves it. */
+    suspend fun linked(face: GalleryFace, version: GalleryFace.Version): ZpkPackager.Packages = withContext(Dispatchers.IO) {
+        val bytes = try {
+            fetch(version.url, 40_000_000)
+        } catch (e: IOException) {
+            throw IOException("Could not download ${face.name} from its page (${e.message}).", e)
+        }
+        if (String(bytes, 0, minOf(bytes.size, 200)).trimStart().startsWith("<")) {
+            throw IOException("The site sent a web page instead of ${face.name}. Download it from its page in your browser instead.")
+        }
+        ZpkPackager.open(bytes)
     }
 
     /** The .zpk, only if it is exactly the file the list promises. */
@@ -65,19 +111,30 @@ class Gallery(context: Context) {
         val list = JSONObject(text).getJSONArray("faces")
         return (0 until list.length()).map { list.getJSONObject(it) }.map {
             GalleryFace(
-                it.getString("id"), it.getString("name"), it.getString("author"), it.getString("license"),
-                it.getString("source"), it.getString("sha256"),
+                it.getString("id"), it.getString("name"), it.getString("author"), it.optString("license").ifEmpty { null },
+                it.getString("source"), it.optString("sha256").ifEmpty { null }, versions(it),
             )
         }
     }
 
-    private fun download(path: String): ByteArray {
-        val connection = URL("https://$HOST/$path").openConnection() as HttpURLConnection
+    private fun versions(face: JSONObject): List<GalleryFace.Version> {
+        val list = face.optJSONArray("versions") ?: return emptyList()
+        return (0 until list.length()).map { list.getJSONObject(it) }.map { GalleryFace.Version(it.getString("name"), it.getString("url")) }
+    }
+
+    private fun download(path: String) = fetch("https://$HOST/$path", 40_000_000)
+
+    private fun fetch(address: String, limit: Int): ByteArray {
+        if (!address.startsWith("https://")) throw IOException("The address is not secure")
+        val connection = URL(address).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 15_000
             connection.readTimeout = 60_000
+            connection.setRequestProperty("User-Agent", "AmazWatch")
             if (connection.responseCode != 200) throw IOException("The server answered ${connection.responseCode}")
-            return connection.inputStream.use { it.readBytes() }
+            val bytes = connection.inputStream.use { it.readNBytes(limit + 1) }
+            if (bytes.size > limit) throw IOException("The file is too large")
+            return bytes
         } finally {
             connection.disconnect()
         }

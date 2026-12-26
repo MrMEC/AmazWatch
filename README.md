@@ -129,8 +129,12 @@ Rules for a new source:
   in `gallery/licenses`, and each face links to its source.
 - It is the maker's own work. Collections of faces copied from the Zepp store do not qualify, whatever licence
   the collection shows.
-- Not from amazfitwatchfaces.com: its terms forbid automated downloading in bulk without permission, and each face
-  belongs to its uploader.
+- Not copied from amazfitwatchfaces.com: its terms forbid automated downloading in bulk without permission, and each
+  face belongs to its uploader.
+
+`gallery/links.json` lists faces that stay on amazfitwatchfaces.com. It holds names and addresses only. The phone
+downloads a face when its user taps it, and reads a face's page for its picture when its tile is on screen, one page
+at a time. Nothing from that site is stored here.
 
 ## Check when firmware changes
 

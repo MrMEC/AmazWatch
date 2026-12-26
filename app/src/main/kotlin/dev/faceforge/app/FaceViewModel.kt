@@ -67,6 +67,10 @@ data class FaceState(
     val galleryProblem: String? = null,
     /** The gallery face on the install screen; null for a face made from a screenshot. */
     val chosen: GalleryFace? = null,
+    val version: GalleryFace.Version? = null,
+    /** A linked face that could not be downloaded, so the app can offer its page. */
+    val failed: GalleryFace? = null,
+    val showLinks: Boolean = false,
 )
 
 class FaceViewModel(application: Application) : AndroidViewModel(application) {
@@ -217,17 +221,20 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The home screen with nothing chosen, keeping the gallery. */
     private fun fresh(now: FaceState) =
-        FaceState(gallery = now.gallery, galleryLoading = now.galleryLoading, galleryProblem = now.galleryProblem)
+        FaceState(gallery = now.gallery, galleryLoading = now.galleryLoading, galleryProblem = now.galleryProblem, showLinks = now.showLinks)
+
+    fun showLinks(links: Boolean) = mutable.update { it.copy(showLinks = links) }
+    fun closeProblem() = mutable.update { it.copy(message = null, failed = null) }
 
     suspend fun preview(face: GalleryFace): Bitmap? = galleryFiles.preview(face)?.also { previews[face.id] = it }
 
-    fun choose(face: GalleryFace) = work("Downloading ${face.name}") {
-        val zpk = galleryFiles.zpk(face)
-        val packages = ZpkPackager.Packages(ZpkPackager.deviceZipOf(zpk), zpk)
+    fun choose(face: GalleryFace, version: GalleryFace.Version? = face.versions.firstOrNull()) = work("Downloading ${face.name}") {
+        mutable.update { it.copy(failed = if (face.isLink) face else null) }
+        val packages = if (version != null) galleryFiles.linked(face, version) else ZpkPackager.open(galleryFiles.zpk(face))
         val picture = previews[face.id] ?: preview(face)
-        val link = LocalInstall.offer(zpk)
+        val link = LocalInstall.offer(packages.zpk)
         mutable.update {
-            it.copy(step = Step.INSTALL, chosen = face, preview = picture, packages = packages, qrText = link, online = false)
+            it.copy(step = Step.INSTALL, chosen = face, version = version, failed = null, preview = picture, packages = packages, qrText = link, online = false)
         }
     }
 

@@ -51,6 +51,18 @@ def swipes(k):
 if os.path.exists("ci/gallery-offline"):
     check("Try again" in texts(), "gallery explains a failed download"); shot("gallery-error"); sys.exit(0)
 check(any("free faces for" in t for t in texts()), "gallery loads"); time.sleep(8); shot("gallery")
+tap("Community (3)"); time.sleep(8); shot("community")
+tap("Stand-in one"); time.sleep(5); shot("community-face"); t = texts()
+check(any("from amazfitwatchfaces.com" in x for x in t) and "Italian" in t, "linked face downloads and shows its versions")
+tap("Italian"); time.sleep(5); shot("community-version")
+check("Install on your watch" in texts(), "other version downloads")
+for _ in range(3): sh("shell", "input", "swipe", "540", "1800", "540", "700", "300")
+time.sleep(1); check("Use an online link instead" not in texts(), "linked face is never uploaded")
+sh("shell", "input", "keyevent", "4"); time.sleep(2)
+tap("Stand-in web page"); time.sleep(4); shot("community-blocked")
+check("Open its page" in texts(), "blocked download offers the page"); tap("OK")
+tap("Stand-in missing"); time.sleep(4); check(any("404" in x for x in texts()), "missing file is explained"); tap("OK")
+tap("Open source (60)"); time.sleep(3)
 swipes(1); shot("gallery-scrolled"); swipes(12); shot("gallery-end")
 import json; known = {f['name'] for f in json.load(open('gallery/catalog.json'))['faces']}
 name = [t for t in texts() if t in known][-1]
