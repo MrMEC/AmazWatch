@@ -1,0 +1,2 @@
+FAIL app opens
+failed ["System UI isn't responding", 'Close app', 'Wait']
