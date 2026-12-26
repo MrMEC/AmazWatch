@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,10 +26,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The app is always dark, so the clock and status icons must be light even in light mode.
+        val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         if (savedInstanceState == null) openShared(intent)
         setContent {
-            MaterialTheme(darkColorScheme(primary = Color(0xFF7FD1C0), secondary = Color(0xFFF2B872))) {
+            MaterialTheme(darkColorScheme(primary = Color(0xFF7FD1C0), onPrimary = Color(0xFF00382F), secondary = Color(0xFFF2B872))) {
                 val state by model.state.collectAsStateWithLifecycle()
                 BackHandler(enabled = state.step != Step.PICK && state.busy == null) { model.back() }
                 var settingsOpen by rememberSaveable { mutableStateOf(false) }
