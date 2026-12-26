@@ -28,7 +28,7 @@ class FaceFiles(private val resolver: ContentResolver) {
 
     suspend fun folder(tree: Uri): Opened = withContext(Dispatchers.IO) {
         val top = DocumentsContract.getTreeDocumentId(tree)
-        val root = faceFolder(tree, top, 0) ?: throw IOException("No watch face in this folder. Choose the folder that contains app.json.")
+        val root = faceFolder(tree, top, 0) ?: throw IOException("No watch face in this folder. Choose the one with app.json.")
         val files = linkedMapOf<String, ByteArray>()
         collect(tree, root, "", files)
         val packages = ZpkPackager.open(ZpkPackager.zip(files))

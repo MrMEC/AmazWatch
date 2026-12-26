@@ -57,7 +57,7 @@ class Library(context: Context) {
         try {
             zpkFile(id).readBytes()
         } catch (e: IOException) {
-            throw IOException("The saved copy of this face is gone. Install it again from where you got it.", e)
+            throw IOException("This saved face is missing.", e)
         }
     }
 

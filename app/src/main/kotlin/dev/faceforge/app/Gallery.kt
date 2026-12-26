@@ -82,7 +82,7 @@ class Gallery(context: Context) {
             val text = patiently { download(name) }
             parse(String(text)).also { saved.writeBytes(text) }
         } catch (e: IOException) {
-            if (!saved.exists()) throw IOException("Could not load the gallery. Check your internet connection.", e)
+            if (!saved.exists()) throw IOException("Couldn't load the gallery. Check your connection.", e)
             parse(saved.readText())
         }
     }
@@ -109,6 +109,17 @@ class Gallery(context: Context) {
         }
     }
 
+    suspend fun avatar(face: GalleryFace): Bitmap? = withContext(Dispatchers.IO) {
+        val login = Regex("https://github\\.com/([\\w-]+)/.*").matchEntire(face.source)?.groupValues?.get(1) ?: return@withContext null
+        val saved = File(folder, "maker-$login.png")
+        try {
+            val bytes = if (saved.exists()) saved.readBytes() else fetch("https://github.com/$login.png?size=80", 1_000_000).also(saved::writeBytes)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (e: IOException) {
+            null
+        }
+    }
+
     /** The picture a page offers for links to it. One page at a time and never twice, to go easy on the site. */
     private suspend fun pagePicture(face: GalleryFace): Bitmap? = onePage.withLock {
         if (!asked.add(face.id)) return@withLock null
@@ -130,7 +141,7 @@ class Gallery(context: Context) {
             throw IOException("Could not download ${face.name} from its page (${e.message}).", e)
         }
         if (String(bytes, 0, minOf(bytes.size, 200)).trimStart().startsWith("<")) {
-            throw IOException("The site sent a web page instead of ${face.name}. Download it from its page in your browser instead.")
+            throw IOException("The site blocked this download. Get it from its page instead.")
         }
         ZpkPackager.open(bytes)
     }
@@ -140,7 +151,7 @@ class Gallery(context: Context) {
         val bytes = try {
             download("faces/${face.id}.zpk")
         } catch (e: IOException) {
-            throw IOException("Could not download ${face.name}. Check your internet connection.", e)
+            throw IOException("Couldn't download ${face.name}. Check your connection.", e)
         }
         val sha256 = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         if (sha256 != face.sha256) throw IOException("${face.name} has just changed. Go back, open the gallery again and retry.")
