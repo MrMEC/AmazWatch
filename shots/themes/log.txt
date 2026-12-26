@@ -15,7 +15,7 @@ PASS dark theme
 tapped 3
 tapped Back
 dark-3 ['Gallery', 'Open source (60)', 'Community (241)', '11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
-card columns {'382', '826', '276', '43', '430', '32', '732', '551'}
+card columns {'43', '32', '276', '826', '430', '382', '551', '732'}
 dark-3-scrolled ['11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'Chronos', 'Michał Kareńko', 'Circlock', 'novvember', 'Concentric Data', 'novvember', 'Corsa', 'novvember', 'Duet', 'RTeran', 'Echo', 'novvember']
 tapped Favorites
 dark-favorites ['Favorites', '11 weeks', 'novvember', 'Back', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
