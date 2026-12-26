@@ -1,0 +1,24 @@
+{
+ "faces": [
+  {
+   "id": "rteran-duet-watchface",
+   "name": "Duet",
+   "author": "RTeran",
+   "license": "MIT",
+   "version": "1.1.2",
+   "source": "https://github.com/RTeran/duet-watchface/tree/b8b53fe8fe7b248f1afb029846498cfc79baf513",
+   "sha256": "f9fa4129d9772c81496896675d22ff368a0a1a155cb50edc18fa193be0cbfb22",
+   "size": 221491
+  },
+  {
+   "id": "mmolotov-tactical",
+   "name": "Tactical",
+   "author": "mmolotov",
+   "license": "MIT",
+   "version": "0.2.1",
+   "source": "https://github.com/mmolotov/tactical/tree/4137692e16d51e36704b0ffaca9eb982fa5ac32a",
+   "sha256": "996f928a35466e3340b2ac8677d81f00170ee0dc9132e2c55da826a89cdb0d7f",
+   "size": 110720
+  }
+ ]
+}
