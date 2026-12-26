@@ -226,9 +226,9 @@ if PART in ("make", "clock", "panel"):
     tap("Reset"); tap("Detect parts")
     wait("Edit parts", 90)
     for _ in range(90):
-        if "Detecting parts" not in texts(): break
+        if not {"Detecting parts", "Matching fonts"} & set(texts()): break
         time.sleep(1)
-    check("Detecting parts" not in texts(), "detection finishes"); time.sleep(2); shot("edit")
+    check(not {"Detecting parts", "Matching fonts"} & set(texts()), "detection finishes"); time.sleep(2); shot("edit")
     say(sh("logcat", "-d", "-s", "AmazWatch").decode("utf8", "replace")[-3000:])
     if PART == "panel":
         t = texts(); say(t)
