@@ -85,6 +85,13 @@ follows a straight line. Digital time follows the watch's 12/24-hour setting, bu
 
 ## Installing
 
+### Directly over Bluetooth
+
+**Install over Bluetooth** sends the face to the paired watch while Zepp stays connected. Android lets several
+apps share one Bluetooth connection, and the file transfer itself needs no key. `WatchInstaller` handles the
+connection and `FaceTransfer` the conversation. This is how other watch face apps work; it has only been tested
+here against a simulated watch.
+
 ### Zepp app (keeps your normal setup)
 
 Zepp Developer Mode reads a QR code such as `zpkd1://host/path/face.zpk` and downloads that file. The app
@@ -105,42 +112,13 @@ If Zepp refuses it, **Use an online link instead** uploads the face to tmpfile.l
 Gadgetbridge sends `device.zip` over Bluetooth itself. It replaces the Zepp app rather than running beside
 it, and needs the watch's auth key, which is created when the watch is first paired with Zepp.
 
-## Direct Bluetooth: what it would take
-
-Not included. Outline, from reading the open-source Gadgetbridge code:
-
-```mermaid
-sequenceDiagram
-  participant P as Phone
-  participant W as Watch
-  P->>W: connect, discover services, raise MTU, enable notifications
-  P->>W: auth 0x04 + 48-byte ECDH public key (curve B-163)
-  W->>P: 16-byte random + watch public key
-  Note over P: session key = shared secret bytes 8..23 XOR auth key
-  P->>W: auth 0x05 + random encrypted with auth key + random encrypted with session key
-  W->>P: success (0x25 = wrong key)
-  P->>W: firmware channel: request parameters
-  W->>P: chunk size
-  P->>W: type = watchface, size, CRC32, chunk size
-  loop until every byte is acknowledged
-    P->>W: data packets of MTU - 3 bytes
-    W->>P: offset received
-  end
-  P->>W: complete, then finalize
-```
-
-- Android cannot do B-163 out of the box; it needs a small binary-field implementation.
-- Only one app can hold the authenticated session, so Zepp must be disconnected first.
-- Gadgetbridge lists some newer watches as using Bluetooth Classic for transfers. The BLE
-  sequence above comes from a December 2024 copy of its code, so confirm it against current code first.
-- Gadgetbridge is AGPL. Copying its code would put this app under the AGPL too.
-
 ## Check when firmware changes
 
 | Value | Where | Now |
 | --- | --- | --- |
 | Screen and preview size | `DeviceSpec` | 466 and 314 |
 | `deviceSource` ids | `DeviceSpec` | 3 ids |
+| Bluetooth name | `DeviceSpec` | Contains "GTR 4" |
 | API level of generated faces | `DeviceSpec` | 1.0 |
 | Image format | `TgaEncoder` | `premultipliedImages`: chip family "NXP" |
 | Always-on constant | `WatchfaceProjectGenerator.faceBody` | `ONAL_AOD`, falling back to `ONLY_AOD` |
