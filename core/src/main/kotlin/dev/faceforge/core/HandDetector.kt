@@ -2,6 +2,7 @@ package dev.faceforge.core
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -84,6 +85,8 @@ object HandDetector {
         var pair: Pair<Candidate, Candidate>? = null
         for (hour in candidates) for (minute in candidates) {
             if (hour === minute || hour.length > minute.length * 0.93) continue
+            // Too wide for a hand: the outline of a figure or a picture.
+            if (hour.halfWidth >= 24 && minute.halfWidth >= 24) continue
             val expectedMinute = (hour.angle.mod(30.0)) * 12
             val error = angleGap(expectedMinute, minute.angle)
             // Text and icons on a digital face also stick out from the dial. Real hands reach
@@ -150,6 +153,7 @@ object HandDetector {
 object HandSpriteMaker {
     private const val PAD = 4
     private const val HUB = 40
+    private val SOFT = intArrayOf(1, 4, 6, 4, 1)
 
     /** Lifts the real pixels out of the screenshot by comparing it with the cleaned background. */
     fun extract(source: RgbaImage, clean: RgbaImage, cx: Int, cy: Int, pose: HandPose): HandSprite {
@@ -168,6 +172,60 @@ object HandSpriteMaker {
                 argbOf((alpha * 255).roundToInt(), channel(s.r, c.r), channel(s.g, c.g), channel(s.b, c.b))
             }
         }
+    }
+
+    /** Turns a hand with a shape of its own upright, and carries it on to the pivot, which the body covered in the picture. */
+    fun cutOut(source: RgbaImage, cx: Int, cy: Int, pose: HandPose, cut: HandCut): HandSprite {
+        val w = source.width
+        // The outermost pixels are mixed with the dial, so they take the colour of the closest pixel further in.
+        // A softened outline takes away the steps that would show once the hand turns.
+        val ink = RgbaImage(w, source.height)
+        fun inner(x: Int, y: Int) = (-1..1).all { cut.pixels[x + it, y] && cut.pixels[x, y + it] }
+        for (y in 0 until source.height) for (x in 0 until w) {
+            var cover = 0
+            for (dy in -2..2) for (dx in -2..2) if (cut.pixels[x + dx, y + dy]) cover += SOFT[dx + 2] * SOFT[dy + 2]
+            val alpha = ((cover / 256.0 - 0.5) * 2 + 0.5).coerceIn(0.0, 1.0)
+            if (alpha == 0.0) continue
+            val from = if (inner(x, y)) x to y else (-3..3).flatMap { dy -> (-3..3).map { dx -> dx to dy } }
+                .filter { (dx, dy) -> inner(x + dx, y + dy) }.minByOrNull { (dx, dy) -> dx * dx + dy * dy }?.let { (dx, dy) -> x + dx to y + dy } ?: continue
+            val c = source[from.first, from.second]
+            ink[x, y] = argbOf((alpha * 255).roundToInt(), c.r, c.g, c.b)
+        }
+
+        val rad = pose.angle * PI / 180
+        val rootX = cut.rootX - cx
+        val rootY = cut.rootY - cy
+        val rootLength = max(1.0, hypot(rootX.toDouble(), rootY.toDouble()))
+        val half = cut.width / 2.0
+        var left = half; var right = half; var top = half; var bottom = half
+        for (y in 0 until source.height) for (x in 0 until w) if (cut.pixels[x, y]) {
+            val side = (x - cx) * cos(rad) + (y - cy) * sin(rad)
+            val up = (x - cx) * sin(rad) - (y - cy) * cos(rad)
+            left = max(left, -side); right = max(right, side); top = max(top, up); bottom = max(bottom, -up)
+        }
+        val pivotX = ceil(left * pose.size).toInt() + 2
+        val pivotY = ceil(top * pose.size).toInt() + 2
+        val image = RgbaImage(pivotX + ceil(right * pose.size).toInt() + 3, pivotY + ceil(bottom * pose.size).toInt() + 3)
+        for (y in 0 until image.height) for (x in 0 until image.width) {
+            // Averages a few points per pixel, so edges stay smooth at a smaller size.
+            var a = 0; var r = 0; var g = 0; var b = 0
+            for (j in 0..2) for (i in 0..2) {
+                val side = (x - pivotX + (i - 1) / 3.0) / pose.size
+                val up = (pivotY - y - (j - 1) / 3.0) / pose.size
+                val px = side * cos(rad) + up * sin(rad)
+                val py = side * sin(rad) - up * cos(rad)
+                var c = ink.sample(cx + px, cy + py)
+                if (c.a < 255) {
+                    val along = ((px * rootX + py * rootY) / rootLength).coerceIn(0.0, rootLength)
+                    val off = hypot(px - along * rootX / rootLength, py - along * rootY / rootLength)
+                    val under = ((half + 0.5 - off).coerceIn(0.0, 1.0) * 255).roundToInt()
+                    if (under > c.a) c = argbOf(under, cut.color.r, cut.color.g, cut.color.b)
+                }
+                a += c.a; r += c.r * c.a; g += c.g * c.a; b += c.b * c.a
+            }
+            if (a > 0) image[x, y] = argbOf(a / 9, r / a, g / a, b / a)
+        }
+        return HandSprite(image, pivotX, pivotY)
     }
 
     /** Clean vector replacement, for blurry photos or overlapping hands. */

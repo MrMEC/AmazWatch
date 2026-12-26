@@ -31,6 +31,17 @@ class Mask(val width: Int, val height: Int) {
         }
     }
 
+    /** The same area, [by] pixels larger on every side. */
+    fun grown(by: Int): Mask {
+        val out = Mask(width, height)
+        for (y in 0 until height) for (x in 0 until width) if (bits[y * width + x]) {
+            for (dy in -by..by) for (dx in -by..by) {
+                if (dx * dx + dy * dy <= by * by + 1 && x + dx in 0 until width && y + dy in 0 until height) out.bits[(y + dy) * width + x + dx] = true
+            }
+        }
+        return out
+    }
+
     fun addDisc(cx: Int, cy: Int, radius: Int) {
         for (y in 0 until height) for (x in 0 until width)
             if (hypot((x - cx).toDouble(), (y - cy).toDouble()) <= radius) bits[y * width + x] = true

@@ -79,6 +79,53 @@ class PipelineTest {
         assertTrue(wrong < 500)
     }
 
+    /** A figure in the middle of the dial. Its arms, black sleeves with white gloves, show ten past ten. */
+    private fun figure(arms: Boolean = true): RgbaImage {
+        val image = BufferedImage(466, 466, BufferedImage.TYPE_INT_ARGB)
+        val g = image.createGraphics()
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        g.color = Color.BLACK; g.fillRect(0, 0, 466, 466)
+        g.paint = java.awt.RadialGradientPaint(233f, 233f, 200f, floatArrayOf(0f, 1f), arrayOf(Color(120, 120, 120), Color.BLACK))
+        g.fillOval(33, 33, 400, 400)
+        for (side in listOf(-1, 1)) if (arms) {
+            g.color = Color.BLACK; g.stroke = BasicStroke(15f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+            g.draw(java.awt.geom.QuadCurve2D.Double(233.0 + side * 20, 225.0, 233.0 + side * 60, 222.0, 233.0 + side * 88, 200.0))
+            g.stroke = BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+            val glove = java.awt.geom.Area(java.awt.geom.Ellipse2D.Double(233.0 + side * 98 - 21, 166.0, 42.0, 42.0))
+            glove.add(java.awt.geom.Area(BasicStroke(11f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND).createStrokedShape(java.awt.geom.Line2D.Double(233.0 + side * 98, 180.0, 233.0 + side * 130, 153.0))))
+            g.draw(glove); g.color = Color.WHITE; g.fill(glove)
+        }
+        fun part(color: Color, x: Int, y: Int, w: Int, h: Int) { g.color = Color.BLACK; g.fillOval(x - 3, y - 3, w + 6, h + 6); g.color = color; g.fillOval(x, y, w, h) }
+        part(Color(0xD0, 0x28, 0x28), 195, 200, 76, 110)
+        part(Color(0xF0, 0xC8, 0x90), 188, 115, 90, 95)
+        part(Color(0xF0, 0xB8, 0x30), 165, 330, 62, 32); part(Color(0xF0, 0xB8, 0x30), 239, 330, 62, 32)
+        g.color = Color(0x80, 0x48, 0x20); g.fillRect(205, 290, 24, 48); g.fillRect(238, 290, 24, 48)
+        return RgbaImage(466, 466, image.getRGB(0, 0, 466, 466, null, 0, 466))
+    }
+
+    @Test fun cutsOutTheArmsOfAFigure() {
+        val shot = figure()
+        val hands = assertNotNull(FigureHandFinder.find(shot, 233, 233))
+        assertTrue(HandDetector.angleGap(hands.hour!!.angle, 301.0) < 6 && HandDetector.angleGap(hands.minute!!.angle, 59.0) < 6, "$hands")
+        val layout = WatchfaceLayout("Figure", hands = hands)
+        val assets = FaceBuilder(spec, awt).build(shot, layout, liftHandsFromPhoto = true, handColor = -1)
+        out.mkdirs()
+        File(out, "figure.png").writeBytes(shot.toPng())
+        File(out, "figure-empty.png").writeBytes(assets.background.toPng())
+        File(out, "figure-face.png").writeBytes(PreviewRenderer.render(layout, assets, spec, 7, 20, 0).toPng())
+        val truth = figure(arms = false).circularMasked()
+        val wrong = truth.argb.indices.count { colorDistance(truth.argb[it], assets.background.argb[it]) > 40 }
+        println("pixels that differ from the figure without arms: $wrong")
+        assertTrue(wrong < 250, "the arms are gone from the picture: $wrong")
+        // At half past six the minute hand points straight down, glove included.
+        val turned = PreviewRenderer.render(layout, assets, spec, 6, 30, 0)
+        val glove = (330..385).count { y -> (215..251).count { x -> turned[x, y].let { it.r > 240 && it.g > 240 && it.b > 240 } } > 4 }
+        assertTrue(glove > 25, "the glove is at six o'clock: $glove")
+        assertTrue(assets.hands!!.hour!!.pivotY < assets.hands.minute!!.pivotY, "the hour hand is the short one")
+        assertEquals(null, FigureHandFinder.find(figure(arms = false), 233, 233))
+        assertEquals(null, FigureHandFinder.find(dial(10, 9, 36), 233, 233))
+    }
+
     @Test fun doesNotInventHandsOnAnEmptyDial() {
         val face = dial(0, 0, 0, drawHands = false)
         for (y in 180..230) for (x in 150..316) if ((x / 9) % 2 == 0) face[x, y] = -1 // digit-like bars

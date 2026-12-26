@@ -20,9 +20,15 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         val hands = layout.hands
         if (hands != null && hands.all.isNotEmpty()) {
             val mask = Mask(spec.screenSize, spec.screenSize)
-            hands.all.forEach { mask.addHand(hands.centerX, hands.centerY, it, grow = 4) }
-            mask.addDisc(hands.centerX, hands.centerY, hands.all.maxOf { it.halfWidth } + 8)
-            clean = Inpainter.fillAlongRings(clean, mask, hands.centerX, hands.centerY)
+            val bars = hands.all.filter { it.cut == null }
+            if (bars.isNotEmpty()) {
+                bars.forEach { mask.addHand(hands.centerX, hands.centerY, it, grow = 4) }
+                mask.addDisc(hands.centerX, hands.centerY, bars.maxOf { it.halfWidth } + 8)
+                clean = Inpainter.fillAlongRings(clean, mask, hands.centerX, hands.centerY)
+            }
+            val cuts = Mask(spec.screenSize, spec.screenSize)
+            hands.all.mapNotNull { it.cut }.forEach { cut -> cut.pixels.bits.forEachIndexed { i, on -> if (on) cuts.bits[i] = true } }
+            if (bars.size < hands.all.size) clean = FigureHandFinder.erase(clean, cuts, hands.centerX, hands.centerY)
         }
         if (layout.texts.isNotEmpty()) {
             val mask = Mask(spec.screenSize, spec.screenSize)
@@ -43,7 +49,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             hands.all.forEach { hand.addHand(hands.centerX, hands.centerY, it, grow = 1) }
             for (i in liftable.argb.indices) if (text.bits[i] && !hand.bits[i]) liftable.argb[i] = clean.argb[i]
             // Under the hand itself, drop pixels that look like the text rather than like the hand.
-            for (pose in hands.all) {
+            for (pose in hands.all.filter { it.cut == null }) {
                 val own = handColor(source, hands, pose, text) ?: continue
                 val strip = Mask(spec.screenSize, spec.screenSize).apply { addHand(hands.centerX, hands.centerY, pose, grow = 1) }
                 for (element in layout.texts) {
@@ -59,7 +65,8 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         }
         val sprites = hands?.let { h ->
             fun sprite(pose: HandPose?): HandSprite? = pose?.let {
-                if (liftHandsFromPhoto) HandSpriteMaker.extract(liftable, clean, h.centerX, h.centerY, it)
+                if (liftHandsFromPhoto && it.cut != null) HandSpriteMaker.cutOut(source, h.centerX, h.centerY, it, it.cut)
+                else if (liftHandsFromPhoto) HandSpriteMaker.extract(liftable, clean, h.centerX, h.centerY, it)
                 else HandSpriteMaker.draw(it, handColor)
             }
             HandSprites(sprite(h.hour), sprite(h.minute), sprite(h.second))
