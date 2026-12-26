@@ -8,6 +8,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix: { part: [own, gallery, make] }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -44,10 +47,12 @@ jobs:
             timeout 120 adb install prev.apk
           fi
           timeout 120 adb install -r app.apk
-          timeout 720 python3 ci/drive.py "$(cat ci/release 2>/dev/null || cat ci/build)"
+          timeout 720 python3 ci/drive.py "$(cat ci/release 2>/dev/null || cat ci/build)" ${{ matrix.part }}
       - name: Save screenshots
         if: always()
         run: |
           mkdir -p shots; tail -30 /tmp/emu.log > shots/emu.txt; timeout 20 adb logcat -d -b crash > shots/crash.txt || true
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f shots; git commit -qm "UI check results"; git push
+          mkdir ${{ matrix.part }}; mv shots/* ${{ matrix.part }}/; mv ${{ matrix.part }} shots/
+          git add -f shots; git commit -qm "UI check results: ${{ matrix.part }}"
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push && break; sleep 3; done
