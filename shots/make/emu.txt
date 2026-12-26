@@ -1,3 +1,4 @@
+INFO         |   androidboot.qemu.hwcodec.hevcdec=2
 INFO         |   androidboot.qemu.hwcodec.vpxdec=2
 INFO         |   androidboot.qemu.settings.system.screen_off_timeout=2147483647
 INFO         |   androidboot.qemu.skin=1080x2400
@@ -8,15 +9,15 @@ INFO         |   androidboot.vbmeta.digest=451e57ed688ff746d2c636d52169ade253e2b
 INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6656
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7f9a1f201000 as it is in the protected range from 0x7f991f200000 to 0x7f9a1f400000
+WARNING: cannnot unmap ptr 0x7f3de4001000 as it is in the protected range from 0x7f3ce4000000 to 0x7f3de4200000
 pc_memory_init: above 4g size: 40000000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2580/jwks/8aa6466e-e725-4450-9e85-9c60a7f4505f/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/2580/jwks/8aa6466e-e725-4450-9e85-9c60a7f4505f for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2565/jwks/d28bf567-3cd2-46b0-8bae-d5f454ba4801/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/2565/jwks/d28bf567-3cd2-46b0-8bae-d5f454ba4801 for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_2580.ini
+INFO         | Advertising in: /run/user/1001/avd/running/pid_2565.ini
 INFO         | Successfully initialized netsim WiFi
 INFO         | Activated packet streamer for bluetooth emulation
 INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
@@ -25,6 +26,5 @@ INFO         | emulatorSetupEnvironment: Environment scene is not required
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 32857 ms
+INFO         | Boot completed in 31546 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-ERROR        | Unable to connect to adb daemon on port: 5037
