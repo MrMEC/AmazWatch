@@ -97,6 +97,59 @@ class PipelineTest {
         )
     }
 
+    /** Angular digits like those text recognition fails to read, drawn as thick strokes on a 5 x 9 grid. */
+    private fun blockClock(ink: Color, paper: Color, colon: Boolean = true): Pair<RgbaImage, Box> {
+        val image = BufferedImage(466, 466, BufferedImage.TYPE_INT_ARGB)
+        val g = image.createGraphics()
+        g.color = paper; g.fillRect(0, 0, 466, 466)
+        g.color = ink
+        g.drawRect(60, 140, 340, 130) // a frame around it, as on many faces
+        val bars = mapOf('0' to "abcdef", '1' to "bc", '2' to "abged", '6' to "acdefg")
+        var x = 100
+        for (c in "10:26") {
+            if (c == ':') {
+                if (colon) { g.fillRect(x, 188, 16, 16); g.fillRect(x, 222, 16, 16) }
+                x += 28; continue
+            }
+            for (bar in bars.getValue(c)) when (bar) {
+                'a' -> g.fillRect(x, 165, 52, 15); 'g' -> g.fillRect(x, 197, 52, 15); 'd' -> g.fillRect(x, 230, 52, 15)
+                'b' -> g.fillRect(x + 37, 165, 15, 45); 'c' -> g.fillRect(x + 37, 200, 15, 45)
+                'f' -> g.fillRect(x, 165, 15, 45); 'e' -> g.fillRect(x, 200, 15, 45)
+            }
+            x += 62
+        }
+        return RgbaImage(466, 466, image.getRGB(0, 0, 466, 466, null, 0, 466)) to Box(137, 165, x - 10 - 137, 80)
+    }
+
+    @Test fun findsAClockNobodyCouldRead() {
+        for ((ink, paper) in listOf(Color.BLACK to Color.WHITE, Color.WHITE to Color.BLACK, Color(0xE0, 0x20, 0x20) to Color.BLACK, Color.BLACK to Color(0xFF, 0xD0, 0))) {
+            val (image, box) = blockClock(ink, paper)
+            val found = assertNotNull(ClockFinder.find(image))
+            assertEquals(box, found.box)
+            // Text recognition saw only the date and one half of the time.
+            val hits = listOf(TextHit("FRI 18", Box(180, 100, 80, 24)), TextHit("26", Box(260, 165, 110, 80)))
+            val guesses = TextClassifier.classify(hits, spec, found)
+            assertEquals(box, guesses.single { it.kind == null }.box)
+            assertTrue(guesses.single { it.kind == ComplicationKind.DAY }.box.h < 30)
+            assertTrue(colorDistance(ink.rgb, ColorPicker.textColor(image, box)) < 30, "wrong text colour")
+        }
+    }
+
+    @Test fun findsAClockWithoutAColon() {
+        val (image, box) = blockClock(Color.WHITE, Color.BLACK, colon = false)
+        val found = assertNotNull(ClockFinder.find(image))
+        assertEquals(box, found.box)
+        assertTrue(found.confidence < 0.6f)
+    }
+
+    @Test fun seesNoClockOnAnAnalogDial() = assertEquals(null, ClockFinder.find(dial(10, 9, 36)))
+
+    @Test fun acceptsATimeReadWithLetters() {
+        fun isClock(text: String) = TextClassifier.classify(listOf(TextHit(text, Box(120, 150, 220, 80))), spec).any { it.kind == null }
+        assertTrue(listOf("10:26", "1O:26", "I0:2G", "10;26").all(::isClock))
+        assertTrue(listOf("10:88", "SO:LD", "1,979").none(::isClock))
+    }
+
     @Test fun usesExactWordPlaces() {
         val weekday = Box(300, 225, 38, 18)
         val day = Box(346, 225, 25, 18)
