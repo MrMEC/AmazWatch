@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +26,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -46,6 +48,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /** The screens in the bottom menu. */
@@ -106,11 +109,11 @@ fun AppFrame(
             content(PaddingValues(top = top + TOP_BAR, bottom = bottom + if (tab != null) BOTTOM_BAR else 0.dp))
 
             TopAppBar(
-                title = title,
+                title = { Box(Modifier.offset((-8).dp)) { title() } },
                 modifier = Modifier.graphicsLayer { translationY = -away * size.height },
                 navigationIcon = {
                     if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), "Back") }
-                    else Icon(painterResource(R.drawable.ic_gallery), null, Modifier.size(48.dp).padding(10.dp)) // as wide as the arrow, so the title stays put
+                    else Icon(painterResource(R.drawable.ic_gallery), null, Modifier.size(48.dp).padding(12.dp)) // as wide as the arrow, so the title stays put
                 },
                 actions = actions,
                 windowInsets = insets.only(WindowInsetsSides.Top),
@@ -127,8 +130,8 @@ fun AppFrame(
                     windowInsets = insets.only(WindowInsetsSides.Bottom),
                 ) {
                     Tab.entries.forEach {
-                        NavigationBarItem(it == tab, { onTab(it) }, { Icon(painterResource(it.icon), null) }, label = { Text(it.label) },
-                            colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer))
+                        NavigationBarItem(it == tab, { onTab(it) }, { Icon(painterResource(it.icon), null) }, label = { Text(it.label, style = LocalTextStyle.current.let { style -> style.copy(fontWeight = if (it == tab) FontWeight.Bold else FontWeight.Normal) }) },
+                            colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer))
                     }
                 }
             }
@@ -140,9 +143,9 @@ fun AppFrame(
 @Composable
 fun ProfileMenu(entries: List<MenuEntry>) {
     var open by remember { mutableStateOf(false) }
-    Box {
+    Box(Modifier.padding(end = 4.dp)) {
         IconButton(onClick = { open = true }) {
-            Surface(Modifier.size(34.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+            Surface(Modifier.size(32.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
                 Icon(painterResource(R.drawable.ic_person), "Menu", Modifier.padding(6.dp))
             }
         }

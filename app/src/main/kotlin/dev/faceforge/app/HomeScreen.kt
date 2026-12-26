@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -132,7 +134,7 @@ fun HomeScreen(state: FaceState, model: FaceViewModel, tab: Tab, grids: Map<Tab,
 @Composable
 private fun ListHeader(title: String, empty: String?, content: @Composable ColumnScope.() -> Unit = {}) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(title, style = MaterialTheme.typography.displaySmall)
+        Text(title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineLarge)
         content()
         empty?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
@@ -146,7 +148,10 @@ private fun GalleryHeader(state: FaceState, shown: List<GalleryFace>, model: Fac
                 val links = shown.count { it.isLink }
                 SourceChip("Open source (${shown.size - links})", !state.showLinks) { model.showLinks(false) }
                 SourceChip("Community ($links)", state.showLinks) { model.showLinks(true) }
-                AssistChip(onMore, { Text("More") }, leadingIcon = { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(18.dp)) })
+                AssistChip(
+                    onMore, { Text("More") }, leadingIcon = { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(18.dp)) },
+                    colors = MaterialTheme.colorScheme.onSurfaceVariant.let { AssistChipDefaults.assistChipColors(labelColor = it, leadingIconContentColor = it) },
+                )
             }
         }
         if (state.galleryLoading && state.gallery.isEmpty()) {
@@ -161,9 +166,16 @@ private fun GalleryHeader(state: FaceState, shown: List<GalleryFace>, model: Fac
 
 @Composable
 private fun SourceChip(label: String, selected: Boolean, onClick: () -> Unit) = FilterChip(
-    selected, onClick, { Text(label) },
+    selected, onClick, { Text(label, if (selected) Modifier else Modifier.closerEdges()) },
     leadingIcon = if (selected) ({ Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp)) }) else null,
 )
+
+/** The design has a little less room around the words than Material's chips. */
+private fun Modifier.closerEdges() = layout { measurable, constraints ->
+    val text = measurable.measure(constraints)
+    val less = 3.dp.roundToPx()
+    layout(text.width - 2 * less, text.height) { text.place(-less, 0) }
+}
 
 /** Takes the place of the title. */
 @Composable
@@ -191,7 +203,7 @@ private fun CreatePage(space: PaddingValues, model: FaceViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Create", Modifier.fillMaxWidth(), style = MaterialTheme.typography.displaySmall)
+        Text("Create", Modifier.fillMaxWidth().padding(top = 8.dp), style = MaterialTheme.typography.headlineLarge)
         WatchPicture(null, Modifier.fillMaxWidth(0.6f).padding(vertical = 16.dp))
         Button(
             onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
