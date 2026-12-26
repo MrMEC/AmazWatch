@@ -7,20 +7,21 @@ PASS system back closes Settings
 PASS gallery loads
 PASS tutorial text is gone
 gallery ['Gallery', 'Open source (60)', 'Community (241)', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
-gallery-scrolled ['11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'Add to Favorites', 'Asterisk Artclock', 'novvember', 'Add to Favorites', 'Astro', 'novvember', 'Add to Favorites', 'atan2', 'novvember', 'Add to Favorites', 'Bourne', 'novvember']
-gallery-end ['Add to Favorites', 'Rider 1991', 'novvember', 'Add to Favorites', 'Sector', 'novvember', 'Add to Favorites', 'Segment 34', 'novvember', 'Add to Favorites', 'Slices of Time', 'novvember', 'Add to Favorites', 'Solar Circle', 'novvember', 'Add to Favorites', 'Sometimes', 'novvember', 'Add to Favorites', 'Add to Favorites']
-tapped Sometimes
-PASS tapped face opens the install screen: Sometimes
-gallery-face ['Preview of the watch face', 'Sometimes', 'by novvember, shared under GPL-3.0', "See the maker's page", 'Install over Bluetooth', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Add to Favorites', 'Back', 'AmazWatch', 'More options']
+gallery-scrolled ['Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'Add to Favorites', 'Asterisk Artclock', 'novvember', 'Add to Favorites', 'Astro', 'novvember']
+gallery-end ['Add to Favorites', 'Outbound', 'novvember', 'Add to Favorites', 'Regarder', 'novvember', 'Add to Favorites', 'Regulus', 'novvember', 'Add to Favorites', 'Repelling Radial', 'novvember', 'Add to Favorites', 'Rider 1991', 'novvember', 'Add to Favorites', 'Sector', 'novvember', 'Add to Favorites', 'Add to Favorites']
+tapped Sector
+PASS tapped face opens the install screen: Sector
+gallery-face ['Preview of the watch face', 'Sector', 'by novvember, shared under GPL-3.0', "See the maker's page", 'Install over Bluetooth', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Add to Favorites', 'Back', 'AmazWatch', 'More options']
 tapped Install over Bluetooth
 tapped Allow
-gallery-bluetooth ['Preview of the watch face', 'Sometimes', 'by novvember, shared under GPL-3.0', "See the maker's page", 'Install over Bluetooth', 'No GTR 4 found. Open Zepp, wait until the watch is connected, then try again.', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Add to Favorites', 'Back', 'AmazWatch', 'More options']
+gallery-bluetooth ['Preview of the watch face', 'Sector', 'by novvember, shared under GPL-3.0', "See the maker's page", 'Install over Bluetooth', 'No GTR 4 found. Open Zepp, wait until the watch is connected, then try again.', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Add to Favorites', 'Back', 'AmazWatch', 'More options']
 PASS explains that no watch is connected
 tapped Use an online link instead
 tapped Save QR code and open Zepp
-zpkd1://raw.githubusercontent.com/MrMEC/AmazWatch/main/gallery/faces/novvember-sometimes.zpk
+zpkd1://raw.githubusercontent.com/MrMEC/AmazWatch/main/gallery/faces/novvember-nothing-sector.zpk
 PASS online link of a gallery face works
-gallery-back ['Rider 1991', 'novvember', 'Sector', 'novvember', 'Add to Favorites', 'Segment 34', 'novvember', 'Add to Favorites', 'Slices of Time', 'novvember', 'Add to Favorites', 'Solar Circle', 'novvember', 'Add to Favorites', 'Sometimes', 'novvember', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
+gallery-back ['Outbound', 'novvember', 'Regarder', 'novvember', 'Add to Favorites', 'Regulus', 'novvember', 'Add to Favorites', 'Repelling Radial', 'novvember', 'Add to Favorites', 'Rider 1991', 'novvember', 'Add to Favorites', 'Sector', 'novvember', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
 PASS back returns to the same place in the gallery
 PASS no crash logged
+PASS app never froze
 ALL PASSED
