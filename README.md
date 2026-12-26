@@ -3,7 +3,7 @@
 Turns a screenshot into an installable watch face for the **Amazfit GTR 4**.
 
 Choose a screenshot, fit it to the circle, correct the detected parts, build, install.
-Or open the gallery and install a ready-made face.
+Or install a ready-made face from the gallery on the home screen.
 
 ## What has and has not been tested
 
