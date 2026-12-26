@@ -24,6 +24,7 @@ The Active 2 (Round) has the same screen and is defined in `DeviceSpec` too; cha
 
 - **GitHub:** download `AmazWatch.apk` from the newest entry under Releases. Every push to `main` tests,
   builds and publishes one.
+  Settings (the gear at the top of the app) shows the installed build number, which matches the release name.
 - **Android Studio:** open the folder and press Run.
 
 ## Architecture

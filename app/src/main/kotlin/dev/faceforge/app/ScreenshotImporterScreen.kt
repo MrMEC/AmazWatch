@@ -81,13 +81,13 @@ import kotlin.math.sin
 
 /** Pick a screenshot, crop it to the round panel, then correct what was detected. */
 @Composable
-fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel) {
+fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) model.open(uri)
     }
     val pick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
-    Scaffold { insets ->
+    Scaffold(topBar = { MainBar(onSettings) }) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
