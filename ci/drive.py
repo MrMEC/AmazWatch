@@ -159,11 +159,24 @@ if PART == "share":
         say(sh("shell", "am", "start", "-W", "--grant-read-uri-permission", "-a", "android.intent.action." + action, "-t", "application/zip", *extra, "-n", f"{P}/.MainActivity").decode())
         time.sleep(5); shot(action.lower())
         check("From your phone" in texts(), f"zip opens in the app with {action}")
-if PART == "make":
+def block_clock(path):
+    """A light face with big angular digits, which text recognition fails to read."""
+    from PIL import Image, ImageDraw
+    im = Image.new("RGB", (466, 466), "white"); d = ImageDraw.Draw(im); x = 100
+    d.ellipse([4, 4, 461, 461], outline="black", width=14); d.rectangle([60, 140, 400, 270], outline="gray", width=2)
+    bars = {"a": (0, 0, 51, 14), "g": (0, 32, 51, 46), "d": (0, 65, 51, 79), "b": (37, 0, 51, 44), "c": (37, 35, 51, 79), "f": (0, 0, 14, 44), "e": (0, 35, 14, 79)}
+    for c in "10:26":
+        if c == ":": d.rectangle([x, 188, x + 15, 203], fill="black"); d.rectangle([x, 222, x + 15, 237], fill="black"); x += 28; continue
+        for b in {"0": "abcdef", "1": "bc", "2": "abged", "6": "acdefg"}[c]: l, t, r, e = bars[b]; d.rectangle([x + l, 165 + t, x + r, 165 + e], fill="black")
+        x += 62
+    d.text((190, 95), "FRI 18 DEC", fill="black", font_size=20); d.text((150, 300), "49%", fill="black", font_size=24); d.text((250, 300), "1,979", fill="black", font_size=24)
+    im.save(path)
+if PART in ("make", "clock"):
     for _ in range(14): sh("shell", "input", "swipe", "540", "700", "540", "1900", "200")
     time.sleep(1)
     sh("shell", "rm", "-rf", "/sdcard/Pictures/AmazWatch")  # so the newest picture is the face, not the QR code
-    sh("push", "sample/preview.png", "/sdcard/Pictures/face.png")
+    if PART == "clock": block_clock("clock.png"); sh("push", "clock.png", "/sdcard/Pictures/face.png")
+    else: sh("push", "sample/preview.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
     tap("Create"); shot("create"); tap("Choose a screenshot"); time.sleep(4); shot("picker")
     m = [n for n in re.findall(r"<node[^>]*>", dump()) if re.search(r'content-desc="(Photo|Media|Screenshot)[^"]* (on|taken)', n)]
@@ -179,9 +192,11 @@ if PART == "make":
         if "Finding the time and complications" not in texts(): break
         time.sleep(1)
     check("Finding the time and complications" not in texts(), "detection finishes"); time.sleep(2); shot("edit")
+    t = texts(); check("Digital time" not in t, "the clock was found, so it is not offered under Add")
     if not find("Build watch face"): sh("shell", "input", "swipe", "540", "1800", "540", "700", "400")
     tap("Build watch face")
     check(wait("Install over Bluetooth", 90), "watch face builds"); shot("install")
+    if PART == "clock": say("ALL PASSED"); sys.exit(0)
     tap("Install over Bluetooth"); tap("Allow"); time.sleep(3); shot("bluetooth")
     check(any("found" in t or "Turn on Bluetooth" in t for t in texts()), "explains that no watch is connected")
     up(); up(); up(); settings(); tap("Light"); shot("settings-from-install"); tap("Back")

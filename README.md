@@ -73,7 +73,8 @@ flowchart LR
 ## Pipeline
 
 1. **Crop.** Pan, zoom and rotate under a round window, then render at 466 x 466.
-2. **Detect.** ML Kit reads text; `TextClassifier` decides what each piece means. `HandDetector`
+2. **Detect.** ML Kit reads text; `TextClassifier` decides what each piece means. `ClockFinder` finds a digital
+   clock by its shape, tall characters around a colon, so digits that nobody can read still count. `HandDetector`
    compares each ring of the dial with its median colour, then picks the hour and minute hands that
    agree with each other.
 3. **Correct.** Drag boxes and hand tips. Bare numbers are guesses: 72 could be heart rate or anything else.

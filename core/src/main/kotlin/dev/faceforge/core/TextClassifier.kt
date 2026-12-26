@@ -15,25 +15,50 @@ object TextClassifier {
         "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "SEPT", "OCT", "NOV", "DEC",
         "JANUARY", "FEBRUARY", "MARCH", "APRIL", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER",
     )
-    private val TIME = Regex("""\d{1,2}\s?[:.]\s?\d{2}""")
+    private val TIME = Regex("""(\d{1,2})\s?[:.;·]\s?(\d{2})""")
+    private val LOOKALIKES = mapOf('O' to '0', 'Q' to '0', 'D' to '0', 'I' to '1', 'L' to '1', '|' to '1', 'Z' to '2', 'S' to '5', 'G' to '6', 'B' to '8')
 
     data class Guess(val kind: ComplicationKind?, val box: Box, val confidence: Float)
 
-    fun classify(hits: List<TextHit>, spec: DeviceSpec): List<Guess> {
+    /** [found] is the clock as seen by [ClockFinder], which counts even when nobody could read its digits. */
+    fun classify(hits: List<TextHit>, spec: DeviceSpec, found: ClockFinder.Found? = null): List<Guess> {
         val guesses = mutableListOf<Guess>()
         for (hit in hits) {
             val text = hit.text.trim().uppercase()
-            if (TIME.matches(text)) { guesses += Guess(null, hit.box, 0.95f); continue }
+            if (isTime(text)) { guesses += Guess(null, hit.box, 0.95f); continue }
             if (isDialNumeral(text, hit.box, spec)) continue
             guesses += hit.words.ifEmpty { listOf(hit) }.flatMap { words(it.text.trim().uppercase(), it.box) }.mapNotNull { (word, box) ->
-                if (TIME.matches(word)) return@mapNotNull Guess(null, box, 0.9f)
+                if (isTime(word)) return@mapNotNull Guess(null, box, 0.9f)
                 kindOf(word)?.let { (kind, confidence) -> Guess(kind, box, confidence) }
             }
         }
         // Keep the tallest clock and the most confident guess for each complication.
-        val clock = guesses.filter { it.kind == null }.maxByOrNull { it.box.h }
-        val rest = guesses.filter { it.kind != null }.groupBy { it.kind }.values.map { g -> g.maxBy { it.confidence } }
+        val clock = clock(guesses.filter { it.kind == null }.maxByOrNull { it.box.h }, found)
+        // Digits of the clock itself are not a day or a heart rate.
+        val rest = guesses.filter { it.kind != null && (clock == null || !clock.box.holds(it.box)) }.groupBy { it.kind }.values.map { g -> g.maxBy { it.confidence } }
         return listOfNotNull(clock) + rest
+    }
+
+    private fun clock(read: Guess?, found: ClockFinder.Found?): Guess? {
+        if (found == null) return read
+        val seen = Guess(null, found.box, found.confidence)
+        if (read == null) return seen
+        if (!read.box.holds(found.box) && !found.box.holds(read.box)) {
+            // Two different places: a real clock is the larger one, but a guess never beats text that was read.
+            return if (found.confidence > 0.6f && found.box.h > read.box.h) seen else read
+        }
+        // Same place. The shape has the exact edges, unless something such as a hand cut a digit off.
+        return if (read.box.w > found.box.w * 1.2) read else seen.copy(confidence = 0.95f)
+    }
+
+    private fun Box.holds(other: Box) = other.centerX in x until x + w && other.centerY in y until y + h
+
+    /** Text recognition often mixes up digits with letters of the same shape, and the colon with other marks. */
+    private fun isTime(text: String): Boolean {
+        val digits = text.map { LOOKALIKES[it] ?: it }.joinToString("")
+        if (text.count { it.isDigit() } < 2) return false
+        val (hours, minutes) = TIME.matchEntire(digits)?.destructured ?: return false
+        return hours.toInt() <= 24 && minutes.toInt() <= 59
     }
 
     /** Splits text such as "FRI|25". Without exact places, the box is shared out by character count. */
@@ -71,11 +96,14 @@ object TextClassifier {
 }
 
 object ColorPicker {
-    /** Text colour inside a box: the average of the pixels furthest from the box's own border colour. */
+    /** Text colour inside a box: the average of the pixels furthest from the colour just above and below it. */
     fun textColor(image: RgbaImage, box: Box): Int {
         val xs = box.x.coerceIn(0, image.width - 1)..(box.x + box.w - 1).coerceIn(0, image.width - 1)
         val ys = box.y.coerceIn(0, image.height - 1)..(box.y + box.h - 1).coerceIn(0, image.height - 1)
-        val border = xs.flatMap { listOf(image[it, ys.first], image[it, ys.last]) }
+        // Just outside, because a box that fits tightly has more letters than background along its edge.
+        val above = (box.y - 2).coerceIn(0, image.height - 1)
+        val below = (box.y + box.h + 1).coerceIn(0, image.height - 1)
+        val border = xs.flatMap { listOf(image[it, above], image[it, below]) }
         fun mid(channel: (Int) -> Int) = border.map(channel).sorted()[border.size / 2]
         val background = argbOf(255, mid { it.r }, mid { it.g }, mid { it.b })
         val inside = ys.flatMap { y -> xs.map { x -> image[x, y] } }.sortedByDescending { colorDistance(it, background) }

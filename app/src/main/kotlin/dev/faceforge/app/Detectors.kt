@@ -6,6 +6,7 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.Box
+import dev.faceforge.core.ClockFinder
 import dev.faceforge.core.ColorPicker
 import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.DeviceSpec
@@ -33,7 +34,7 @@ fun interface FaceDetector {
     suspend fun detect(image: RgbaImage): Detection
 }
 
-/** Default: runs entirely on the phone. ML Kit reads the text, [HandDetector] finds the hands. */
+/** Default: runs entirely on the phone. ML Kit reads the text, [ClockFinder] and [HandDetector] find the time by its shape. */
 class OnDeviceDetector(private val spec: DeviceSpec) : FaceDetector {
     override suspend fun detect(image: RgbaImage): Detection {
         // Reading at 2x helps with the small text in complications.
@@ -56,9 +57,10 @@ class OnDeviceDetector(private val spec: DeviceSpec) : FaceDetector {
             line.boundingBox?.let { at -> hit(line.text, at, line.elements.mapNotNull { e -> e.boundingBox?.let { hit(e.text, it) } }) }
         }
         return withContext(Dispatchers.Default) {
-            val guesses = TextClassifier.classify(hits, spec)
+            val clock = ClockFinder.find(image)
+            val guesses = TextClassifier.classify(hits, spec, clock)
             val texts = guesses.map { guess ->
-                val box = TextBoxSnapper.snap(image, guess.box, guesses.map { it.box })
+                val box = if (guess.box == clock?.box) guess.box else TextBoxSnapper.snap(image, guess.box, guesses.map { it.box })
                 TextElement(
                     id = idFor(guess.kind),
                     kind = guess.kind,
