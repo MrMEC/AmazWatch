@@ -56,7 +56,11 @@ check(wait("Detect parts"), "picked picture opens in crop")
 sh("shell", "input", "swipe", "300", "900", "480", "1000", "500"); time.sleep(1); shot("crop-moved")
 tap("Settings"); tap("Back"); shot("crop-after-settings")
 tap("Reset"); tap("Detect parts")
-check(wait("Check what was found", 90), "detection finishes"); time.sleep(2); shot("edit")
+wait("Check what was found", 90)
+for _ in range(90):
+    if "Finding the time and complications" not in texts(): break
+    time.sleep(1)
+check("Finding the time and complications" not in texts(), "detection finishes"); time.sleep(2); shot("edit")
 if not find("Build watch face"): sh("shell", "input", "swipe", "540", "1800", "540", "700", "400")
 tap("Build watch face")
 check(wait("Install", 90), "watch face builds"); shot("install")
