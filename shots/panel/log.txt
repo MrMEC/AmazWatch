@@ -1,0 +1,31 @@
+PASS app opens
+tapped Menu
+tapped Settings
+PASS Settings shows build 18
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped Create
+create ['Create', 'Choose screenshot', 'Back', 'AmazWatch', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped Choose screenshot
+picker ['This app can only access the photos you select', 'Recent', 'Photo taken on Dec 26, 2026, 3:57:35\u202fPM', 'Cancel', 'Photos', 'Photos', 'Albums', 'Albums']
+PASS picked picture opens in crop
+crop-moved ['Fit to circle', 'Drag, pinch or twist', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'Menu']
+tapped Menu
+tapped Settings
+tapped Dark
+settings-over-crop ['Settings', 'Theme', 'Light', 'System', 'Dark', 'Faces per row', '3', '2', 'Wallpaper colors', 'Build number', '18', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+tapped Back
+crop-after-settings ['Fit to circle', 'Drag, pinch or twist', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'Menu']
+tapped Reset
+tapped Detect parts
+PASS detection finishes
+edit ['Edit parts', 'Tap to select, drag to move', 'Add', 'Hands', 'Battery', 'Heart rate', 'Calories', 'My face', 'Name on the watch', 'Always-on display', 'Build watch face', 'Back', 'AmazWatch', 'Menu']
+--------- beginning of main
+12-26 15:58:46.090  6496  6496 I AmazWatch: Read: FRI 18 DEC 180,101,117,23, 10:26 107,165,277,81, 6049% 82,292,132,18, HEART RATE 79,318,47,8, 1,979 164,353,56,22, STEPS 163,379,25,9, 20° 331,290,35,19, WEATHER 329,317,37,8
+
+['Edit parts', 'Tap to select, drag to move', 'Add', 'Hands', 'Battery', 'Heart rate', 'Calories', 'My face', 'Name on the watch', 'Always-on display', 'Build watch face', 'Back', 'AmazWatch', 'Menu']
+FAIL Battery was found
+failed ['Edit parts', 'Tap to select, drag to move', 'Add', 'Hands', 'Battery', 'Heart rate', 'Calories', 'My face', 'Name on the watch', 'Always-on display', 'Build watch face', 'Back', 'AmazWatch', 'Menu']
