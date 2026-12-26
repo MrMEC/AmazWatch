@@ -126,6 +126,15 @@ class PipelineTest {
         assertEquals(null, FigureHandFinder.find(dial(10, 9, 36), 233, 233))
     }
 
+    @Test fun seesNoProgressBarsInAFigure() {
+        val shot = figure()
+        val hands = assertNotNull(FigureHandFinder.find(shot, 233, 233))
+        fun arc(x: Int, y: Int, radius: Int, start: Int, sweep: Int) = Meter("m", null, MeterShape.Arc(x, y, radius, start, sweep, 9), -1, 0, 0.5)
+        val sleeve = arc(293, 235, 24, 235, 243)
+        val rim = arc(233, 233, 215, 0, 360)
+        assertEquals(listOf(rim), FigureHandFinder.besideFigure(shot, hands, listOf(sleeve, rim)))
+    }
+
     @Test fun doesNotInventHandsOnAnEmptyDial() {
         val face = dial(0, 0, 0, drawHands = false)
         for (y in 180..230) for (x in 150..316) if ((x / 9) % 2 == 0) face[x, y] = -1 // digit-like bars
