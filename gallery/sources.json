@@ -1,0 +1,50 @@
+[
+  {
+    "repo": "novvember/amazfit-watchfaces",
+    "commit": "0258f0341c5f9001ffcdb9acaabf58206701e346",
+    "author": "novvember",
+    "license": "GPL-3.0",
+    "faces": "src/watchfaces/*",
+    "previews": ["assets/common.r/cover.png", "assets/default.r/cover.png", "demo.png"]
+  },
+  {
+    "repo": "mkarenko/zepp-chronos",
+    "commit": "13a3aca803cc8a748c823a69b27ec9a5dc8843a8",
+    "author": "Michał Kareńko",
+    "license": "MIT",
+    "faces": ".",
+    "previews": ["preview/preview_full.png"]
+  },
+  {
+    "repo": "RTeran/duet-watchface",
+    "commit": "b8b53fe8fe7b248f1afb029846498cfc79baf513",
+    "author": "RTeran",
+    "license": "MIT",
+    "faces": ".",
+    "previews": ["store/preview-champagne.png"]
+  },
+  {
+    "repo": "mmolotov/tactical",
+    "commit": "4137692e16d51e36704b0ffaca9eb982fa5ac32a",
+    "author": "mmolotov",
+    "license": "MIT",
+    "faces": ".",
+    "previews": ["design/store-preview.png"]
+  },
+  {
+    "repo": "pijastrzebski/MandelbrotWatchface",
+    "commit": "df25ed745431ee376f887b84abffa7286662d771",
+    "author": "pijastrzebski",
+    "license": "MIT",
+    "faces": ".",
+    "previews": ["assets/preview-360x360.png"]
+  },
+  {
+    "repo": "dtsd/zepp_hands9",
+    "commit": "4e018a404187805af42a79e4078a3508d17e1bf4",
+    "author": "dtsd",
+    "license": "GPL-3.0",
+    "faces": ".",
+    "previews": ["demo.png"]
+  }
+]

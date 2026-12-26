@@ -85,6 +85,14 @@ fun openZepp(context: Context): Boolean {
     return true
 }
 
+/** False when nothing on the phone can open a web page. */
+fun openPage(context: Context, address: String): Boolean = try {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)))
+    true
+} catch (e: ActivityNotFoundException) {
+    false
+}
+
 fun qrBitmap(text: String, size: Int = 900): Bitmap {
     val bits = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, mapOf(EncodeHintType.MARGIN to 3))
     val pixels = IntArray(size * size) { if (bits.get(it % size, it / size)) 0xFF000000.toInt() else 0xFFFFFFFF.toInt() }
