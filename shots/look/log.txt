@@ -1,2 +1,34 @@
-FAIL app opens
-failed ["System UI isn't responding", 'Close app', 'Wait']
+PASS app opens
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS home has no back arrow
+PASS bars hide when scrolling down
+scrolled-down ['Gallery', 'Open source (60)', 'Community (241)', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'Add to Favorites', 'Asterisk Artclock', 'novvember', 'Add to Favorites', 'Astro', 'novvember']
+PASS bars return when scrolling up
+scrolled-up ['Gallery', 'Open source (60)', 'Community (241)', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped Add to Favorites
+hearted ['Gallery', 'Open source (60)', 'Community (241)', 'Remove from Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped Anicorn K452 Nemesis
+face ['Preview of the watch face', 'Anicorn K452 Nemesis', 'by novvember, shared under GPL-3.0', "See the maker's page", 'Install over Bluetooth', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Add to Favorites', 'Back', 'AmazWatch', 'More options']
+tapped Add to Favorites
+face-scrolled ['Preview of the watch face', 'Anicorn K452 Nemesis', 'by novvember, shared under GPL-3.0', "See the maker's page", 'Install over Bluetooth', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Save QR code and open Zepp', 'Then, in Zepp:&#10;1. Open your profile and tap your watch.&#10;2. Tap Developer Mode at the bottom, then +, then Scan.&#10;3. Tap the gallery button and pick the newest picture.', 'Remove from Favorites']
+tapped Add to My Items
+face-end ['Anicorn K452 Nemesis', 'by novvember, shared under GPL-3.0', "See the maker's page", 'Install over Bluetooth', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Save QR code and open Zepp', 'Then, in Zepp:&#10;1. Open your profile and tap your watch.&#10;2. Tap Developer Mode at the bottom, then +, then Scan.&#10;3. Tap the gallery button and pick the newest picture.', 'If Zepp shows an error', 'Some Zepp versions only accept online links. This face is already online, so nothing is uploaded.', 'Use an online link instead', 'Remove from My Items']
+PASS face can be added by hand
+tapped Favorites
+favorites ['Favorites', 'Remove from Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Remove from Favorites', '11 weeks', 'novvember', 'Back', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS favorites lists both faces
+tapped My Items
+items ['My Items', 'Install a downloaded face', 'Remove from Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Back', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS My Items lists the added face
+tapped Back
+PASS arrow returns to Favorites
+tapped Back
+PASS arrow returns to Gallery
+tapped Create
+create ['Create', 'Turn a screenshot of any watch face into one for your Amazfit GTR 4.', 'Choose a screenshot', 'Back', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS system back leaves Create
+PASS no crash logged
+PASS app never froze
+ALL PASSED
