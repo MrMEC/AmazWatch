@@ -13,12 +13,19 @@ enum class ThemeChoice(val label: String, val nightMode: Int) {
     SYSTEM("System", UiModeManager.MODE_NIGHT_AUTO), // for a single app this means "same as the phone"
 }
 
+enum class Sort(val label: String) { DEFAULT("Default"), NAME("Name"), MAKER("Maker") }
+
 /** What the user chose in Settings. */
 class Preferences(private val context: Context) {
     private val saved = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val mutableTheme = MutableStateFlow(ThemeChoice.entries.firstOrNull { it.name == saved.getString("theme", null) } ?: ThemeChoice.SYSTEM)
     private val mutableColumns = MutableStateFlow(saved.getInt("columns", 2).coerceIn(2, 3))
     val theme: StateFlow<ThemeChoice> = mutableTheme.asStateFlow()
+    private val mutableWallpaper = MutableStateFlow(saved.getBoolean("wallpaper", false))
+    private val mutableSort = MutableStateFlow(Sort.entries.firstOrNull { it.name == saved.getString("sort", null) } ?: Sort.DEFAULT)
+    /** Colours from the wallpaper. */
+    val wallpaper: StateFlow<Boolean> = mutableWallpaper.asStateFlow()
+    val sort: StateFlow<Sort> = mutableSort.asStateFlow()
     /** Faces per row. */
     val columns: StateFlow<Int> = mutableColumns.asStateFlow()
 
@@ -27,6 +34,16 @@ class Preferences(private val context: Context) {
         mutableTheme.value = choice
         // Android remembers this too, so the app already opens in the right colours.
         context.getSystemService(UiModeManager::class.java).setApplicationNightMode(choice.nightMode)
+    }
+
+    fun setWallpaper(on: Boolean) {
+        saved.edit { putBoolean("wallpaper", on) }
+        mutableWallpaper.value = on
+    }
+
+    fun setSort(by: Sort) {
+        saved.edit { putString("sort", by.name) }
+        mutableSort.value = by
     }
 
     fun setColumns(count: Int) {

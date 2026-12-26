@@ -91,7 +91,7 @@ fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings:
     }
     val pick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
-    AppFrame(onBack = { model.back() }, menu = listOf(MenuEntry("Settings", onSettings))) { space ->
+    AppFrame(onBack = { model.back() }, actions = { ProfileMenu(listOf(MenuEntry("Settings", onSettings))) }) { space ->
         Column(
             Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(space).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -100,7 +100,7 @@ fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings:
                 Step.CROP -> CropStep(state, model, pick)
                 else -> EditStep(state, model)
             }
-            state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
+            state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         }
     }
 }
@@ -139,8 +139,8 @@ private fun CropStep(state: FaceState, model: FaceViewModel, pick: () -> Unit) {
     var crop by remember(photo) { mutableStateOf(CropTransform()) }
     var window by remember { mutableFloatStateOf(0f) }
 
-    Text("Fit the watch face to the circle", style = MaterialTheme.typography.titleLarge)
-    Text("Drag to move, pinch to zoom, twist to straighten.")
+    Text("Fit to circle", style = MaterialTheme.typography.headlineMedium)
+    Text("Drag, pinch or twist", color = MaterialTheme.colorScheme.onSurfaceVariant)
     Canvas(
         Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds().background(Color.Black)
             .onSizeChanged { window = it.width.toFloat() }
@@ -195,8 +195,8 @@ private fun CropStep(state: FaceState, model: FaceViewModel, pick: () -> Unit) {
 private fun EditStep(state: FaceState, model: FaceViewModel) {
     var askAi by remember { mutableStateOf(false) }
 
-    Text("Check what was found", style = MaterialTheme.typography.titleLarge)
-    Text("Tap a part to select it. Drag to move it, drag its corner to resize, or drag a hand by its tip.")
+    Text("Edit parts", style = MaterialTheme.typography.headlineMedium)
+    Text("Tap to select, drag to move", color = MaterialTheme.colorScheme.onSurfaceVariant)
     LayoutCanvas(state, model)
     SelectionPanel(state, model)
     AddRow(state, model)
@@ -207,7 +207,7 @@ private fun EditStep(state: FaceState, model: FaceViewModel) {
     )
     LabelledSwitch("Always-on display", state.layout.alwaysOnDisplay, model::setAlwaysOn)
     if (state.layout.hands != null) {
-        LabelledSwitch("Use the hands from the picture", state.liftHands, model::setLiftHands)
+        LabelledSwitch("Original hands", state.liftHands, model::setLiftHands)
         if (!state.liftHands) Swatches(state.handColor, model::setHandColor)
     }
     Button(
@@ -215,7 +215,7 @@ private fun EditStep(state: FaceState, model: FaceViewModel) {
         enabled = state.layout.texts.isNotEmpty() || state.layout.hands != null,
         modifier = Modifier.fillMaxWidth(),
     ) { Text("Build watch face") }
-    TextButton(onClick = { askAi = true }) { Text("Detect again with AI") }
+    TextButton(onClick = { askAi = true }) { Text("Detect with AI") }
 
     if (askAi) AiDialog(onDismiss = { askAi = false }) { key -> askAi = false; model.detectWithAi(key) }
 }
@@ -228,7 +228,7 @@ private fun AiDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
         title = { Text("Detect with AI") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Sends the cropped picture to Anthropic using your own API key, which is billed to you. The key is not saved. Your current boxes are replaced.")
+                Text("Sends the picture to Anthropic, billed to your API key. Replaces the current parts.")
                 OutlinedTextField(key, { key = it }, label = { Text("API key") }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password))
             }
@@ -378,7 +378,7 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
                 Column(Modifier.weight(1f)) {
                     Text(element.label, style = MaterialTheme.typography.titleMedium)
                     Text("x ${element.box.x}, y ${element.box.y}, ${element.box.w} × ${element.box.h}")
-                    if (element.confidence < 0.6f) Text("This is a guess. Delete it and add the right type if it is wrong.", color = MaterialTheme.colorScheme.secondary)
+                    if (element.confidence < 0.6f) Text("Best guess", color = MaterialTheme.colorScheme.primary)
                 }
                 TextButton(onClick = model::deleteSelection) { Text("Delete") }
             }
@@ -389,7 +389,7 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
                 }
             }
             Swatches(element.color) { color -> model.updateText(element.id) { it.copy(color = color) } }
-            TextButton(onClick = { model.resampleColor(element.id) }) { Text("Match color from picture") }
+            TextButton(onClick = { model.resampleColor(element.id) }) { Text("Match color") }
         }
         is Selection.Hand -> {
             val hands = state.layout.hands ?: return
@@ -405,9 +405,9 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
             Slider(
                 pose.halfWidth.toFloat(), { model.setHand(selection.part, pose.copy(halfWidth = it.roundToInt())) }, valueRange = 1f..24f,
             )
-            Text("Tail behind the center ${pose.tail} px")
+            Text("Tail ${pose.tail} px")
             Slider(pose.tail.toFloat(), { model.setHand(selection.part, pose.copy(tail = it.roundToInt())) }, valueRange = 0f..90f)
-            Text("Center of all hands: ${hands.centerX}, ${hands.centerY}")
+            Text("Center ${hands.centerX}, ${hands.centerY}")
             Nudges(model::movePivot)
         }
     }

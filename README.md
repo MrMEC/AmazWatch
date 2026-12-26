@@ -26,7 +26,7 @@ The Active 2 (Round) has the same screen and is defined in `DeviceSpec` too; cha
 
 - **GitHub:** download `AmazWatch.apk` from the newest entry under Releases. Every push to `main` tests,
   builds and publishes one.
-  Settings (in the three-dot menu at the top of the app) shows the installed build number, which matches the release name.
+  Settings (in the menu at the top right of the app) shows the installed build number, which matches the release name.
 - **Android Studio:** open the folder and press Run.
 
 ## Architecture
@@ -55,7 +55,7 @@ flowchart LR
 
 | Need | Choice | Why |
 | --- | --- | --- |
-| UI | Jetpack Compose, one ViewModel, StateFlow | A handful of screens and one state object |
+| UI | Jetpack Compose with Material 3 (Material You) components only, one ViewModel, StateFlow | A handful of screens and one state object |
 | Text detection | ML Kit (bundled) | Offline |
 | Hand detection | Own Kotlin code | Uses clock geometry; OpenCV would add tens of MB |
 | Hard dials | Vision model, optional, your API key | Copes with textures and sub-dials |
@@ -103,14 +103,14 @@ Zepp Developer Mode reads a QR code such as `zpkd1://host/path/face.zpk` and dow
 offers the face on `127.0.0.1` with `FaceServer`, so Zepp fetches it from the same phone and nothing is
 uploaded. A foreground service keeps that link alive for 20 minutes while Zepp is on screen.
 
-1. In AmazWatch, tap **Save QR code and open Zepp**.
+1. In AmazWatch, tap **Save and open Zepp**.
 2. In Zepp, open your profile, your watch, Developer Mode, then + and Scan.
 3. Tap the gallery button and pick the newest picture.
 
 The first time, turn on Developer Mode: Zepp > profile > Settings > About, tap the logo seven times.
 
 Other tools install over plain local addresses this way, but it has not been confirmed on every Zepp version.
-If Zepp refuses it, **Use an online link instead** uploads the face to tmpfile.link, which deletes it after about a week.
+If Zepp refuses it, **Use online link** uploads the face to tmpfile.link, which deletes it after about a week.
 
 ### Gadgetbridge (no upload)
 
@@ -140,7 +140,7 @@ at a time. Nothing from that site is stored here.
 
 ## Downloaded faces
 
-**Install a downloaded face** (in My Items and the three-dot menu) takes a zip from any site, or the folder it was extracted to (the one with `app.json`),
+**Install a downloaded face** (under **More** in the gallery, in My Items and in the menu) takes a zip from any site, or the folder it was extracted to (the one with `app.json`),
 and opens the usual install screen. A zip can also be opened or shared to AmazWatch from a file manager.
 
 ## Check when firmware changes
