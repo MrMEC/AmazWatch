@@ -3,7 +3,7 @@ name: Build APK
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md"]
+    paths-ignore: ["**.md", "gallery/**"] # the app reads the gallery straight from main
   workflow_dispatch:
 permissions: {}
 concurrency: build-apk

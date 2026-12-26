@@ -30,6 +30,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+<<<<<<< HEAD
+=======
+import androidx.compose.material3.HorizontalDivider
+>>>>>>> gallery
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -98,7 +102,7 @@ fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings:
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when (state.step) {
-                    Step.PICK -> PickStep(pick)
+                    Step.PICK -> PickStep(pick, model::openGallery)
                     Step.CROP -> CropStep(state, model, pick)
                     else -> EditStep(state, model)
                 }
@@ -110,10 +114,14 @@ fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings:
 }
 
 @Composable
-private fun PickStep(pick: () -> Unit) {
+private fun PickStep(pick: () -> Unit, openGallery: () -> Unit) {
     Text("Turn a screenshot into a watch face", style = MaterialTheme.typography.headlineMedium)
     Text("For the Amazfit GTR 4. A straight-on screenshot works better than a photo of a watch.")
     Button(onClick = pick, modifier = Modifier.fillMaxWidth()) { Text("Choose screenshot") }
+    HorizontalDivider()
+    Text("Or pick a ready-made face", style = MaterialTheme.typography.headlineMedium)
+    Text("Free faces from other makers, ready to install on your watch.")
+    Button(onClick = openGallery, modifier = Modifier.fillMaxWidth()) { Text("Open gallery") }
 }
 
 /** Android slows Bluetooth and background work down once the screen goes dark. */
@@ -126,7 +134,20 @@ private fun KeepScreenOn() {
     }
 }
 
+/** Android slows Bluetooth and background work down once the screen goes dark. */
 @Composable
+<<<<<<< HEAD
+private fun KeepScreenOn() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+}
+
+@Composable
+=======
+>>>>>>> gallery
 fun BusyOverlay(label: String, progress: Float? = null) {
     KeepScreenOn()
     Box(

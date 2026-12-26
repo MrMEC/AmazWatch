@@ -30,7 +30,7 @@ jobs:
           if [ -f ci/release ]; then
             curl -fsSL -o app.apk "https://github.com/$GITHUB_REPOSITORY/releases/download/build-$(cat ci/release)/AmazWatch.apk"
           else
-            VERSION_CODE=$(cat ci/build) ./gradlew --no-daemon -q :core:test :app:assembleRelease
+            GALLERY_BRANCH=$(cat ci/gallery) VERSION_CODE=$(cat ci/build) ./gradlew --no-daemon -q :core:test :app:assembleRelease
             cp app/build/outputs/apk/release/app-release.apk app.apk
           fi
           sha256sum app.apk

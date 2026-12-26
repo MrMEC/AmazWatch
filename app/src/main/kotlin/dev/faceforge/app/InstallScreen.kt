@@ -57,6 +57,17 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                 Text("Install on your watch", style = MaterialTheme.typography.headlineMedium)
                 state.preview?.let {
                     Image(it.asImageBitmap(), "Preview of the watch face", Modifier.size(220.dp).clip(CircleShape).align(Alignment.CenterHorizontally))
+<<<<<<< HEAD
+=======
+                }
+                state.chosen?.let { face ->
+                    Text(face.name, Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.titleLarge)
+                    Text("by ${face.author}, shared under ${face.license}", Modifier.align(Alignment.CenterHorizontally))
+                    TextButton(
+                        onClick = { if (!openPage(context, face.source)) model.say("No browser found on this phone.") },
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    ) { Text("See the maker's page") }
+>>>>>>> gallery
                 }
                 Button(
                     onClick = {
@@ -66,7 +77,11 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Install over Bluetooth") }
                 state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
+<<<<<<< HEAD
                 Text("Keep Zepp installed and connected to the watch.")
+=======
+                Text("Open Zepp first and wait until it shows your watch as connected.")
+>>>>>>> gallery
                 HorizontalDivider()
 
                 Text("Or scan a QR code in Zepp", style = MaterialTheme.typography.titleMedium)
@@ -95,14 +110,18 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                 if (state.online) {
                     Text("The QR code above now uses the online link. Save it and scan it again.")
                 } else {
-                    Text("Some Zepp versions only accept online links. This uploads the face to tmpfile.link, where anyone with the link can download it for about a week.")
+                    Text(
+                        "Some Zepp versions only accept online links. " +
+                            if (state.chosen != null) "This face is already online, so nothing is uploaded."
+                            else "This uploads the face to tmpfile.link, where anyone with the link can download it for about a week.",
+                    )
                     OutlinedButton(onClick = model::useOnlineLink, modifier = Modifier.fillMaxWidth()) { Text("Use an online link instead") }
                 }
                 HorizontalDivider()
 
                 TextButton(onClick = { showOthers = !showOthers }) { Text(if (showOthers) "Hide other options" else "Other options") }
                 if (showOthers) OtherOptions(state, packages, model)
-                TextButton(onClick = model::back) { Text("Back to editing") }
+                TextButton(onClick = model::back) { Text(if (state.chosen != null) "Back to gallery" else "Back to editing") }
             }
             state.busy?.let { BusyOverlay(it, state.progress) }
         }
