@@ -34,7 +34,7 @@ flowchart LR
   subgraph app [app - Android]
     UI[Compose screens] --> VM[FaceViewModel]
     VM --> DET[OnDeviceDetector / VisionModelDetector]
-    VM --> INST[Installers, WatchFinder]
+    VM --> INST[FaceServer, Installers]
     GL[CanvasGlyphRenderer]
   end
   subgraph core [core - plain Kotlin, no Android]
@@ -55,7 +55,7 @@ flowchart LR
 | Text detection | ML Kit (bundled) | Offline |
 | Hand detection | Own Kotlin code | Uses clock geometry; OpenCV would add tens of MB |
 | Hard dials | Vision model, optional, your API key | Copes with textures and sub-dials |
-| Network | HttpURLConnection | Two requests in the whole app, so Retrofit is not worth it |
+| Network | HttpURLConnection, a small ServerSocket server | Two requests in the whole app, so Retrofit is not worth it |
 | Storage | None yet | Add Room when you want a library of saved faces |
 
 ## Corrections to the original brief
@@ -87,12 +87,18 @@ follows a straight line. Digital time follows the watch's 12/24-hour setting, bu
 
 ### Zepp app (keeps your normal setup)
 
-Zepp Developer Mode reads a QR code such as `zpkd1://host/path/face.zpk` and downloads that file over
-https, so the file must be on a public web address. The app uploads it to the `faces` branch of a
-public GitHub repository of yours and saves the QR code to your gallery.
+Zepp Developer Mode reads a QR code such as `zpkd1://host/path/face.zpk` and downloads that file. The app
+offers the face on `127.0.0.1` with `FaceServer`, so Zepp fetches it from the same phone and nothing is
+uploaded. A foreground service keeps that link alive for 20 minutes while Zepp is on screen.
 
-1. Zepp: Profile > Settings > About, tap the Zepp logo seven times.
-2. Profile > your watch > Developer Mode > + > Scan, then the gallery button.
+1. In AmazWatch, tap **Save QR code and open Zepp**.
+2. In Zepp, open your profile, your watch, Developer Mode, then + and Scan.
+3. Tap the gallery button and pick the newest picture.
+
+The first time, turn on Developer Mode: Zepp > profile > Settings > About, tap the logo seven times.
+
+Other tools install over plain local addresses this way, but it has not been confirmed on every Zepp version.
+If Zepp refuses it, **Use an online link instead** uploads the face to litterbox.catbox.moe for one hour.
 
 ### Gadgetbridge (no upload)
 
@@ -101,7 +107,7 @@ it, and needs the watch's auth key, which is created when the watch is first pai
 
 ## Direct Bluetooth: what it would take
 
-Not included. The app only finds the watch. Outline, from reading the open-source Gadgetbridge code:
+Not included. Outline, from reading the open-source Gadgetbridge code:
 
 ```mermaid
 sequenceDiagram
@@ -138,18 +144,16 @@ sequenceDiagram
 | API level of generated faces | `DeviceSpec` | 1.0 |
 | Image format | `TgaEncoder` | `premultipliedImages`: chip family "NXP" |
 | Always-on constant | `WatchfaceProjectGenerator.faceBody` | `ONAL_AOD`, falling back to `ONLY_AOD` |
-| Bluetooth name | `DeviceSpec` | Contains "GTR 4" |
 
 Device list: https://docs.zepp.com/docs/reference/related-resources/device-list/
 
 ## Security
 
-- No key, token or password is stored in this repository or in the app. Tokens typed into the app stay in
+- No key, token or password is stored in this repository or in the app. An AI key typed into the app stays in
   memory until it closes.
+- The local link listens on the phone's own loopback address, so other devices cannot reach it.
+- The online link is optional. Anyone who has it can download the face until it expires after an hour.
 - Pull requests do not trigger builds. The job that runs project code has read-only access; a separate job
   publishes. Actions are pinned to exact commits and the Gradle download is checked against a fixed hash.
-- The app's token needs one permission, Contents, on this repository only. That permission can write to any
-  unprotected branch, so `main` should have a ruleset that requires a pull request.
 - Set the `SIGNING_KEY_BASE64` and `SIGNING_PASSWORD` secrets (PKCS12, alias `amazwatch`) so Android only
   accepts updates signed with your key.
-- Faces uploaded to `faces` are public, and deleting one leaves it in the branch history.
