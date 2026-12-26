@@ -19,15 +19,15 @@ class PipelineTest {
     private val spec = DeviceSpec.GTR_4
     private val out = File(System.getProperty("faceforge.out") ?: "build/sample-face")
 
-    private val awt = GlyphRenderer { text, height, color, style, cell ->
-        val font = Font(if (style == FontStyle.MONO) Font.MONOSPACED else Font.SANS_SERIF, Font.BOLD, (height * 1.3).toInt())
+    private val awt = GlyphRenderer { text, height, element, cell ->
+        val font = Font(if (element.font == FontStyle.MONO) Font.MONOSPACED else Font.SANS_SERIF, Font.BOLD, (height * 1.3).toInt())
         val probe = BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics().apply { this.font = font }
         val w = cell ?: probe.fontMetrics.stringWidth(text).coerceAtLeast(1)
         val image = BufferedImage(w, height, BufferedImage.TYPE_INT_ARGB)
         image.createGraphics().apply {
             setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
             this.font = font
-            this.color = Color(color)
+            this.color = Color(element.color)
             drawString(text, (w - fontMetrics.stringWidth(text)) / 2, height * 97 / 100)
         }
         RgbaImage(w, height, image.getRGB(0, 0, w, height, null, 0, w))
@@ -139,6 +139,22 @@ class PipelineTest {
         val (image, box) = blockClock(Color.BLACK, Color.WHITE)
         assertEquals(null, HandDetector.detect(image, 233, 233, listOf(box)))
         assertEquals(null, HandDetector.detect(image, 233, 265, listOf(box))) // clock above the middle
+    }
+
+    @Test fun recognisesTheFontOfAClock() {
+        val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "fonts/build.py").exists() }
+        val image = BufferedImage(466, 466, BufferedImage.TYPE_INT_ARGB)
+        val g = image.createGraphics()
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        g.color = Color(0xC8, 0xD0, 0xC0); g.fillRect(0, 0, 466, 466)
+        g.color = Color(0x20, 0x24, 0x20)
+        g.font = Font.createFont(Font.TRUETYPE_FONT, File(root, "fonts/DSEG7Classic-Bold.ttf")).deriveFont(80f)
+        g.drawString("10:26", 80, 250)
+        val shot = RgbaImage(466, 466, image.getRGB(0, 0, 466, 466, null, 0, 466))
+        val box = assertNotNull(ClockFinder.find(shot)).box
+        val clock = TextElement("time", null, box, ColorPicker.textColor(shot, box))
+        val matched = FontMatcher(File(root, "app/src/main/assets/fonts.bin").inputStream()).match(shot, listOf(clock)).single()
+        assertEquals("DSEG7Classic-Bold", matched.typeface)
     }
 
     @Test fun findsAClockWithoutAColon() {

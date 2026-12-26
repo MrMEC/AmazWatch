@@ -12,6 +12,7 @@ import android.net.Uri
 import dev.faceforge.core.FontStyle
 import dev.faceforge.core.GlyphRenderer
 import dev.faceforge.core.RgbaImage
+import dev.faceforge.core.TextElement
 import kotlin.math.ceil
 import kotlin.math.max
 
@@ -59,12 +60,12 @@ fun cropToWatch(bitmap: Bitmap, crop: CropTransform, window: Float, size: Int): 
     return out.toRgba().circularMasked()
 }
 
-/** Draws replacement digits and words with the phone's own fonts. */
-class CanvasGlyphRenderer : GlyphRenderer {
-    override fun render(text: String, height: Int, color: Int, font: FontStyle, cellWidth: Int?): RgbaImage {
+/** Draws replacement digits and words with the matched font, or one of the phone's own. */
+class CanvasGlyphRenderer(private val fonts: Fonts) : GlyphRenderer {
+    override fun render(text: String, height: Int, element: TextElement, cellWidth: Int?): RgbaImage {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color
-            typeface = typefaceFor(font)
+            color = element.color
+            typeface = element.typeface?.let(fonts::typeface) ?: typefaceFor(element.font)
             textSize = 100f
             fontFeatureSettings = "tnum" // equal-width digits, so the clock does not wobble
         }

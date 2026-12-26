@@ -1,0 +1,131 @@
+package dev.faceforge.core
+
+import java.io.DataInputStream
+import java.io.InputStream
+import java.util.zip.GZIPInputStream
+import kotlin.math.ln
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * Finds the open source font that looks most like the text in a picture. It compares the shape of each character
+ * with those of about 2,500 fonts in an index made by fonts/build.py, and does not need to know what the text says.
+ */
+class FontMatcher(index: InputStream) {
+    /** [name] is "Family@weight", or a file in this project's fonts folder. A lower [distance] is a better match. */
+    data class Match(val name: String, val distance: Double)
+
+    private class Font(val name: String, val digits: List<Glyph>, val letters: List<Glyph>)
+
+    /** Ink in a tight grid, 0..15 a cell, and width divided by height. */
+    private class Glyph(val ink: ByteArray, val shape: Double)
+
+    private val fonts: List<Font> = DataInputStream(GZIPInputStream(index).buffered(1 shl 16)).use { input ->
+        fun glyph(cells: Int): Glyph {
+            val shape = input.readUnsignedByte() / 100.0
+            val packed = ByteArray(cells / 2).also(input::readFully)
+            return Glyph(ByteArray(cells) { i -> (packed[i / 2].toInt() shr (if (i % 2 == 0) 4 else 0) and 15).toByte() }, shape)
+        }
+        List(input.readUnsignedShort()) {
+            val name = String(ByteArray(input.readUnsignedByte()).also(input::readFully))
+            val hasLetters = input.readBoolean()
+            Font(name, List(10) { glyph(DIGIT_W * DIGIT_H) }, if (hasLetters) List(26) { glyph(LETTER_W * LETTER_H) } else emptyList())
+        }
+    }
+
+    /** Gives every text its font and the runners-up. */
+    fun match(image: RgbaImage, texts: List<TextElement>): List<TextElement> {
+        val clock = texts.firstOrNull { it.kind == null }?.let { rank(image, it) }.orEmpty()
+        val clockFamily = clock.firstOrNull()?.takeIf { it.distance < SURE }?.name?.substringBefore('@')
+        return texts.map { element ->
+            val ranked = if (element.kind == null) clock else rank(image, element)
+            val best = ranked.firstOrNull()
+            // Small text says little about its font, and a face seldom mixes many: prefer the font of the clock.
+            val same = ranked.firstOrNull { it.name.substringBefore('@') == clockFamily }
+            val chosen = when {
+                best == null -> clock.firstOrNull()
+                same != null && same.distance < best.distance * 2 + 0.01 -> same
+                else -> best
+            } ?: return@map element
+            val others = ranked.distinctBy { it.name.substringBefore('@') }.filter { it.name.substringBefore('@') != chosen.name.substringBefore('@') }
+            element.copy(typeface = chosen.name, typefaces = (listOf(chosen) + others).take(4).map { it.name })
+        }
+    }
+
+    private fun rank(image: RgbaImage, element: TextElement): List<Match> {
+        val words = element.kind == ComplicationKind.MONTH || element.kind == ComplicationKind.WEEKDAY
+        val seen = glyphs(image, element, words)
+        if (seen.isEmpty()) return emptyList()
+        return fonts.filter { !words || it.letters.isNotEmpty() }.map { font ->
+            val known = if (words) font.letters else font.digits
+            Match(font.name, seen.sumOf { glyph -> known.minOf { distance(glyph, it) } } / seen.size)
+        }.sortedBy { it.distance }
+    }
+
+    private fun distance(a: Glyph, b: Glyph): Double {
+        var sum = 0
+        for (i in a.ink.indices) { val d = a.ink[i] - b.ink[i]; sum += d * d }
+        val shape = ln(a.shape / b.shape)
+        return sum / (225.0 * a.ink.size) + shape * shape / 4
+    }
+
+    /** Cuts the text into characters. Marks such as a colon, comma or degree sign are left out, because they are smaller. */
+    private fun glyphs(image: RgbaImage, element: TextElement, words: Boolean): List<Glyph> {
+        val box = element.box
+        val left = max(0, box.x - 2)
+        val top = max(0, box.y - 2)
+        // The percent sign would pass for a digit.
+        val right = min(image.width, if (element.kind == ComplicationKind.BATTERY) box.x + box.w * 6 / 10 else box.x + box.w + 2)
+        val bottom = min(image.height, box.y + box.h + 2)
+        if (right - left < 4 || bottom - top < 6) return emptyList()
+        val paper = ColorPicker.background(image, box)
+        val ink = colorDistance(element.color, paper).toDouble()
+        if (ink < 20) return emptyList()
+        fun cover(x: Int, y: Int) = (colorDistance(image[x, y], paper) / ink).coerceAtMost(1.0)
+
+        // Digits made of segments have thin gaps, which do not end a character.
+        val gap = (box.h * 0.035).toInt()
+        val runs = mutableListOf<IntRange>()
+        for (x in left until right) {
+            if ((top until bottom).none { cover(x, it) > 0.5 }) continue
+            val last = runs.lastOrNull()
+            if (last != null && x - last.last <= gap + 1) runs[runs.size - 1] = last.first..x else runs += x..x
+        }
+        val boxes = runs.mapNotNull { run ->
+            val rows = (top until bottom).filter { y -> run.any { cover(it, y) > 0.5 } }
+            if (rows.isEmpty()) null else run to rows.first()..rows.last()
+        }
+        val tallest = boxes.maxOfOrNull { (_, rows) -> rows.last - rows.first + 1 } ?: return emptyList()
+        return boxes.mapNotNull { (columns, rows) ->
+            val w = columns.last - columns.first + 1
+            val h = rows.last - rows.first + 1
+            if (h < tallest * 0.8 || h < 6 || w > h * 1.4) return@mapNotNull null
+            Glyph(grid(columns, rows, if (words) LETTER_W else DIGIT_W, if (words) LETTER_H else DIGIT_H, ::cover), w.toDouble() / h)
+        }
+    }
+
+    /** Averages the ink over each cell, counting parts of pixels. */
+    private fun grid(columns: IntRange, rows: IntRange, w: Int, h: Int, cover: (Int, Int) -> Double): ByteArray {
+        val stepX = (columns.last - columns.first + 1).toDouble() / w
+        val stepY = (rows.last - rows.first + 1).toDouble() / h
+        fun part(from: Double, to: Double, pixel: Int) = (min(to, pixel + 1.0) - max(from, pixel.toDouble())).coerceAtLeast(0.0)
+        return ByteArray(w * h) { i ->
+            val x0 = i % w * stepX
+            val y0 = i / w * stepY
+            var sum = 0.0
+            for (y in y0.toInt()..min((y0 + stepY).toInt(), rows.last - rows.first)) for (x in x0.toInt()..min((x0 + stepX).toInt(), columns.last - columns.first)) {
+                val share = part(x0, x0 + stepX, x) * part(y0, y0 + stepY, y)
+                if (share > 0) sum += share * cover(columns.first + x, rows.first + y)
+            }
+            Math.round(sum / (stepX * stepY) * 15).toInt().coerceIn(0, 15).toByte()
+        }
+    }
+
+    companion object {
+        private const val DIGIT_W = 12
+        private const val DIGIT_H = 16
+        private const val LETTER_W = 8
+        private const val LETTER_H = 12
+        private const val SURE = 0.05
+    }
+}

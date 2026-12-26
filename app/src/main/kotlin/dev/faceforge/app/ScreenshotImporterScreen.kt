@@ -384,12 +384,18 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
             }
             Nudges { dx, dy -> model.updateText(element.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
             ChipRow {
+                element.typefaces.forEach { name ->
+                    FilterChip(element.typeface == name, { model.updateText(element.id) { it.copy(typeface = name) } }, { Text(fontLabel(name)) })
+                }
                 FontStyle.entries.forEach { font ->
-                    FilterChip(element.font == font, { model.updateText(element.id) { it.copy(font = font) } }, { Text(font.label) })
+                    FilterChip(
+                        element.typeface == null && element.font == font,
+                        { model.updateText(element.id) { it.copy(font = font, typeface = null) } }, { Text(font.label) },
+                    )
                 }
             }
             Swatches(element.color) { color -> model.updateText(element.id) { it.copy(color = color) } }
-            TextButton(onClick = { model.resampleColor(element.id) }) { Text("Match color") }
+            TextButton(onClick = { model.matchPicture(element.id) }) { Text("Match color and font") }
         }
         is Selection.Hand -> {
             val hands = state.layout.hands ?: return

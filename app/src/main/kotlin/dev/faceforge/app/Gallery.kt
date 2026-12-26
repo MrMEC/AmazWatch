@@ -165,26 +165,27 @@ class Gallery(context: Context) {
 
     private fun download(path: String) = fetch("https://$HOST/$path", 40_000_000)
 
-    private fun fetch(address: String, limit: Int): ByteArray {
-        if (!address.startsWith("https://")) throw IOException("The address is not secure")
-        val connection = URL(address).openConnection() as HttpURLConnection
-        try {
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 60_000
-            connection.setRequestProperty("User-Agent", "AmazWatch")
-            if (connection.responseCode != 200) throw IOException("The server answered ${connection.responseCode}")
-            val bytes = connection.inputStream.use { it.readNBytes(limit + 1) }
-            if (bytes.size > limit) throw IOException("The file is too large")
-            return bytes
-        } finally {
-            connection.disconnect()
-        }
-    }
-
     companion object {
         private const val HOST = "raw.githubusercontent.com/MrMEC/AmazWatch/${BuildConfig.GALLERY_BRANCH}/gallery"
 
         /** Text for a QR code that lets Zepp download the face itself. */
         fun onlineLink(face: GalleryFace) = "zpkd1://$HOST/faces/${face.id}.zpk"
+    }
+}
+
+/** Downloads a file of at most [limit] bytes. */
+fun fetch(address: String, limit: Int): ByteArray {
+    if (!address.startsWith("https://")) throw IOException("The address is not secure")
+    val connection = URL(address).openConnection() as HttpURLConnection
+    try {
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 60_000
+        connection.setRequestProperty("User-Agent", "AmazWatch")
+        if (connection.responseCode != 200) throw IOException("The server answered ${connection.responseCode}")
+        val bytes = connection.inputStream.use { it.readNBytes(limit + 1) }
+        if (bytes.size > limit) throw IOException("The file is too large")
+        return bytes
+    } finally {
+        connection.disconnect()
     }
 }

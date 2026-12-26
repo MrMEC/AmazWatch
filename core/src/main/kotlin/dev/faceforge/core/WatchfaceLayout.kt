@@ -34,6 +34,10 @@ data class TextElement(
     val color: Int,
     val font: FontStyle = FontStyle.SANS,
     val confidence: Float = 1f,
+    /** The open source font to draw it with, as named by [FontMatcher]; null uses [font]. */
+    val typeface: String? = null,
+    /** The closest fonts, best first. */
+    val typefaces: List<String> = emptyList(),
 ) {
     val label: String get() = kind?.label ?: "Digital time"
 }
@@ -76,6 +80,6 @@ data class GlyphSet(
 
 /** Implemented with android.graphics.Canvas in the app and java.awt in the tests. */
 fun interface GlyphRenderer {
-    /** Renders [text] at the given pixel [height]; when [cellWidth] is set, centres it in that width. */
-    fun render(text: String, height: Int, color: Int, font: FontStyle, cellWidth: Int?): RgbaImage
+    /** Renders [text] in the colour and font of [element] at the given pixel [height]; when [cellWidth] is set, centres it in that width. */
+    fun render(text: String, height: Int, element: TextElement, cellWidth: Int?): RgbaImage
 }

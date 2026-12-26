@@ -98,16 +98,23 @@ object TextClassifier {
 object ColorPicker {
     /** Text colour inside a box: the average of the pixels furthest from the colour just above and below it. */
     fun textColor(image: RgbaImage, box: Box): Int {
-        val xs = box.x.coerceIn(0, image.width - 1)..(box.x + box.w - 1).coerceIn(0, image.width - 1)
+        val xs = columns(image, box)
         val ys = box.y.coerceIn(0, image.height - 1)..(box.y + box.h - 1).coerceIn(0, image.height - 1)
-        // Just outside, because a box that fits tightly has more letters than background along its edge.
-        val above = (box.y - 2).coerceIn(0, image.height - 1)
-        val below = (box.y + box.h + 1).coerceIn(0, image.height - 1)
-        val border = xs.flatMap { listOf(image[it, above], image[it, below]) }
-        fun mid(channel: (Int) -> Int) = border.map(channel).sorted()[border.size / 2]
-        val background = argbOf(255, mid { it.r }, mid { it.g }, mid { it.b })
+        val background = background(image, box)
         val inside = ys.flatMap { y -> xs.map { x -> image[x, y] } }.sortedByDescending { colorDistance(it, background) }
         val top = inside.take((inside.size / 12).coerceAtLeast(1))
         return argbOf(255, top.sumOf { it.r } / top.size, top.sumOf { it.g } / top.size, top.sumOf { it.b } / top.size)
+    }
+
+    private fun columns(image: RgbaImage, box: Box) = box.x.coerceIn(0, image.width - 1)..(box.x + box.w - 1).coerceIn(0, image.width - 1)
+
+    /** The usual colour around a box. */
+    fun background(image: RgbaImage, box: Box): Int {
+        // Just outside, because a box that fits tightly has more letters than background along its edge.
+        val above = (box.y - 2).coerceIn(0, image.height - 1)
+        val below = (box.y + box.h + 1).coerceIn(0, image.height - 1)
+        val border = columns(image, box).flatMap { listOf(image[it, above], image[it, below]) }
+        fun mid(channel: (Int) -> Int) = border.map(channel).sorted()[border.size / 2]
+        return argbOf(255, mid { it.r }, mid { it.g }, mid { it.b })
     }
 }

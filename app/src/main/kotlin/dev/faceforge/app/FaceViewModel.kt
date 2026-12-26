@@ -77,7 +77,8 @@ data class FaceState(
 
 class FaceViewModel(application: Application) : AndroidViewModel(application) {
     val spec = DeviceSpec.GTR_4
-    private val builder = FaceBuilder(spec, CanvasGlyphRenderer())
+    private val fonts = Fonts(application)
+    private val builder = FaceBuilder(spec, CanvasGlyphRenderer(fonts))
     private val generator = WatchfaceProjectGenerator(spec)
     private val packager = ZpkPackager(generator, spec)
     private val installer = WatchInstaller(application, spec.bluetoothName)
@@ -176,9 +177,11 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun runDetector(detector: FaceDetector, image: RgbaImage) {
         val found = detector.detect(image)
+        mutable.update { it.copy(busy = "Matching fonts") }
+        val texts = fonts.match(image, found.texts)
         mutable.update {
             it.copy(
-                layout = it.layout.copy(texts = found.texts, hands = found.hands),
+                layout = it.layout.copy(texts = texts, hands = found.hands),
                 selection = null,
                 message = if (found.texts.isEmpty() && found.hands == null) "Nothing found. Add parts below." else null,
             )
@@ -199,15 +202,21 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addText(kind: ComplicationKind?) {
         val size = if (kind == null) Box(133, 190, 200, 70) else Box(198, 300, 70, 26)
-        val element = TextElement(idFor(kind), kind, size, 0xFFFFFFFF.toInt())
+        val like = state.value.layout.texts.firstOrNull { it.kind == null } ?: state.value.layout.texts.firstOrNull()
+        val element = TextElement(idFor(kind), kind, size, 0xFFFFFFFF.toInt(), typeface = like?.typeface, typefaces = like?.typefaces.orEmpty())
         if (state.value.layout.texts.any { it.id == element.id }) return
         editLayout { it.copy(texts = it.texts + element) }
         select(Selection.Text(element.id))
     }
 
-    fun resampleColor(id: String) {
+    /** Takes colour and font from what is under the box now. */
+    fun matchPicture(id: String) {
         val image = state.value.cropped ?: return
         updateText(id) { it.copy(color = ColorPicker.textColor(image, it.box)) }
+        work("Matching fonts") {
+            val matched = fonts.match(image, state.value.layout.texts).firstOrNull { it.id == id } ?: return@work
+            updateText(id) { it.copy(typeface = matched.typeface, typefaces = matched.typefaces) }
+        }
     }
 
     fun addHands() {
@@ -318,6 +327,8 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         val now = state.value
         val image = now.cropped ?: return
         work("Building the watch face") {
+            val used = now.layout.texts.mapNotNull { it.typeface }.distinct()
+            used.forEach { fonts.load(it) }
             withContext(Dispatchers.Default) {
                 val layout = now.layout.copy(name = now.layout.name.ifBlank { "My face" })
                 val assets = builder.build(image, layout, now.liftHands, now.handColor)
@@ -325,6 +336,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 val packages = packager.build(layout, assets, id, System.currentTimeMillis() / 1000)
                 val folder = File(getApplication<Application>().cacheDir, "project")
                 generator.writeProject(layout, assets, id, folder)
+                File(folder, "fonts").apply { deleteRecursively(); mkdirs() }.let { to -> used.forEach { fonts.file(it).copyTo(File(to, "$it.ttf")) } }
                 val preview = PreviewRenderer.render(layout, assets, spec).toBitmap()
                 val zip = zipFolder(folder)
                 val face = GalleryFace(GalleryFace.MADE + projectKey, layout.name, author = "", license = null, source = "", sha256 = null)
