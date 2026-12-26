@@ -77,9 +77,9 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
 
                 Text("If Zepp shows an error", style = MaterialTheme.typography.titleMedium)
                 if (state.online) {
-                    Text("The QR code above now uses the online link. Save it and scan it again. The link stops working after an hour.")
+                    Text("The QR code above now uses the online link. Save it and scan it again.")
                 } else {
-                    Text("Some Zepp versions only accept online links. This uploads the face to litterbox.catbox.moe, where anyone with the link can download it for one hour.")
+                    Text("Some Zepp versions only accept online links. This uploads the face to tmpfile.link, where anyone with the link can download it for about a week.")
                     OutlinedButton(onClick = model::useOnlineLink, modifier = Modifier.fillMaxWidth()) { Text("Use an online link instead") }
                 }
                 HorizontalDivider()

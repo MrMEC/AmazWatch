@@ -13,6 +13,7 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -51,12 +52,11 @@ fun openInGadgetbridge(context: Context, deviceZip: Uri): Boolean {
 
 /**
  * Backup for Zepp versions that refuse a link to this phone: a public file host that needs no account
- * and deletes the file after an hour. Returns the text to put in the QR code.
+ * and deletes the file after a week. Returns the text to put in the QR code.
  */
 suspend fun uploadTemporarily(zpk: ByteArray): String = withContext(Dispatchers.IO) {
     val boundary = "amazwatch-${System.currentTimeMillis()}"
-    fun field(name: String, value: String) = "--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n"
-    val connection = URL("https://litterbox.catbox.moe/resources/internals/api.php").openConnection() as HttpURLConnection
+    val connection = URL("https://tmpfile.link/api/upload").openConnection() as HttpURLConnection
     try {
         connection.requestMethod = "POST"
         connection.connectTimeout = 15_000
@@ -65,14 +65,13 @@ suspend fun uploadTemporarily(zpk: ByteArray): String = withContext(Dispatchers.
         connection.setRequestProperty("User-Agent", "AmazWatch")
         connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
         connection.outputStream.use { out ->
-            out.write((field("reqtype", "fileupload") + field("time", "1h") + field("fileNameLength", "16")).toByteArray())
-            out.write("--$boundary\r\nContent-Disposition: form-data; name=\"fileToUpload\"; filename=\"face.zpk\"\r\nContent-Type: application/octet-stream\r\n\r\n".toByteArray())
+            out.write("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"face.zpk\"\r\nContent-Type: application/octet-stream\r\n\r\n".toByteArray())
             out.write(zpk)
             out.write("\r\n--$boundary--\r\n".toByteArray())
         }
         if (connection.responseCode != 200) throw IOException("The file host refused the upload (${connection.responseCode}). Try again later.")
-        val link = connection.inputStream.bufferedReader().readText().trim()
-        if (!Regex("""https://[\w.-]+\.catbox\.moe/[\w.-]+\.zpk""").matches(link)) throw IOException("The file host sent an unexpected answer. Try again later.")
+        val link = JSONObject(connection.inputStream.bufferedReader().readText()).optString("downloadLink")
+        if (!Regex("""https://[\w.-]+/[\w./-]+\.zpk""").matches(link)) throw IOException("The file host sent an unexpected answer. Try again later.")
         "zpkd1://" + link.removePrefix("https://")
     } finally {
         connection.disconnect()

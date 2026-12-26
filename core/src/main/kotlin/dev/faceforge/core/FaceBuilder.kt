@@ -1,6 +1,10 @@
 package dev.faceforge.core
 
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** The screenshot-to-assets step: clean the background, then make hands and glyphs. */
 class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRenderer) {
@@ -34,6 +38,20 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             val hand = Mask(spec.screenSize, spec.screenSize)
             hands.all.forEach { hand.addHand(hands.centerX, hands.centerY, it, grow = 1) }
             for (i in liftable.argb.indices) if (text.bits[i] && !hand.bits[i]) liftable.argb[i] = clean.argb[i]
+            // Under the hand itself, drop pixels that look like the text rather than like the hand.
+            for (pose in hands.all) {
+                val own = handColor(source, hands, pose, text) ?: continue
+                val strip = Mask(spec.screenSize, spec.screenSize).apply { addHand(hands.centerX, hands.centerY, pose, grow = 1) }
+                for (element in layout.texts) {
+                    if (colorDistance(own, element.color) < 80) continue
+                    val area = Mask(spec.screenSize, spec.screenSize).apply { addBox(element.box, grow = 4) }
+                    for (i in liftable.argb.indices) {
+                        if (!area.bits[i] || !strip.bits[i]) continue
+                        val pixel = source.argb[i]
+                        if (colorDistance(pixel, element.color) < colorDistance(pixel, own)) liftable.argb[i] = clean.argb[i]
+                    }
+                }
+            }
         }
         val sprites = hands?.let { h ->
             fun sprite(pose: HandPose?): HandSprite? = pose?.let {
@@ -43,6 +61,19 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             HandSprites(sprite(h.hour), sprite(h.minute), sprite(h.second))
         }
         return FaceAssets(clean.circularMasked(), layout.texts.associate { it.id to glyphSet(it) }, sprites)
+    }
+
+    /** The hand's usual colour, read along its middle where no text is in the way. */
+    private fun handColor(source: RgbaImage, hands: AnalogHands, pose: HandPose, text: Mask): Int? {
+        val rad = pose.angle * PI / 180
+        val pixels = (pose.length / 4..pose.length * 9 / 10).mapNotNull { r ->
+            val x = (hands.centerX + r * sin(rad)).roundToInt()
+            val y = (hands.centerY - r * cos(rad)).roundToInt()
+            if (source.contains(x, y) && !text[x, y]) source[x, y] else null
+        }
+        if (pixels.isEmpty()) return null
+        fun middle(channel: (Int) -> Int) = pixels.map(channel).sorted()[pixels.size / 2]
+        return argbOf(255, middle { it.r }, middle { it.g }, middle { it.b })
     }
 
     /** A screenshot only shows a few digits, so all glyphs are redrawn in a matching colour, size and style. */
