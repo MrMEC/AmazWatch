@@ -71,6 +71,8 @@ data class FaceState(
     /** A linked face that could not be downloaded, so the app can offer its page. */
     val failed: GalleryFace? = null,
     val showLinks: Boolean = false,
+    /** What the face on the install screen is called in My Items. */
+    val itemId: String? = null,
 )
 
 class FaceViewModel(application: Application) : AndroidViewModel(application) {
@@ -83,6 +85,16 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     private val galleryFiles = Gallery(application)
     private val faceFiles = FaceFiles(application.contentResolver)
     val previews = mutableMapOf<String, Bitmap>()
+    val preferences = Preferences(application)
+    val library = Library(application)
+
+    /** The main screens the user went through, ending with the one showing. The gallery is always first. */
+    private val mutableTabs = MutableStateFlow(listOf(Tab.GALLERY))
+    val tabs: StateFlow<List<Tab>> = mutableTabs.asStateFlow()
+
+    /** The face Zepp can fetch right now. It outlives the install screen. */
+    private class Offered(val item: Library.Item, val zpk: ByteArray, val picture: Bitmap?)
+    @Volatile private var offered: Offered? = null
 
     /** One id per imported screenshot: re-installing an edited face replaces the earlier version. */
     private var projectKey = ""
@@ -92,7 +104,49 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         loadGallery()
-        viewModelScope.launch { LocalInstall.event.collect { event -> mutable.update { it.copy(serverEvent = event) } } }
+        viewModelScope.launch {
+            LocalInstall.event.collect { event ->
+                mutable.update { it.copy(serverEvent = event) }
+                if (event == FaceServer.Event.SENT) runCatching { keepOffered() }
+            }
+        }
+    }
+
+    // ---- main screens
+
+    fun show(tab: Tab) = mutableTabs.update { if (tab == Tab.GALLERY) listOf(tab) else it - tab + tab }
+    fun previousTab() = mutableTabs.update { if (it.size > 1) it.dropLast(1) else it }
+
+    // ---- my items
+
+    private fun offer(face: GalleryFace, version: String?, packages: ZpkPackager.Packages, picture: Bitmap?): String {
+        val link = LocalInstall.offer(packages.zpk)
+        offered = Offered(Library.Item(face, version), packages.zpk, picture)
+        return link
+    }
+
+    private suspend fun keepOffered() {
+        val now = offered ?: return
+        library.add(now.item, now.zpk, now.picture)
+        now.picture?.let { previews[now.item.face.id] = it }
+    }
+
+    /** By hand, for faces that reached the watch some other way. */
+    fun addToItems() = work("Saving the face") { keepOffered() }
+    fun removeFromItems(id: String) = work("Removing the face") { library.remove(id) }
+
+    /** From the copy on this phone, so it also works without a connection. */
+    fun reopen(item: Library.Item) = work("Opening ${item.face.name}") {
+        val face = item.face
+        val packages = ZpkPackager.open(library.zpk(face.id))
+        val picture = previews[face.id] ?: preview(face)
+        val link = offer(face, item.version, packages, picture)
+        mutable.update {
+            it.copy(
+                step = Step.INSTALL, chosen = face, version = face.versions.firstOrNull { v -> v.name == item.version }, preview = picture,
+                packages = packages, qrText = link, online = false, itemId = face.id,
+            )
+        }
     }
 
     fun open(uri: Uri) = work("Opening image") {
@@ -227,15 +281,19 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun showLinks(links: Boolean) = mutable.update { it.copy(showLinks = links) }
     fun closeProblem() = mutable.update { it.copy(message = null, failed = null) }
 
-    suspend fun preview(face: GalleryFace): Bitmap? = galleryFiles.preview(face)?.also { previews[face.id] = it }
+    suspend fun preview(face: GalleryFace): Bitmap? = 
+        (library.picture(face.id) ?: if (face.source.isEmpty()) null else galleryFiles.preview(face))?.also { previews[face.id] = it }
 
     fun choose(face: GalleryFace, version: GalleryFace.Version? = face.versions.firstOrNull()) = work("Downloading ${face.name}") {
         mutable.update { it.copy(failed = if (face.isLink) face else null) }
         val packages = if (version != null) galleryFiles.linked(face, version) else ZpkPackager.open(galleryFiles.zpk(face))
         val picture = previews[face.id] ?: preview(face)
-        val link = LocalInstall.offer(packages.zpk)
+        val link = offer(face, version?.name, packages, picture)
         mutable.update {
-            it.copy(step = Step.INSTALL, chosen = face, version = version, failed = null, preview = picture, packages = packages, qrText = link, online = false)
+            it.copy(
+                step = Step.INSTALL, chosen = face, version = version, failed = null, preview = picture, packages = packages,
+                qrText = link, online = false, itemId = face.id,
+            )
         }
     }
 
@@ -243,10 +301,10 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun openFaceFolder(tree: Uri) = work("Opening the watch face") { showOwn(faceFiles.folder(tree)) }
 
     private fun showOwn(opened: FaceFiles.Opened) {
-        val face = GalleryFace("file", opened.name, author = "", license = null, source = "", sha256 = null)
-        val link = LocalInstall.offer(opened.packages.zpk)
+        val face = GalleryFace("file-" + opened.sha256.take(16), opened.name, author = "", license = null, source = "", sha256 = null)
+        val link = offer(face, null, opened.packages, null)
         mutable.update {
-            fresh(it).copy(step = Step.INSTALL, chosen = face, packages = opened.packages, qrText = link, busy = it.busy)
+            fresh(it).copy(step = Step.INSTALL, chosen = face, packages = opened.packages, qrText = link, busy = it.busy, itemId = face.id)
         }
     }
 
@@ -265,9 +323,12 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 generator.writeProject(layout, assets, id, folder)
                 val preview = PreviewRenderer.render(layout, assets, spec).toBitmap()
                 val zip = zipFolder(folder)
-                val link = LocalInstall.offer(packages.zpk)
+                val face = GalleryFace(GalleryFace.MADE + projectKey, layout.name, author = "", license = null, source = "", sha256 = null)
+                val link = offer(face, null, packages, preview)
                 mutable.update {
-                    it.copy(step = Step.INSTALL, preview = preview, packages = packages, projectZip = zip, qrText = link, online = false)
+                    it.copy(
+                        step = Step.INSTALL, preview = preview, packages = packages, projectZip = zip, qrText = link, online = false, itemId = face.id,
+                    )
                 }
             }
         }
@@ -277,6 +338,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         val file = state.value.packages?.deviceZip ?: return
         work("Sending to your watch. Keep it close and leave this screen open.") {
             installer.install(file) { sent -> mutable.update { it.copy(progress = sent) } }
+            runCatching { keepOffered() } // the watch has it, even if this phone is out of space
             say("Your watch accepted the face. If it is not showing, press and hold the watch screen and swipe to find it.")
         }
     }
@@ -284,7 +346,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun useOnlineLink() {
         val zpk = state.value.packages?.zpk ?: return
         work("Making an online link") {
-            val link = state.value.chosen?.let(Gallery::onlineLink) ?: uploadTemporarily(zpk)
+            val link = state.value.chosen?.takeIf { it.license != null }?.let(Gallery::onlineLink) ?: uploadTemporarily(zpk)
             mutable.update { it.copy(qrText = link, online = true) }
         }
     }

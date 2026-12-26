@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -34,7 +35,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -91,19 +91,16 @@ fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings:
     }
     val pick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
-    Scaffold(topBar = { MainBar(onSettings) }) { insets ->
-        Box(Modifier.fillMaxSize().padding(insets)) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                when (state.step) {
-                    Step.CROP -> CropStep(state, model, pick)
-                    else -> EditStep(state, model)
-                }
-                state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
+    AppFrame(onBack = { model.back() }, menu = listOf(MenuEntry("Settings", onSettings))) { space ->
+        Column(
+            Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(space).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            when (state.step) {
+                Step.CROP -> CropStep(state, model, pick)
+                else -> EditStep(state, model)
             }
-            state.busy?.let { BusyOverlay(it) }
+            state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
         }
     }
 }
@@ -381,7 +378,7 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
                 Column(Modifier.weight(1f)) {
                     Text(element.label, style = MaterialTheme.typography.titleMedium)
                     Text("x ${element.box.x}, y ${element.box.y}, ${element.box.w} × ${element.box.h}")
-                    if (element.confidence < 0.6f) Text("This is a guess. Delete it and add the right type if it is wrong.", color = NORMAL)
+                    if (element.confidence < 0.6f) Text("This is a guess. Delete it and add the right type if it is wrong.", color = MaterialTheme.colorScheme.secondary)
                 }
                 TextButton(onClick = model::deleteSelection) { Text("Delete") }
             }
