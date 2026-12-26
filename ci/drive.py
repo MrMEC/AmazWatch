@@ -193,6 +193,7 @@ if PART in ("make", "clock"):
         time.sleep(1)
     check("Finding the time and complications" not in texts(), "detection finishes"); time.sleep(2); shot("edit")
     t = texts(); check("Digital time" not in t, "the clock was found, so it is not offered under Add")
+    if PART == "clock": check("Hands" in t, "no hands were invented on a digital face")
     if not find("Build watch face"): sh("shell", "input", "swipe", "540", "1800", "540", "700", "400")
     tap("Build watch face")
     check(wait("Install over Bluetooth", 90), "watch face builds"); shot("install")
