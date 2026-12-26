@@ -33,6 +33,7 @@ fun SettingsScreen(preferences: Preferences, watchName: String, onClose: () -> U
     val theme by preferences.theme.collectAsStateWithLifecycle()
     val columns by preferences.columns.collectAsStateWithLifecycle()
     val wallpaper by preferences.wallpaper.collectAsStateWithLifecycle()
+    val rotate by preferences.rotate.collectAsStateWithLifecycle()
     AppFrame(onBack = onClose) { space ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(space)) {
             Text("Settings", Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 16.dp), style = MaterialTheme.typography.headlineLarge)
@@ -41,6 +42,10 @@ fun SettingsScreen(preferences: Preferences, watchName: String, onClose: () -> U
             ListItem(
                 headlineContent = { Text("Wallpaper colors") }, trailingContent = { Switch(wallpaper, null) },
                 modifier = Modifier.toggleable(wallpaper, role = Role.Switch, onValueChange = preferences::setWallpaper),
+            )
+            ListItem(
+                headlineContent = { Text("Rotate when pinching") }, trailingContent = { Switch(rotate, null) },
+                modifier = Modifier.toggleable(rotate, role = Role.Switch, onValueChange = preferences::setRotate),
             )
             HorizontalDivider()
             ListItem(headlineContent = { Text("Build number") }, supportingContent = { Text("$build") })

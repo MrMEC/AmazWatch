@@ -28,6 +28,9 @@ class Preferences(private val context: Context) {
     val sort: StateFlow<Sort> = mutableSort.asStateFlow()
     /** Faces per row. */
     val columns: StateFlow<Int> = mutableColumns.asStateFlow()
+    private val mutableRotate = MutableStateFlow(saved.getBoolean("rotate", true))
+    /** Whether two fingers also turn a picture while fitting it to the circle. */
+    val rotate: StateFlow<Boolean> = mutableRotate.asStateFlow()
 
     fun setTheme(choice: ThemeChoice) {
         saved.edit { putString("theme", choice.name) }
@@ -39,6 +42,11 @@ class Preferences(private val context: Context) {
     fun setWallpaper(on: Boolean) {
         saved.edit { putBoolean("wallpaper", on) }
         mutableWallpaper.value = on
+    }
+
+    fun setRotate(on: Boolean) {
+        saved.edit { putBoolean("rotate", on) }
+        mutableRotate.value = on
     }
 
     fun setSort(by: Sort) {

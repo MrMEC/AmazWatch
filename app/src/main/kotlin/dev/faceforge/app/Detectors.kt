@@ -14,6 +14,7 @@ import dev.faceforge.core.ClockFinder
 import dev.faceforge.core.ColorPicker
 import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.DeviceSpec
+import dev.faceforge.core.FigureHandFinder
 import dev.faceforge.core.FontStyle
 import dev.faceforge.core.HandDetector
 import dev.faceforge.core.HandPose
@@ -71,7 +72,8 @@ class OnDeviceDetector(private val spec: DeviceSpec) : FaceDetector {
                     fromLeft = guess.kind != null && hits.any { abs(it.box.x - box.x) <= 3 && abs(it.box.centerY - box.centerY) in box.h * 2 / 3..box.h * 2 && it.box.w != box.w },
                 )
             }
-            Detection(texts, HandDetector.detect(image, spec.center, spec.center, texts.map { it.box }))
+            val boxes = texts.map { it.box }
+            Detection(texts, FigureHandFinder.find(image, spec.center, spec.center, boxes) ?: HandDetector.detect(image, spec.center, spec.center, boxes))
         }
     }
 }
@@ -183,7 +185,9 @@ class VisionModelDetector(private val apiKey: String, private val spec: DeviceSp
                 pose("hour"), pose("minute"), pose("second"),
             )
         }?.takeIf { it.all.isNotEmpty() }
-        return Detection(texts, hands)
+        // The model names angles and lengths only. A figure's arms need their shape as well.
+        val figure = hands?.let { FigureHandFinder.find(image, spec.center, spec.center, texts.map { it.box }) }
+        return Detection(texts, figure ?: hands)
     }
 
     companion object {

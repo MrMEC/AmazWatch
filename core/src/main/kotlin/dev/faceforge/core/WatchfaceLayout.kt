@@ -48,7 +48,16 @@ data class TextElement(
 }
 
 /** One hand as found in the screenshot. Angle is clockwise from 12 o'clock, in degrees. */
-data class HandPose(val angle: Double, val length: Int, val halfWidth: Int, val tail: Int = 0)
+data class HandPose(
+    val angle: Double,
+    val length: Int,
+    val halfWidth: Int,
+    val tail: Int = 0,
+    /** Set when the hand has a shape of its own, which is then cut out of the picture. */
+    val cut: HandCut? = null,
+    /** How large a cut out hand is on the watch; 1 is its size in the picture. */
+    val size: Double = 1.0,
+)
 
 data class AnalogHands(
     val centerX: Int,
