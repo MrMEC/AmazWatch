@@ -5,7 +5,7 @@ import kotlin.math.min
 
 /**
  * Text recognition places boxes roughly: one can cut off the first letter or reach into the gap beside
- * the word. This moves the left and right edges to where the letters really start and end.
+ * the word. This moves the edges to where the letters really start and end.
  */
 object TextBoxSnapper {
     fun snap(image: RgbaImage, box: Box, others: List<Box> = emptyList()): Box {
@@ -41,6 +41,22 @@ object TextBoxSnapper {
         val spare = max(3, box.h / 2)
         (left..min(left + spare, right)).firstOrNull(::ink)?.let { left = it } ?: return box
         (right downTo max(right - spare, left)).firstOrNull(::ink)?.let { right = it } ?: return box
-        return Box(left, box.y, right - left + 1, box.h)
+        // The reader leaves room above and below, which would make the new text too large. Take the height of its letters.
+        val letters = mutableListOf<IntRange>()
+        for (x in left..right) {
+            val last = letters.lastOrNull()
+            if (!ink(x)) continue
+            if (last != null && x - last.last == 1) letters[letters.size - 1] = last.first..x else letters += x..x
+        }
+        val rows = letters.mapNotNull { columns ->
+            val inked = (top until bottom).filter { y -> columns.any { colorDistance(image[it, y], color) < 110 } }
+            if (inked.isEmpty()) null else inked.first()..inked.last()
+        }
+        val tallest = rows.maxOfOrNull { it.last - it.first + 1 } ?: return Box(left, box.y, right - left + 1, box.h)
+        val full = rows.filter { it.last - it.first + 1 >= tallest * 0.7 }.sortedBy { it.last - it.first }
+        val usual = full[full.size / 2]
+        val height = usual.last - usual.first + 1
+        if (height < box.h / 2) return Box(left, box.y, right - left + 1, box.h)
+        return Box(left, usual.first, right - left + 1, height)
     }
 }

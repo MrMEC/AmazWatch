@@ -110,7 +110,7 @@ fun AppFrame(
                 modifier = Modifier.graphicsLayer { translationY = -away * size.height },
                 navigationIcon = {
                     if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), "Back") }
-                    else Icon(painterResource(R.drawable.ic_gallery), null, Modifier.padding(start = 12.dp, end = 4.dp).size(28.dp))
+                    else Icon(painterResource(R.drawable.ic_gallery), null, Modifier.size(48.dp).padding(10.dp)) // as wide as the arrow, so the title stays put
                 },
                 actions = actions,
                 windowInsets = insets.only(WindowInsetsSides.Top),

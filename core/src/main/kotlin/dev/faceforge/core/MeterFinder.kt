@@ -253,22 +253,22 @@ object MeterFinder {
         val middle = Box(image.width / 2, image.height / 2, 0, 0)
         // Trying every circle takes long, so each place is searched on its own core.
         val places = listOf(middle to image.width / 5..image.width / 2 - 3) + values.filter { it.w <= 90 }.map { it to max(it.w, it.h) / 2 + 4..70 }
-        val found = places.parallelStream().map { (box, radii) -> listOfNotNull(best(image, box, 5, radii)) }.toList().flatten()
+        val found = places.parallelStream().map { (box, radii) -> listOfNotNull(best(image, box, 5, radii, values)) }.toList().flatten()
         return found.distinctBy { (it.shape as MeterShape.Arc).let { a -> listOf(a.centerX / 12, a.centerY / 12, a.radius / 8) } }
     }
 
-    private fun best(image: RgbaImage, around: Box, reach: Int, radii: IntRange): Found? {
+    private fun best(image: RgbaImage, around: Box, reach: Int, radii: IntRange, values: List<Box>): Found? {
         var best: Pair<Double, Found>? = null
         for (cy in around.centerY - reach..around.centerY + reach) for (cx in around.centerX - reach..around.centerX + reach) {
             for (radius in radii) for (start in STARTS) {
-                val (score, found) = arc(image, cx, cy, radius, start) ?: continue
+                val (score, found) = arc(image, cx, cy, radius, start, values) ?: continue
                 if (score > (best?.first ?: 0.0)) best = score to found
             }
         }
         return best?.second
     }
 
-    private fun arc(image: RgbaImage, cx: Int, cy: Int, radius: Int, start: Int): Pair<Double, Found>? {
+    private fun arc(image: RgbaImage, cx: Int, cy: Int, radius: Int, start: Int, values: List<Box>): Pair<Double, Found>? {
         fun at(angle: Int, r: Int): Int? {
             val x = (cx + r * SIN[angle.mod(360)]).roundToInt()
             val y = (cy - r * COS[angle.mod(360)]).roundToInt()
@@ -288,6 +288,14 @@ object MeterFinder {
         var from = start + 7
         while (from > start - 12 && near(from - 1, lit, 60)) from--
         if (abs(from - start) > 5 || end - start < 14 || end - start > 345) return null
+        // A short piece of a circle can be a bit of a letter.
+        if ((end - start) * PI / 180 * radius < 20) return null
+        if ((start until end step 3).any { a ->
+                val x = cx + radius * SIN[a.mod(360)]
+                val y = cy - radius * COS[a.mod(360)]
+                values.any { x >= it.x - 1 && x <= it.x + it.w && y >= it.y - 1 && y <= it.y + it.h }
+            }
+        ) return null
         var width = 1
         val mid = (start + end) / 2
         for (side in listOf(-1, 1)) { var r = 1; while (r < 26 && at(mid, radius + side * r)?.let { colorDistance(it, lit) <= 60 } == true) { r++; width++ } }

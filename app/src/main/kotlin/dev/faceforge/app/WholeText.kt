@@ -43,31 +43,34 @@ fun Text(
     minLines: Int = 1,
 ) {
     val measurer = rememberTextMeasurer(0)
-    var fit by remember(text, style, maxLines) { mutableStateOf(Fit(text, 1f)) }
+    var fit by remember(text, style, maxLines) { mutableStateOf(Fit(text, 1f, Constraints.Infinity)) }
     var settled by remember(text, style, maxLines) { mutableStateOf(false) }
     androidx.compose.material3.Text(
         fit.text, modifier.drawWithContent { if (settled) drawContent() }, color, style = style.scaled(fit.scale), textAlign = textAlign,
         overflow = TextOverflow.Clip, maxLines = maxLines, minLines = minLines,
         onTextLayout = { result ->
-            if (result.isWhole() || fit.last) settled = true
-            else fit = fit(measurer, text, style.merge(TextStyle(textAlign = textAlign ?: TextAlign.Unspecified)), maxLines, result.layoutInput.constraints.maxWidth)
+            // The room can change while the text stays, such as when a back arrow appears beside a title.
+            val width = result.layoutInput.constraints.maxWidth
+            val changed = fit.width != width && (!result.isWhole() || fit.text != text || fit.scale < 1f)
+            if (changed) fit = fit(measurer, text, style, maxLines, width) else settled = true
         },
     )
 }
 
-private data class Fit(val text: String, val scale: Float, val last: Boolean = false)
+private data class Fit(val text: String, val scale: Float, /** What it was made to fit. */ val width: Int)
 
 private fun fit(measurer: TextMeasurer, text: String, style: TextStyle, maxLines: Int, width: Int): Fit {
     fun works(shown: String, scale: Float) =
         measurer.measure(AnnotatedString(shown), style.scaled(scale), maxLines = maxLines, constraints = Constraints(maxWidth = width)).isWhole()
     fun shrunk(shown: String, least: Int) = (95 downTo least step 5).map { it / 100f }.firstOrNull { works(shown, it) }
-    shrunk(text, 75)?.let { return Fit(text, it, last = true) }
+    if (works(text, 1f)) return Fit(text, 1f, width)
+    shrunk(text, 75)?.let { return Fit(text, it, width) }
     val words = text.split(' ')
     if (maxLines < Int.MAX_VALUE) for (count in words.size - 1 downTo 1) {
         val shorter = words.take(count).joinToString(" ") + "…"
-        if (works(shorter, 0.75f)) return Fit(shorter, 0.75f, last = true)
+        if (works(shorter, 0.75f)) return Fit(shorter, 0.75f, width)
     }
-    return Fit(text, shrunk(text, 30) ?: 0.3f, last = true) // one very long word
+    return Fit(text, shrunk(text, 30) ?: 0.3f, width) // one very long word
 }
 
 private fun TextStyle.scaled(scale: Float) = if (scale == 1f) this else copy(

@@ -12,7 +12,11 @@ data class TextHit(val text: String, val box: Box, val words: List<TextHit> = em
             val groups = mutableListOf(mutableListOf<TextHit>())
             for (letter in letters.sortedBy { it.box.x }) {
                 val last = groups.last().lastOrNull()?.box
-                if (last != null && letter.box.x - last.x - last.w > height * 0.6) groups += mutableListOf<TextHit>()
+                val gap = if (last == null) 0 else letter.box.x - last.x - last.w
+                // "60" and a small "BPM" stand closer together than two values.
+                val unit = groups.last().lastOrNull()?.text?.last()?.isDigit() == true && letter.text.first().isLetter() &&
+                    (gap > height * 0.2 || letter.box.h < height * 0.75)
+                if (gap > height * 0.6 || unit) groups += mutableListOf<TextHit>()
                 groups.last() += letter
             }
             return groups.map { group ->
