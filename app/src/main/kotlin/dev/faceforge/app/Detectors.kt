@@ -50,7 +50,9 @@ class OnDeviceDetector(private val spec: DeviceSpec) : FaceDetector {
             recognizer.close()
         }
         val hits = result.textBlocks.flatMap { it.lines }.mapNotNull { line ->
-            line.boundingBox?.let { TextHit(line.text, Box(it.left / zoom, it.top / zoom, it.width() / zoom, it.height() / zoom)) }
+            fun hit(text: String, at: android.graphics.Rect, words: List<TextHit> = emptyList()) =
+                TextHit(text, Box(at.left / zoom, at.top / zoom, at.width() / zoom, at.height() / zoom), words)
+            line.boundingBox?.let { at -> hit(line.text, at, line.elements.mapNotNull { e -> e.boundingBox?.let { hit(e.text, it) } }) }
         }
         return withContext(Dispatchers.Default) {
             val texts = TextClassifier.classify(hits, spec).map { guess ->

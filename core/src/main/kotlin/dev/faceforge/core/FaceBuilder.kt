@@ -26,10 +26,18 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             clean = Inpainter.fillSmooth(clean, mask)
         }
 
-        // 2. Hand sprites.
+        // 2. Hand sprites. Text right beside a hand must not be lifted along with it.
+        val liftable = source.copy()
+        if (hands != null && layout.texts.isNotEmpty()) {
+            val text = Mask(spec.screenSize, spec.screenSize)
+            layout.texts.forEach { text.addBox(it.box, grow = 4) }
+            val hand = Mask(spec.screenSize, spec.screenSize)
+            hands.all.forEach { hand.addHand(hands.centerX, hands.centerY, it, grow = 1) }
+            for (i in liftable.argb.indices) if (text.bits[i] && !hand.bits[i]) liftable.argb[i] = clean.argb[i]
+        }
         val sprites = hands?.let { h ->
             fun sprite(pose: HandPose?): HandSprite? = pose?.let {
-                if (liftHandsFromPhoto) HandSpriteMaker.extract(source, clean, h.centerX, h.centerY, it)
+                if (liftHandsFromPhoto) HandSpriteMaker.extract(liftable, clean, h.centerX, h.centerY, it)
                 else HandSpriteMaker.draw(it, handColor)
             }
             HandSprites(sprite(h.hour), sprite(h.minute), sprite(h.second))

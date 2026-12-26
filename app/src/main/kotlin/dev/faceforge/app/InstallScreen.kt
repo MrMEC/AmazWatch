@@ -1,24 +1,21 @@
 package dev.faceforge.app
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,15 +29,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import dev.faceforge.core.FaceServer
+import dev.faceforge.core.ZpkPackager
 
 @Composable
 fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit) {
     val context = LocalContext.current
     val packages = state.packages ?: return
-    val askBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { model.findWatch() }
+    val qrText = state.qrText ?: return
+    val qr = remember(qrText) { qrBitmap(qrText) }
+    var showOthers by remember { mutableStateOf(false) }
 
     Scaffold(topBar = { MainBar(onSettings) }) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
@@ -48,42 +47,45 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Install", style = MaterialTheme.typography.headlineMedium)
-                state.preview?.let {
-                    Image(it.asImageBitmap(), "Preview of the watch face", Modifier.size(260.dp).clip(CircleShape).align(Alignment.CenterHorizontally))
+                Text("Install on your watch", style = MaterialTheme.typography.headlineMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    state.preview?.let {
+                        Image(it.asImageBitmap(), "Preview of the watch face", Modifier.weight(1f).aspectRatio(1f).clip(CircleShape))
+                    }
+                    Image(qr.asImageBitmap(), "Install QR code", Modifier.weight(1f).aspectRatio(1f))
                 }
-                state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
-
-                ZeppSection(state, model)
-                HorizontalDivider()
-
-                Text("With Gadgetbridge", style = MaterialTheme.typography.titleLarge)
-                Text("Sends the face over Bluetooth with no upload. The watch must already be paired with Gadgetbridge instead of Zepp.")
                 Button(
                     onClick = {
-                        val uri = exportFile(context, "face-device.zip", packages.deviceZip)
-                        if (!openInGadgetbridge(context, uri)) model.say("Gadgetbridge is not installed.")
+                        runCatching {
+                            saveToGallery(context, qr)
+                            if (!state.online) KeepAliveService.start(context)
+                        }.onSuccess {
+                            model.say(if (openZepp(context)) null else "QR code saved, but the Zepp app is not installed on this phone.")
+                        }.onFailure { model.say(it.message ?: "Could not save the QR code.") }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Open in Gadgetbridge") }
-                TextButton(onClick = {
-                    askBluetooth.launch(WatchFinder.PERMISSIONS)
-                }) { Text("Check that the watch is nearby") }
-                state.watch?.let { Text(describe(it)) }
+                ) { Text("Save QR code and open Zepp") }
+                state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
+                Text(
+                    "Then, in Zepp:\n" +
+                        "1. Open your profile and tap your watch.\n" +
+                        "2. Tap Developer Mode at the bottom, then +, then Scan.\n" +
+                        "3. Tap the gallery button and pick the newest picture.",
+                )
+                InstallStatus(state)
                 HorizontalDivider()
 
-                Text("Files", style = MaterialTheme.typography.titleLarge)
-                OutlinedButton(onClick = {
-                    shareFile(context, exportFile(context, "face.zab", packages.zab), "application/octet-stream")
-                }, modifier = Modifier.fillMaxWidth()) { Text("Share package (.zab)") }
-                OutlinedButton(onClick = {
-                    shareFile(context, exportFile(context, "face.zpk", packages.zpk), "application/octet-stream")
-                }, modifier = Modifier.fillMaxWidth()) { Text("Share package (.zpk)") }
-                state.projectZip?.let { zip ->
-                    OutlinedButton(onClick = {
-                        shareFile(context, exportFile(context, "face-source.zip", zip), "application/zip")
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Share editable source") }
+                Text("If Zepp shows an error", style = MaterialTheme.typography.titleMedium)
+                if (state.online) {
+                    Text("The QR code above now uses the online link. Save it and scan it again. The link stops working after an hour.")
+                } else {
+                    Text("Some Zepp versions only accept online links. This uploads the face to litterbox.catbox.moe, where anyone with the link can download it for one hour.")
+                    OutlinedButton(onClick = model::useOnlineLink, modifier = Modifier.fillMaxWidth()) { Text("Use an online link instead") }
                 }
+                HorizontalDivider()
+
+                TextButton(onClick = { showOthers = !showOthers }) { Text(if (showOthers) "Hide other options" else "Other options") }
+                if (showOthers) OtherOptions(state, packages, model)
                 TextButton(onClick = model::back) { Text("Back to editing") }
             }
             state.busy?.let { BusyOverlay(it) }
@@ -91,54 +93,32 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
     }
 }
 
+/** What happened to the local link, so a failed install can be told apart from one Zepp never tried. */
 @Composable
-private fun ZeppSection(state: FaceState, model: FaceViewModel) {
-    val context = LocalContext.current
-    var repository by remember { mutableStateOf("MrMEC/AmazWatch") }
-    var token by remember { mutableStateOf("") } // memory only, never written to disk
-
-    Text("With the Zepp app", style = MaterialTheme.typography.titleLarge)
-    val qrText = state.qrText
-    if (qrText == null) {
-        Text("Zepp downloads the face from a web address. This puts it in a public GitHub repository of yours, where anyone can see it, and makes the QR code.")
-        OutlinedTextField(repository, { repository = it }, label = { Text("Repository (owner/name)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(
-            token, { token = it }, label = { Text("GitHub token") }, singleLine = true,
-            supportingText = { Text("Fine-grained, this repository only, Contents: read and write. Not saved.") },
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
-        )
-        Button(
-            onClick = { model.publish(repository, token) },
-            enabled = repository.isNotBlank() && token.isNotBlank(),
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Upload publicly and make QR code") }
-    } else {
-        val qr = remember(qrText) { qrBitmap(qrText) }
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(qr.asImageBitmap(), "Install QR code", Modifier.size(240.dp))
-        }
-        Button(
-            onClick = {
-                model.say(
-                    runCatching { saveToGallery(context, qr, "faceforge-${System.currentTimeMillis()}.png") }
-                        .fold({ "QR code saved to Pictures/AmazWatch." }, { it.message ?: "Could not save the QR code." }),
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Save QR code to gallery") }
-        Text(
-            "1. In Zepp, open your profile (on newer versions, your picture on the Home tab), then Settings, About, and tap the Zepp logo seven times.\n" +
-                "2. Open Profile, your watch, Developer Mode, then +, Scan.\n" +
-                "3. Use the gallery button there and pick the saved QR code.",
-        )
+private fun InstallStatus(state: FaceState) {
+    if (state.online) return
+    val text = when (state.serverEvent) {
+        FaceServer.Event.SENT -> "Zepp has downloaded the face and should now be sending it to the watch."
+        FaceServer.Event.WANTS_HTTPS -> "This Zepp version needs an online link. Use the button below, then scan again."
+        null -> return
     }
+    Text(text, color = MaterialTheme.colorScheme.primary)
 }
 
-private fun describe(result: WatchFinder.Result): String = when (result) {
-    is WatchFinder.Result.Found -> "Found ${result.name}" + if (result.paired) ", paired with this phone." else ". It is not paired with this phone."
-    WatchFinder.Result.NotFound -> "Watch not found. Keep it close and try again."
-    WatchFinder.Result.BluetoothOff -> "Bluetooth is off."
-    WatchFinder.Result.PermissionMissing -> "Allow Nearby devices for AmazWatch in Android settings to look for the watch."
-    is WatchFinder.Result.ScanFailed -> "Android could not start the scan (code ${result.code})."
+@Composable
+private fun OtherOptions(state: FaceState, packages: ZpkPackager.Packages, model: FaceViewModel) {
+    val context = LocalContext.current
+    OutlinedButton(onClick = {
+        shareFile(context, exportFile(context, "face.zpk", packages.zpk), "application/octet-stream")
+    }, modifier = Modifier.fillMaxWidth()) { Text("Share face file (.zpk)") }
+    state.projectZip?.let { zip ->
+        OutlinedButton(onClick = {
+            shareFile(context, exportFile(context, "face-source.zip", zip), "application/zip")
+        }, modifier = Modifier.fillMaxWidth()) { Text("Share editable source") }
+    }
+    OutlinedButton(onClick = {
+        val uri = exportFile(context, "face-device.zip", packages.deviceZip)
+        if (!openInGadgetbridge(context, uri)) model.say("Gadgetbridge is not installed.")
+    }, modifier = Modifier.fillMaxWidth()) { Text("Open in Gadgetbridge") }
+    Text("Gadgetbridge only works if the watch is paired with it instead of Zepp.")
 }
