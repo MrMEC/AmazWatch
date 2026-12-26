@@ -1,6 +1,7 @@
 package dev.faceforge.app
 
 import android.util.Base64
+import android.util.Log
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -56,6 +57,7 @@ class OnDeviceDetector(private val spec: DeviceSpec) : FaceDetector {
                 TextHit(text, Box(at.left / zoom, at.top / zoom, at.width() / zoom, at.height() / zoom), words)
             line.boundingBox?.let { at -> hit(line.text, at, line.elements.mapNotNull { e -> e.boundingBox?.let { hit(e.text, it) } }) }
         }
+        Log.i("AmazWatch", "Read: " + hits.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" })
         return withContext(Dispatchers.Default) {
             val clock = ClockFinder.find(image)
             val guesses = TextClassifier.classify(hits, spec, clock)
