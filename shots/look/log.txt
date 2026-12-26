@@ -4,7 +4,7 @@ PASS tutorial text is gone
 gallery ['Gallery', 'Open source (60)', 'Community (241)', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
 PASS home has no back arrow
 PASS bars hide when scrolling down
-scrolled-down ['Open source (60)', 'Community (241)', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'Add to Favorites', 'Asterisk Artclock', 'Add to Favorites', 'Astro']
+scrolled-down ['Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'Add to Favorites', 'Asterisk Artclock', 'Add to Favorites', 'Astro']
 PASS bars return when scrolling up
 scrolled-up ['Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
 tapped Add to Favorites
