@@ -91,7 +91,12 @@ private suspend fun TextRecognizer.read(picture: Bitmap, area: Box, zoom: Int): 
         // Text at the edge of a part is cut off. Another part has all of it.
         fun cut(start: Int, end: Int, from: Int, size: Int, whole: Int) = (from > 0 && start < 3 * zoom) || (from + size < whole && end > (size - 3) * zoom)
         if (cut(at.left, at.right, area.x, area.w, picture.width) || cut(at.top, at.bottom, area.y, area.h, picture.height)) return@mapNotNull null
-        hit(line.text, at, line.elements.mapNotNull { e -> e.boundingBox?.let { hit(e.text, it) } })
+        val words = line.elements.flatMap { e ->
+            val whole = listOfNotNull(e.boundingBox?.let { hit(e.text, it) })
+            val letters = e.symbols.mapNotNull { s -> s.boundingBox?.let { hit(s.text, it) } }
+            if (letters.size == e.symbols.size && letters.size > 1) TextHit.words(letters) else whole
+        }
+        hit(line.text, at, words)
     }
 }
 

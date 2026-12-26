@@ -4,7 +4,26 @@ import kotlin.math.hypot
 import kotlin.math.max
 
 /** One line of recognised text. [words] holds the exact place of each word when the reader knows it. */
-data class TextHit(val text: String, val box: Box, val words: List<TextHit> = emptyList())
+data class TextHit(val text: String, val box: Box, val words: List<TextHit> = emptyList()) {
+    companion object {
+        /** Readers run separate values on one line together, such as "60" and "49%" into "6049%". Splits [letters] at the wide gaps. */
+        fun words(letters: List<TextHit>): List<TextHit> {
+            val height = letters.maxOf { it.box.h }
+            val groups = mutableListOf(mutableListOf<TextHit>())
+            for (letter in letters.sortedBy { it.box.x }) {
+                val last = groups.last().lastOrNull()?.box
+                if (last != null && letter.box.x - last.x - last.w > height * 0.6) groups += mutableListOf<TextHit>()
+                groups.last() += letter
+            }
+            return groups.map { group ->
+                val x = group.minOf { it.box.x }
+                val y = group.minOf { it.box.y }
+                val box = Box(x, y, group.maxOf { it.box.x + it.box.w } - x, group.maxOf { it.box.y + it.box.h } - y)
+                TextHit(group.joinToString("") { it.text }, box)
+            }
+        }
+    }
+}
 
 /** Decides what a piece of recognised text means on a watch face. */
 object TextClassifier {

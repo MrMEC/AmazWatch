@@ -173,6 +173,17 @@ class PipelineTest {
         )
     }
 
+    @Test fun separatesValuesThatWereReadAsOne() {
+        // As ML Kit read the two on a face with a heart rate of 60 beside a battery level of 49%.
+        val at = listOf(82, 96, 164, 178, 195)
+        val words = TextHit.words("6049%".mapIndexed { i, c -> TextHit(c.toString(), Box(at[i], 292, 12, 18)) })
+        assertEquals(listOf("60", "49%"), words.map { it.text })
+        val hits = listOf(TextHit("6049%", Box(82, 292, 132, 18), words), TextHit("HEART RATE", Box(79, 318, 47, 8)))
+        val found = TextClassifier.classify(hits, spec)
+        assertEquals(setOf(ComplicationKind.HEART_RATE, ComplicationKind.BATTERY), found.map { it.kind }.toSet())
+        assertEquals(Box(164, 292, 43, 18), found.first { it.kind == ComplicationKind.BATTERY }.box)
+    }
+
     @Test fun makesProgressBarsWork() {
         val image = BufferedImage(466, 466, BufferedImage.TYPE_INT_ARGB)
         val g = image.createGraphics()

@@ -233,11 +233,19 @@ if PART in ("make", "clock", "panel"):
     if PART == "panel":
         t = texts(); say(t)
         for part in ("Battery", "Heart rate", "Steps", "Temperature", "Weekday", "Month", "Day of month"): check(part not in t, part + " was found")
+        # Tap the battery bar, the dots and the ring: each must open as a progress bar
+        for name, x, y in (("battery bar", 546, 1258), ("step dots", 661, 1357), ("ring", 837, 775)):
+            sh("shell", "input", "tap", str(x), str(y)); time.sleep(2); t = texts(); shot(name.replace(" ", "-"))
+            check("Progress bar" in t, name + " is a progress bar")
+            sh("shell", "input", "tap", "120", "620"); time.sleep(1)
     t = texts(); check("Digital time" not in t, "the clock was found, so it is not offered under Add")
     if PART != "make": check("Hands" in t, "no hands were invented on a digital face")
     if not find("Build watch face"): sh("shell", "input", "swipe", "540", "1800", "540", "700", "400")
     tap("Build watch face")
     check(wait("Install over Bluetooth", 90), "watch face builds"); shot("install")
+    if PART == "panel":  # what the watch gets
+        tap("Save and open Zepp"); time.sleep(2)
+        sh("shell", "am", "start", "-n", f"{P}/.MainActivity"); time.sleep(2)
     if PART != "make": say("ALL PASSED"); sys.exit(0)
     tap("Install over Bluetooth"); tap("Allow"); time.sleep(3); shot("bluetooth")
     check(any("found" in t or "Turn on Bluetooth" in t for t in texts()), "explains that no watch is connected")
