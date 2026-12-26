@@ -23,6 +23,7 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 GTR_4 = 7930113  # international model
+GTR_4_BUILD = ("NXP", "466x466")  # chip and screen, which some packages list instead of the model
 PREVIEW = 320
 
 
@@ -38,7 +39,10 @@ def checkout(source, work):
 def package_for_watch(zab_file):
     with zipfile.ZipFile(zab_file) as zab:
         for entry in json.loads(zab.read("manifest.json"))["zpks"]:
-            if any(p.get("deviceSource") == GTR_4 for p in entry["platforms"]):
+            if any(
+                p.get("deviceSource") == GTR_4 or (p.get("cpuPlatform"), p.get("screenResolution")) == GTR_4_BUILD
+                for p in entry["platforms"]
+            ):
                 return zab.read(entry["name"])
     raise ValueError("not offered for the GTR 4")
 
