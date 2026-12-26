@@ -266,7 +266,7 @@ if PART in ("make", "clock", "panel", "figure"):
     if PART == "figure":
         tap("Reset"); y = find("Drag, pinch or twist")[1] + 480
         twist(540, y, 200, 45, 40, 1.4); shot("twist-on")
-        tap("Reset"); sh("shell", "input", "tap", "965", str(find("Rotate when pinching")[1])); time.sleep(2); check("Drag or pinch" in texts(), "switch turns twisting off")
+        tap("Reset"); tap("Rotate when pinching"); check("Drag or pinch" in texts(), "switch turns twisting off")
         twist(540, y, 200, 45, 40, 1.4); shot("twist-off")
     settings(); tap("Dark"); shot("settings-over-crop"); tap("Back"); shot("crop-after-settings")
     tap("Reset"); tap("Detect parts")
@@ -293,6 +293,7 @@ if PART in ("make", "clock", "panel", "figure"):
         for name, x in (("Hour hand", 135), ("Minute hand", 331)):
             sh("shell", "input", "tap", str(int(54 + x * 972 / 466)), str(int(top + 187 * 972 / 466))); time.sleep(2); shot(name.replace(" ", "-"))
             t = texts(); check(name in t and any(x.startswith("Size ") for x in t), name + " is cut out")
+        sh("shell", "input", "tap", str(int(54 + 293 * 972 / 466)), str(int(top + 211 * 972 / 466))); time.sleep(2); check("Progress bar" not in texts(), "the sleeve is no progress bar")
         tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); shot("install")
         crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"); check(P not in crash, "no crash logged"); say("ALL PASSED"); sys.exit(0)
     t = texts(); check("Digital time" not in t, "the clock was found, so it is not offered under Add")
