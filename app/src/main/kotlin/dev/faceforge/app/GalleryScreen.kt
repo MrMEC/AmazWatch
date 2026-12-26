@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,11 +22,14 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -33,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,10 +63,17 @@ fun GalleryScreen(state: FaceState, model: FaceViewModel, grid: LazyGridState, o
                             onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text("Make a face from a screenshot") }
-                        state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
                         Text("Watch face gallery", style = MaterialTheme.typography.headlineMedium)
                         if (state.gallery.isNotEmpty()) {
-                            Text("${state.gallery.size} free faces for the ${model.spec.name}, shared by their makers. Tap one to install it.")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val links = state.gallery.count { it.isLink }
+                                FilterChip(!state.showLinks, { model.showLinks(false) }, { Text("Open source (${state.gallery.size - links})") })
+                                FilterChip(state.showLinks, { model.showLinks(true) }, { Text("Community (${links})") })
+                            }
+                            Text(
+                                if (state.showLinks) "Free faces for the ${model.spec.name} from amazfitwatchfaces.com. Tap one to download it from the site and install it."
+                                else "Free faces for the ${model.spec.name}, shared by their makers. Tap one to install it.",
+                            )
                         }
                         if (state.galleryLoading && state.gallery.isEmpty()) {
                             CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(top = 48.dp))
@@ -72,11 +84,26 @@ fun GalleryScreen(state: FaceState, model: FaceViewModel, grid: LazyGridState, o
                         }
                     }
                 }
-                items(state.gallery, key = { it.id }) { face -> FaceCard(face, model) }
+                items(state.gallery.filter { it.isLink == state.showLinks }, key = { it.id }) { face -> FaceCard(face, model) }
             }
+            state.message?.let { Problem(it, state.failed, model) }
             state.busy?.let { BusyOverlay(it) }
         }
     }
+}
+
+/** A dialog, because the top of the list may be far out of sight. */
+@Composable
+private fun Problem(message: String, face: GalleryFace?, model: FaceViewModel) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = model::closeProblem,
+        text = { Text(message) },
+        confirmButton = { TextButton(onClick = model::closeProblem) { Text("OK") } },
+        dismissButton = face?.let {
+            { TextButton(onClick = { openPage(context, it.source); model.closeProblem() }) { Text("Open its page") } }
+        },
+    )
 }
 
 @Composable

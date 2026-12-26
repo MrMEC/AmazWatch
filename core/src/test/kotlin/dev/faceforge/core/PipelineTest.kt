@@ -262,7 +262,16 @@ class PipelineTest {
         File(out, "face.zpk").writeBytes(packages.zpk)
         File(out, "face.zab").writeBytes(packages.zab!!)
         File(out, "device.zip").writeBytes(packages.deviceZip)
-        assertTrue(ZpkPackager.deviceZipOf(packages.zpk).contentEquals(packages.deviceZip))
+        fun wrapped(name: String, file: ByteArray) = java.io.ByteArrayOutputStream().also { bytes ->
+            java.util.zip.ZipOutputStream(bytes).use { it.putNextEntry(java.util.zip.ZipEntry(name)); it.write(file) }
+        }.toByteArray()
+        for (file in listOf(packages.zpk, packages.deviceZip, wrapped("face/My face.zpk", packages.zpk), wrapped("face.zip", packages.deviceZip))) {
+            val opened = ZpkPackager.open(file)
+            assertTrue(opened.deviceZip.contentEquals(packages.deviceZip))
+            assertTrue(ZpkPackager.open(opened.zpk).deviceZip.contentEquals(packages.deviceZip))
+        }
+        assertTrue(runCatching { ZpkPackager.open("<html>".toByteArray()) }.isFailure)
+        assertTrue(runCatching { ZpkPackager.open(wrapped("readme.txt", byteArrayOf(1))) }.isFailure)
         File(out, "input.png").writeBytes(shot.toPng())
         File(out, "cleaned.png").writeBytes(assets.background.toPng())
         File(out, "preview.png").writeBytes(PreviewRenderer.render(layout, assets, spec).toPng())
