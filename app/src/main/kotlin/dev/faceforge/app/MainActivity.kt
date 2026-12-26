@@ -9,16 +9,15 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -27,26 +26,39 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The app is always dark, so the clock and status icons must be light even in light mode.
-        val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-        enableEdgeToEdge(bars, bars)
+        enableEdgeToEdge()
         if (savedInstanceState == null) openShared(intent)
         setContent {
-            MaterialTheme(darkColorScheme(primary = Color(0xFF7FD1C0), onPrimary = Color(0xFF00382F), secondary = Color(0xFFF2B872))) {
+            val theme by model.preferences.theme.collectAsStateWithLifecycle()
+            val dark = when (theme) {
+                ThemeChoice.LIGHT -> false
+                ThemeChoice.DARK -> true
+                ThemeChoice.SYSTEM -> isSystemInDarkTheme()
+            }
+            LaunchedEffect(dark) {
+                // The clock and status icons follow the app's theme, not the phone's.
+                val clear = android.graphics.Color.TRANSPARENT
+                val bars = if (dark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear)
+                enableEdgeToEdge(bars, bars)
+            }
+            AmazWatchTheme(dark) {
                 val state by model.state.collectAsStateWithLifecycle()
+                val tabs by model.tabs.collectAsStateWithLifecycle()
                 BackHandler(enabled = state.step != Step.HOME && state.busy == null) { model.back() }
+                BackHandler(enabled = state.step == Step.HOME && tabs.size > 1) { model.previousTab() }
                 var settingsOpen by rememberSaveable { mutableStateOf(false) }
-                val galleryGrid = rememberLazyGridState() // kept here so the list stays put after looking at a face
+                val grids = Tab.entries.associateWith { rememberLazyGridState() } // kept here so a list stays put after looking at a face
                 val openSettings = { settingsOpen = true }
                 // Settings covers the current screen instead of replacing it, so the crop and typed text survive.
                 Box(if (settingsOpen) Modifier.clearAndSetSemantics { } else Modifier) {
                     if (state.step == Step.INSTALL) InstallScreen(state, model, openSettings)
-                    else if (state.step == Step.HOME) GalleryScreen(state, model, galleryGrid, openSettings)
+                    else if (state.step == Step.HOME) HomeScreen(state, model, tabs.last(), grids, if (tabs.size > 1) model::previousTab else null, openSettings)
                     else ScreenshotImporterScreen(state, model, openSettings)
+                    state.busy?.let { BusyOverlay(it, state.progress) }
                 }
                 if (settingsOpen) {
                     BackHandler { settingsOpen = false }
-                    SettingsScreen(model.spec.name) { settingsOpen = false }
+                    SettingsScreen(model.preferences, model.spec.name) { settingsOpen = false }
                 }
             }
         }

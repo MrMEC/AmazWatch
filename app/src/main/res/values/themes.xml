@@ -1,2 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><style name="Theme.AmazWatch" parent="android:Theme.Material.NoActionBar" /></resources>
+<resources>
+    <!-- Only seen for a moment while the app starts. Theme.kt draws everything after that. -->
+    <style name="Theme.AmazWatch" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F8F8FA</item>
+    </style>
+</resources>

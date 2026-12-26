@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 24
     strategy:
       fail-fast: false
-      matrix: { part: [count] }
+      matrix: { part: [look, own, gallery, make] }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -18,7 +18,7 @@ jobs:
       - name: Start emulator
         run: |
           sudo chmod 666 /dev/kvm
-          (sudo apt-get install -y -qq zbar-tools > /dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq zbar-tools > /dev/null))
+          (sudo apt-get install -y -qq zbar-tools python3-pil > /dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq zbar-tools python3-pil > /dev/null))
           export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           B="$ANDROID_HOME/cmdline-tools/latest/bin"
           IMG="system-images;android-34;google_apis;x86_64"

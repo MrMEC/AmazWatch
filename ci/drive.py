@@ -39,21 +39,29 @@ def wait(label, secs=60):
 want, PART = sys.argv[1:3]
 sh("logcat", "-c")
 sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity")
-check(wait("Make a face from a screenshot"), "app opens"); shot("home")
-tap("Settings"); time.sleep(1); shot("settings"); t = texts()
-check("Build number" in t and want in t, f"Settings shows build {want}")
-check("Make a face from a screenshot" not in t, "screen behind Settings is hidden from screen readers")
-sh("shell", "input", "keyevent", "4"); time.sleep(1)
-check("Make a face from a screenshot" in texts(), "system back closes Settings")
+def settings(): tap("More options"); tap("Settings"); time.sleep(1)
+def back(): sh("shell", "input", "keyevent", "4"); time.sleep(2)
+def pixel(x, y):
+    from PIL import Image; import io
+    return Image.open(io.BytesIO(sh("exec-out", "screencap", "-p"))).convert("RGB").getpixel((x, y))
+def down(): sh("shell", "input", "swipe", "540", "1700", "540", "900", "300"); time.sleep(2)
+def up(): sh("shell", "input", "swipe", "540", "1000", "540", "1300", "300"); time.sleep(2)
+check(wait("My Items"), "app opens")
+if PART != "look":
+    settings(); t = texts(); check("Build number" in t and want in t, f"Settings shows build {want}")
+    check("My Items" not in t, "screen behind Settings is hidden from screen readers"); back()
+    check("My Items" in texts(), "system back closes Settings")
 def swipes(k):
     for _ in range(k): sh("shell", "input", "swipe", "540", "1900", "540", "700", "300")
     time.sleep(4)
+import json; known = {f["name"] for f in json.load(open("gallery/catalog.json"))["faces"]}
 if os.path.exists("ci/gallery-offline"):
     check("Try again" in texts(), "gallery explains a failed download"); shot("gallery-error"); sys.exit(0)
 for _ in range(15):
-    if any("Free faces for" in t for t in texts()): break
+    if any("Open source (" in t for t in texts()): break
     time.sleep(1)
-check(any("Free faces for" in t for t in texts()), "gallery loads"); time.sleep(8); shot("gallery")
+check(any("Open source (" in t for t in texts()), "gallery loads")
+check(not any("Free faces" in t for t in texts()), "tutorial text is gone"); time.sleep(8); shot("gallery")
 # The published app reads the real community list, which this check must leave alone.
 if PART == "community":
     tap("Community (3)"); time.sleep(8); shot("community")
@@ -69,7 +77,38 @@ if PART == "community":
     tap("Stand-in missing"); time.sleep(4); check(any("404" in x for x in texts()), "missing file is explained"); tap("OK")
 if PART == "count":
     check("Community (241)" in texts(), "app lists 241 community faces")
+if PART == "look":
+    check("Back" not in texts(), "home has no back arrow")
+    down(); check(not find("My Items") and not find("AmazWatch"), "bars hide when scrolling down"); shot("scrolled-down")
+    up(); check(find("My Items") and find("AmazWatch"), "bars return when scrolling up"); shot("scrolled-up")
+    for _ in range(3): up()
+    tap("Add to Favorites"); shot("hearted")
+    first = [t for t in texts() if t in known][0]; second = [t for t in texts() if t in known][1]
+    tap(second); time.sleep(4); shot("face"); tap("Add to Favorites"); down(); shot("face-scrolled"); down()
+    tap("Add to My Items"); shot("face-end"); check("Remove from My Items" in texts(), "face can be added by hand"); back()
+    tap("Favorites"); time.sleep(1); shot("favorites"); t = texts(); check(first in t and second in t, "favorites lists both faces")
+    tap("My Items"); time.sleep(1); shot("items"); check(second in texts() and first not in texts(), "My Items lists the added face")
+    tap("Back"); check("Install a downloaded face" not in texts() and first in texts(), "arrow returns to Favorites")
+    tap("Back"); check("Back" not in texts() and any("Open source (" in t for t in texts()), "arrow returns to Gallery")
+    tap("Create"); shot("create"); back(); check("Back" not in texts(), "system back leaves Create")
+    settings(); shot("settings"); check(want in texts(), "build number"); tap("Dark"); time.sleep(1); shot("settings-dark"); check(sum(pixel(20, 1500)) < 150, "dark theme")
+    tap("3"); tap("Back"); time.sleep(4); shot("dark-3")
+    xs = {re.search(r'bounds="\[(\d+),', n).group(1) for n in re.findall(r"<node[^>]*>", dump()) if 'clickable="true"' in n and re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n) and 200 < int(re.search(r'bounds="\[(\d+),\d+\]\[(\d+)', n).group(2)) - int(re.search(r'bounds="\[(\d+)', n).group(1)) < 400}
+    say("card columns", xs)
+    down(); shot("dark-3-scrolled"); up()
+    tap("Favorites"); shot("dark-favorites"); tap(second); time.sleep(3); shot("dark-face"); tap("Back"); check(first in texts(), "face page returns to Favorites")
+    tap("My Items"); tap(second); time.sleep(3); check("Install over Bluetooth" in texts(), "saved face opens again"); back()
+    tap("Create"); shot("dark-create")
+    sh("shell", "am", "force-stop", P); sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity"); wait("My Items"); time.sleep(5)
+    check(sum(pixel(4, 1500)) < 150, "dark theme is remembered"); tap("Favorites"); check(first in texts(), "favorites are remembered")
+    tap("My Items"); check(second in texts(), "My Items is remembered"); tap("Gallery")
+    settings(); tap("Light"); time.sleep(1); tap("Back"); shot("light-3"); check(sum(pixel(4, 1500)) > 700, "light theme")
+    settings(); tap("System"); tap("2"); sh("shell", "cmd", "uimode", "night", "yes"); time.sleep(3); shot("system-dark"); check(sum(pixel(20, 1500)) < 150, "system theme follows dark phone")
+    sh("shell", "cmd", "uimode", "night", "no"); time.sleep(3); check(sum(pixel(20, 1500)) > 700, "system theme follows light phone")
+    tap("Back"); shot("light-2")
+    tap("Community (241)"); time.sleep(2); check(not any("Free faces" in t for t in texts()), "no tutorial text on Community")
 if PART == "own":
+    tap("My Items"); shot("own-items-empty")
     sh("shell", "mkdir", "-p", "/sdcard/Download/flarix/inner")
     subprocess.run(["unzip", "-qo", "ci/site/device.zip", "-d", "face"]); sh("push", "face/.", "/sdcard/Download/flarix/")
     sh("push", "ci/site/device.zip", "/sdcard/Download/My-face.zip")
@@ -87,10 +126,10 @@ if PART == "own":
     sh("shell", "input", "keyevent", "4"); time.sleep(2)
     tap("Install a downloaded face"); tap("Zip file"); time.sleep(4); pick_into("My-face.zip"); time.sleep(4); shot("own-zip-install")
     check("From your phone" in texts(), "downloaded zip opens the install screen")
+    down(); down(); tap("Add to My Items"); back(); shot("own-items"); check("From your phone" in texts(), "downloaded face is kept in My Items")
     sh("shell", "input", "keyevent", "4"); time.sleep(2)
 if PART == "gallery":
-    swipes(1); shot("gallery-scrolled"); swipes(12); shot("gallery-end")
-    import json; known = {f['name'] for f in json.load(open('gallery/catalog.json'))['faces']}
+    swipes(1); shot("gallery-scrolled"); swipes(14); shot("gallery-end")
     name = [t for t in texts() if t in known][-1]
     tap(name); time.sleep(5)
     check(any("shared under" in t for t in texts()), "tapped face opens the install screen: " + name); shot("gallery-face")
@@ -122,14 +161,14 @@ if PART == "make":
     sh("shell", "rm", "-rf", "/sdcard/Pictures/AmazWatch")  # so the newest picture is the face, not the QR code
     sh("push", "sample/preview.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
-    tap("Make a face from a screenshot"); time.sleep(4); shot("picker")
+    tap("Create"); shot("create"); tap("Choose a screenshot"); time.sleep(4); shot("picker")
     m = [n for n in re.findall(r"<node[^>]*>", dump()) if re.search(r'content-desc="(Photo|Media|Screenshot)[^"]* (on|taken)', n)]
     if not m: say("FAIL picker", dump()[:6000]); sys.exit(1)
     x = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m[0]).groups()))
     sh("shell", "input", "tap", str((x[0] + x[2]) // 2), str((x[1] + x[3]) // 2)); time.sleep(2)
     check(wait("Detect parts"), "picked picture opens in crop")
     sh("shell", "input", "swipe", "300", "900", "480", "1000", "500"); time.sleep(1); shot("crop-moved")
-    tap("Settings"); tap("Back"); shot("crop-after-settings")
+    settings(); tap("Dark"); shot("settings-over-crop"); tap("Back"); shot("crop-after-settings")
     tap("Reset"); tap("Detect parts")
     wait("Check what was found", 90)
     for _ in range(90):
@@ -138,11 +177,11 @@ if PART == "make":
     check("Finding the time and complications" not in texts(), "detection finishes"); time.sleep(2); shot("edit")
     if not find("Build watch face"): sh("shell", "input", "swipe", "540", "1800", "540", "700", "400")
     tap("Build watch face")
-    check(wait("Install on your watch", 90), "watch face builds"); shot("install")
+    check(wait("Install over Bluetooth", 90), "watch face builds"); shot("install")
     tap("Install over Bluetooth"); tap("Allow"); time.sleep(3); shot("bluetooth")
     check(any("found" in t or "Turn on Bluetooth" in t for t in texts()), "explains that no watch is connected")
-    tap("Settings"); shot("settings-from-install"); tap("Back")
-    check("Install on your watch" in texts(), "returns to Install")
+    up(); up(); up(); settings(); tap("Light"); shot("settings-from-install"); tap("Back")
+    check("Made by you" in texts(), "returns to Install")
     def qr():
         names = sorted(sh("shell", "ls", "/sdcard/Pictures/AmazWatch").decode().split())
         say("gallery", names)
@@ -173,6 +212,8 @@ if PART == "make":
         r = subprocess.run(["curl", "-sSL", "-o", "online.zpk", "-w", "%{http_code}", link.replace("zpkd1://", "https://")], capture_output=True, text=True); say(r.stdout, r.stderr)
         check(open("online.zpk", "rb").read() == open("local.zpk", "rb").read(), "online link returns the same face")
     check(ok, "online link is made")
-    tap("Other options"); shot("other")
+    tap("Remove from My Items"); tap("Add to My Items"); tap("Other options"); shot("other")
+    for _ in range(3): back()
+    tap("My Items"); shot("made-item"); check("Made by you" in texts(), "made face is in My Items after Zepp fetched it")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); say("ALL PASSED")

@@ -3,7 +3,8 @@
 Turns a screenshot into an installable watch face for the **Amazfit GTR 4**.
 
 Choose a screenshot, fit it to the circle, correct the detected parts, build, install.
-Or install a ready-made face from the gallery on the home screen.
+Or install a ready-made face from the gallery on the home screen. My Items keeps the faces installed with the app and
+Favorites those marked with a heart. Settings has light, dark and system themes and two or three faces per row.
 
 ## What has and has not been tested
 
@@ -25,7 +26,7 @@ The Active 2 (Round) has the same screen and is defined in `DeviceSpec` too; cha
 
 - **GitHub:** download `AmazWatch.apk` from the newest entry under Releases. Every push to `main` tests,
   builds and publishes one.
-  Settings (the gear at the top of the app) shows the installed build number, which matches the release name.
+  Settings (in the three-dot menu at the top of the app) shows the installed build number, which matches the release name.
 - **Android Studio:** open the folder and press Run.
 
 ## Architecture
@@ -54,12 +55,12 @@ flowchart LR
 
 | Need | Choice | Why |
 | --- | --- | --- |
-| UI | Jetpack Compose, one ViewModel, StateFlow | Three screens and one state object |
+| UI | Jetpack Compose, one ViewModel, StateFlow | A handful of screens and one state object |
 | Text detection | ML Kit (bundled) | Offline |
 | Hand detection | Own Kotlin code | Uses clock geometry; OpenCV would add tens of MB |
 | Hard dials | Vision model, optional, your API key | Copes with textures and sub-dials |
 | Network | HttpURLConnection, a small ServerSocket server | A handful of plain requests, so Retrofit is not worth it |
-| Storage | None yet | Add Room when you want a library of saved faces |
+| Storage | SharedPreferences, plus a file per installed face (`Library`) | Two short lists; a database is not worth it |
 
 ## Corrections to the original brief
 
@@ -138,7 +139,7 @@ at a time. Nothing from that site is stored here.
 
 ## Downloaded faces
 
-**Install a downloaded face** takes a zip from any site, or the folder it was extracted to (the one with `app.json`),
+**Install a downloaded face** (in My Items and the three-dot menu) takes a zip from any site, or the folder it was extracted to (the one with `app.json`),
 and opens the usual install screen. A zip can also be opened or shared to AmazWatch from a file manager.
 
 ## Check when firmware changes

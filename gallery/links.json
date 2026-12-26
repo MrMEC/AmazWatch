@@ -1,1 +1,3436 @@
-{"faces": [{"id": "awf-0", "name": "Stand-in one", "author": "tester", "source": "https://raw.githubusercontent.com/MrMEC/AmazWatch/ui-check/ci/site/page.html", "versions": [{"name": "English", "url": "https://raw.githubusercontent.com/MrMEC/AmazWatch/ui-check/ci/site/device.zip"}, {"name": "Italian", "url": "https://raw.githubusercontent.com/MrMEC/AmazWatch/ui-check/ci/site/wrapped.zip"}, {"name": "Polish", "url": "https://raw.githubusercontent.com/MrMEC/AmazWatch/ui-check/ci/site/device.zip"}, {"name": "Portuguese", "url": "https://raw.githubusercontent.com/MrMEC/AmazWatch/ui-check/ci/site/device.zip"}, {"name": "Romanian", "url": "https://raw.githubusercontent.com/MrMEC/AmazWatch/ui-check/ci/site/device.zip"}]}, {"id": "awf-1", "name": "Stand-in web page", "author": "tester", "source": "https://raw.githubusercontent.com/MrMEC/AmazWatch/ui-check/ci/site/page.html", "versions": [{"name": "Standard", "url": "https://raw.githubusercontent.com/MrMEC/AmazWatch/ui-check/ci/site/page.html"}]}, {"id": "awf-2", "name": "Stand-in missing", "author": "tester", "source": "https://raw.githubusercontent.com/MrMEC/AmazWatch/ui-check/ci/site/page.html", "versions": [{"name": "Standard", "url": "https://raw.githubusercontent.com/MrMEC/AmazWatch/ui-check/ci/site/none.zip"}]}]}
+{
+ "faces": [
+  {
+   "id": "awf-45252",
+   "name": "Skyhawk-U830",
+   "author": "batman2026",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45252",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45252/skyhawk-u830-876269-4875c3ce4d.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45343",
+   "name": "refined chart L",
+   "author": "gebolinlee",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45343",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45343/refined_chart_l_gtr_4-887515-18bf7bbe27.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45456",
+   "name": "G-SHOCK",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45456",
+   "versions": [
+    {
+     "name": "gshock-faod",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45456/gshock-faod-302938-dac6749bd3.zip"
+    },
+    {
+     "name": "gshock balance 2-minaod",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45456/gshock_balance_2-minaod-302938-be75bc2476.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45262",
+   "name": "MUDMAN 2026 DIGITAL ( 5 COLORS ) AMAZFIT GTR4",
+   "author": "batman2026",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45262",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45262/mud-876269-f83ed4083e.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45327",
+   "name": "tactical",
+   "author": "gebolinlee",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45327",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45327/simple_tactical_v1_en_gtr_4-887515-7368d3ccf0.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45285",
+   "name": "Simple grey and black",
+   "author": "Wahwah",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45285",
+   "versions": [
+    {
+     "name": "normaldigitalcs",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45285/normaldigitalcs-737178-b607b7f1d5.zip"
+    },
+    {
+     "name": "version 2 no seconds",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45285/version_2_no_seconds-737178-c4274544c1.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45540",
+   "name": "M69_BiG",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45540",
+   "versions": [
+    {
+     "name": "m69 big gtr 4-v2",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45540/m69_big_gtr_4-v2-302938-374c644b64.zip"
+    },
+    {
+     "name": "m69 big gtr 4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45540/m69_big_gtr_4-302938-24a2aa20ff.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45336",
+   "name": "Digi light colour room",
+   "author": "Xemic",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45336",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45336/oyemi_digi_light_room_white-721634-8872788847.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45326",
+   "name": "CBFSCOUTV10",
+   "author": "gebolinlee",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45326",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45326/cbf_scout_v10_466-887515-78180cda73.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45416",
+   "name": "Instinct_Bymarek29_MONO",
+   "author": "marek29",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45416",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45416/instinct_bymarek29_max_en_gtr_4-9563-3495918b50.zip"
+    },
+    {
+     "name": "Polish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45416/instinct_bymarek29_max_pl_gtr_4-9563-18a3f38e88.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45321",
+   "name": "HGT 131",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45321",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45321/hgt_131_eng-684993-c2657088ad.zip"
+    },
+    {
+     "name": "Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45321/hgt_131_ita-684993-2004971258.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45388",
+   "name": "HGT 133",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45388",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45388/hgt_133_eng-684993-cccce42b3e.zip"
+    },
+    {
+     "name": "Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45388/hgt_133_ita-684993-bb531a54dc.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45342",
+   "name": "Oogly atommax type2",
+   "author": "gebolinlee",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45342",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45342/ooglyatomsmaxtype2_changeidgtr_4-887515-facc264927.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45340",
+   "name": "CASIODW5000",
+   "author": "gebolinlee",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45340",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45340/dw5000_gtr_4-887515-e0abe32c83.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45253",
+   "name": "promaster cz.nb6004",
+   "author": "batman2026",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45253",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45253/diver-876269-a7adbae6d1.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45339",
+   "name": "CASIOB6V2",
+   "author": "gebolinlee",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45339",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45339/casiob6v2_gtr_4-887515-1952cf537c.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45401",
+   "name": "HGT 134",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45401",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45401/hgt_134_eng-684993-5fe96cac97.zip"
+    },
+    {
+     "name": "Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45401/hgt_134_ita-684993-1408cb4e0f.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45403",
+   "name": "Flight Radar",
+   "author": "djalmaribeiro",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45403",
+   "versions": [
+    {
+     "name": "radar-gtr4-projeto-1.3.4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45403/radar-gtr4-projeto-1.3.4-888601-c5d1f4a5d3.zip"
+    },
+    {
+     "name": "aviation-radar-466x466-nxp-1.3.7",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45403/aviation-radar-466x466-nxp-1.3.7-888601-8b0b89fcba.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45273",
+   "name": "HGT 127",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45273",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45273/hgt_130_eng-684993-d491950df5.zip"
+    },
+    {
+     "name": "Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45273/hgt_130_ita-684993-9ccd9cad9d.zip"
+    },
+    {
+     "name": "Polish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45273/hgt_130_pol-684993-274f8190a1.zip"
+    },
+    {
+     "name": "Portuguese",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45273/hgt_130_por-684993-a590d3b213.zip"
+    },
+    {
+     "name": "Romanian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45273/hgt_130_rom-684993-1639962ac9.zip"
+    },
+    {
+     "name": "Russian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45273/hgt_130_rus-684993-2714c6551d.zip"
+    },
+    {
+     "name": "Ukrainian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45273/hgt_130_ukr-684993-e818b5ed46.zip"
+    },
+    {
+     "name": "Czech",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45273/hgt_130_cz-684993-cde0a6c960.zip"
+    },
+    {
+     "name": "Spanish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45273/hgt_130_esp-684993-a1f3d4695d.zip"
+    },
+    {
+     "name": "French",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45273/hgt_130_fra-684993-d1324f2b53.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45397",
+   "name": "Watch_f52",
+   "author": "romb",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45397",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45397/watch_f52-839282-7560db148a.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45319",
+   "name": "AURA2",
+   "author": "gebolinlee",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45319",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45319/aura2_gtr_4-887515-a98a54f88b.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45323",
+   "name": "OoglyATOM",
+   "author": "gebolinlee",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45323",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45323/ooglyatomsmaxtype2_v2_gtr_4-887515-7b6937f4aa.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45469",
+   "name": "Aesthetic Sport v3",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45469",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45469/aesthetic_sport3-885239-9afa2a7e73.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45452",
+   "name": "DigitalLightBlue",
+   "author": "agjimmy69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45452",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45452/digitallightblue.amazfit_gtr4-871263-5d3af0e16b.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45500",
+   "name": "Sitrep tactical mod",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45500",
+   "versions": [
+    {
+     "name": "sitrep gtr4 466 28329",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45500/sitrep_gtr4_466_28329-885239-62b9114328.zip"
+    },
+    {
+     "name": "sitrep gtr4 13 themes standalone",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45500/sitrep_gtr4_13_themes_standalone-885239-ba97e4d551.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45476",
+   "name": "NOWY BIP MAX",
+   "author": "marek29",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45476",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45476/nowy_bip_max_marek29gb_gtr_4-9563-c78d7b0bdc.zip"
+    },
+    {
+     "name": "Polish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45476/nowy_bip_max_marek29_gtr_4-9563-f8770eeb0e.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45341",
+   "name": "OOGLY ATOMMAX",
+   "author": "gebolinlee",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45341",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45341/ooglyatomsmax_gtr_4-887515-9046927496.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45478",
+   "name": "HIKING 139",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45478",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45478/hiking_139_eng-684993-0552b73a01.zip"
+    },
+    {
+     "name": "Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45478/hiking_139_ita-684993-6ad19ac13a.zip"
+    },
+    {
+     "name": "Spanish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45478/hiking_139_esp-684993-e827177c3b.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45454",
+   "name": "instinct_by_marek29_color",
+   "author": "marek29",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45454",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45454/instinct_bymarek29_poziom_en_color_gtr_4-9563-e924810604.zip"
+    },
+    {
+     "name": "Polish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45454/instinct_bymarek29_poziom_pl_color_gtr_4-9563-2702323f3e.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45309",
+   "name": "HGT 129 Pulsar",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45309",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45309/hgt_129_eng-684993-63cf96a482.zip"
+    },
+    {
+     "name": "Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45309/hgt_129_ita-684993-05b8b33b79.zip"
+    },
+    {
+     "name": "Spanish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45309/hgt_129_esp-684993-f707a5515a.zip"
+    },
+    {
+     "name": "French",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45309/hgt_129_fra-684993-189eeb3a1c.zip"
+    },
+    {
+     "name": "Polish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45309/hgt_129_pol-684993-efa4b0f7c4.zip"
+    },
+    {
+     "name": "Portuguese",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45309/hgt_129_por-684993-aa4b18b127.zip"
+    },
+    {
+     "name": "Romanian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45309/hgt_129_rom-684993-dfc26f4bae.zip"
+    },
+    {
+     "name": "Russian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45309/hgt_129_rus-684993-e5b9a4e922.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45352",
+   "name": "Plum Peach Mod",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45352",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45352/plum_gtr4_cantaloupe-1-885239-cf4c030f0e.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45438",
+   "name": "HGT 138",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45438",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45438/hgt_138_eng-684993-d6d6ca9f13.zip"
+    },
+    {
+     "name": "Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45438/hgt_138_ita-684993-5cd225f8f9.zip"
+    },
+    {
+     "name": "Spanish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45438/hgt_138_esp-684993-ad397162ff.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45325",
+   "name": "nebula",
+   "author": "gebolinlee",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45325",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45325/nebula_gtr_4-887515-ae4ba4ccad.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45507",
+   "name": "MOJA MAX JJKIELCE",
+   "author": "jjkielce",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45507",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45507/moja_max_jjkielce_en_gtr_4-2485-e1e6b3f90c.zip"
+    },
+    {
+     "name": "Polish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45507/moja_max_jjkielce_pl_gtr_4-2485-4e801999e8.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45376",
+   "name": "Tag Heuer Calibre E5",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45376",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45376/tag1_gtr_4-885239-c7886cebef.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45462",
+   "name": "Fenix 146 green",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45462",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45462/fenix_146_green_eng-684993-a347e6affb.zip"
+    },
+    {
+     "name": "Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45462/fenix_146_green_ita-684993-2b78f285fd.zip"
+    },
+    {
+     "name": "Spanish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45462/fenix_146_green_esp-684993-3b0d7ff3c3.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45432",
+   "name": "Classic digital 91w",
+   "author": "Wahwah",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45432",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45432/f-91-v2-aod_gtr_3_gtr_4-737178-9042275e30.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45461",
+   "name": "Fenix 146 orange",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45461",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45461/fenix_146_orange_eng-684993-b6ab1e9770.zip"
+    },
+    {
+     "name": "Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45461/fenix146_orange_ita-684993-3c7667b5a0.zip"
+    },
+    {
+     "name": "Spanish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45461/fenix_146_orange_esp-684993-1ddd5fe057.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45390",
+   "name": "Patux English Mod",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45390",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45390/patux_en_gtr4-885239-2b9c94f1b4.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45330",
+   "name": "Black and white hybrid",
+   "author": "Wahwah",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45330",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45330/blackmin_gtr_4-737178-fdd0ec15ed.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45359",
+   "name": "Chrono GTR4",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45359",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45359/chrono_yellow_gtr4_v3-885239-c8a9a57ba9.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45512",
+   "name": "Fenix 141",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45512",
+   "versions": [
+    {
+     "name": "Gold English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45512/fenix_141_gold_eng-684993-c147e34946.zip"
+    },
+    {
+     "name": "Gold Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45512/fenix_141_gold_ita-684993-cb4b2b1b3d.zip"
+    },
+    {
+     "name": "Blue Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45512/fenix_141_blue_ita-684993-4f20b7246e.zip"
+    },
+    {
+     "name": "Gold Spanish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45512/fenix_141_gold_esp-684993-7b5fe1724f.zip"
+    },
+    {
+     "name": "Blue Spanish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45512/fenix_141_blue_esp-684993-af66ae22f6.zip"
+    },
+    {
+     "name": "Blue English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45512/fenix_141_blue_eng-684993-ad61650359.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45251",
+   "name": "mini_analog_jjkielce",
+   "author": "jjkielce",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45251",
+   "versions": [
+    {
+     "name": "mini analog jjkielce v1 gtr 4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45251/mini_analog_jjkielce_v1_gtr_4-2485-5b31808fba.zip"
+    },
+    {
+     "name": "mini analog jjkielce v2 gtr 4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45251/mini_analog_jjkielce_v2_gtr_4-2485-d4b677ad08.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45375",
+   "name": "nowy gdb2 BY JJKIELCE",
+   "author": "jjkielce",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45375",
+   "versions": [
+    {
+     "name": "Light English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45375/nowy_gdb_jasny_en_gtr_4-2485-2b9bbaa5e3.zip"
+    },
+    {
+     "name": "Light Polish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45375/nowy_gdb_jasny_pl_gtr_4-2485-7bdbd5dc73.zip"
+    },
+    {
+     "name": "Dark Polish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45375/nowy_gdb_ciemny_pl_gtr_4-2485-38d1a629fb.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45304",
+   "name": "Garmin IQ MOD",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45304",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45304/gaminiq_gtr4-885239-98e75fad58.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45299",
+   "name": "Retro 7 Segment Digital Blue",
+   "author": "Binja",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45299",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45299/retro_7segment_blue.zip-887385-ff403809e6.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45526",
+   "name": "Double Time English",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45526",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45526/doubletimebaro_gtr_4_english-885239-f22cec6374.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45450",
+   "name": "instinct_by_marek29_poziom",
+   "author": "marek29",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45450",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45450/instinct_bymarek29_poziom_en_gtr_4-9563-ccf5b5efd0.zip"
+    },
+    {
+     "name": "Polish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45450/instinct_bymarek29_poziom_pl_gtr_4-9563-20acbc27e4.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45264",
+   "name": "Analog_ryu_type9",
+   "author": "ryu_taka",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45264",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45264/type9_ryu-624043-f448c098b0.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45523",
+   "name": "Dusk & Dawn",
+   "author": "Flygon123",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45523",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45523/dusk_and_dawn_v2_gtr4_eng-875302-df193250e6.zip"
+    },
+    {
+     "name": "dusk and dawn gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45523/dusk_and_dawn_gtr4-875302-9022021add.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45367",
+   "name": "HGT 132",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45367",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45367/hgt_132_eng-684993-b18e78374f.zip"
+    },
+    {
+     "name": "Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45367/hgt_132_ita-684993-7456d5ad3d.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45396",
+   "name": "Patux Grey",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45396",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45396/patux_grey-3-885239-7f1e9d8ed7.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45348",
+   "name": "Neon Hielo",
+   "author": "batman2026",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45348",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45348/neon-hielo-876269-093e12b016.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45387",
+   "name": "Garmin Instinct v2 Mod",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45387",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45387/garmin-instinct-2x_one-row_v2_gtr_4-885239-6d8ffe3925.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45335",
+   "name": "Multicolor minimal",
+   "author": "Wahwah",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45335",
+   "versions": [
+    {
+     "name": "celest gtr 4 28129",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45335/celest_gtr_4_28129-737178-bf826c495b.zip"
+    },
+    {
+     "name": "celest gtr 4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45335/celest_gtr_4-737178-7e9a2730dc.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45545",
+   "name": "Elements",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45545",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45545/elements-302938-01476580b9.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45322",
+   "name": "Simple minimal",
+   "author": "Wahwah",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45322",
+   "versions": [
+    {
+     "name": "digitalnorambrown 2",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45322/digitalnorambrown_2-737178-0a472ec3dc.zip"
+    },
+    {
+     "name": "digitalnormal blue",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45322/digitalnormal_blue-737178-85626ff5d7.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45297",
+   "name": "Simple classic mod",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45297",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45297/casual_simple_gtr4-885239-1088096555.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45286",
+   "name": "Divsion - V1.0 Eng",
+   "author": "halcyon09",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45286",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45286/div-gtr-4-eng-v2-760612-d417391354.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45428",
+   "name": "HGT 136",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45428",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45428/hgt_137_eng-684993-0caa40612f.zip"
+    },
+    {
+     "name": "Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45428/hgt_137_ita-684993-0574f7551e.zip"
+    },
+    {
+     "name": "Spanish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45428/hgt_137_esp-684993-7ca4fbbde5.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45379",
+   "name": "Garmin Reborn",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45379",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45379/garmin_reborn-2-885239-e07b324096.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45302",
+   "name": "Neo digital",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45302",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45302/neo_digital_gtr4_v2-885239-b267921ba4.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45445",
+   "name": "INSTINCT",
+   "author": "gebolinlee",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45445",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45445/garmin-instinct-3-orange_gtr_4-887515-5d33ab9d11.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45530",
+   "name": "NOWY_BIP_MAXv2_MAREK29",
+   "author": "marek29",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45530",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45530/nowy_bip_maxv2_marek29en_gtr_4-9563-2090321234.zip"
+    },
+    {
+     "name": "Polish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45530/nowy_bip_maxv2_marek29pl_gtr_4-9563-3a0da1ba15.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45423",
+   "name": "Mi watch s 5",
+   "author": "MarioLie",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45423",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45423/mi_watch_s5_en-849198-79deaaeb35.zip"
+    },
+    {
+     "name": "Czech",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45423/mi_watch_s5_cz-849198-a843912de2.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45345",
+   "name": "Copper MikeOB",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45345",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45345/copper_split_gtr4-2-885239-e435cdb188.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45349",
+   "name": "Data Horizon Modern",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45349",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45349/data_horizon_gtr_4_cantaloupe-885239-0b99439f3c.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45460",
+   "name": "AQSPORT3_466",
+   "author": "JROB",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45460",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45460/aqsport3_466_flag-437238-dc5f8a2756.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45489",
+   "name": "Suunto Race S Mod",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45489",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45489/brush_clock-885239-efea9e56ea.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45402",
+   "name": "Simple stylish Hybrid",
+   "author": "Wahwah",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45402",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45402/cmt_nothings_gtr_4_28129-737178-ad9cf5c6ed.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45301",
+   "name": "Simplicity power",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45301",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45301/serif_stats_gtr4-5-885239-798551cfd7.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45346",
+   "name": "garmin instinct",
+   "author": "gebolinlee",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45346",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45346/garmin-instinct-2x_gtr_4-887515-84e764a133.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45275",
+   "name": "HGT 128",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45275",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45275/hgt_128-684993-317012d684.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45293",
+   "name": "Data Master",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45293",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45293/data-master_gtr_4-885239-6a6e49e9eb.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45472",
+   "name": "Digital Wraith Reborn",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45472",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45472/digital_wraith_reborn_28329-885239-d0ecc76fe7.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45430",
+   "name": "HGT 137 MOD FIT v2",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45430",
+   "versions": [
+    {
+     "name": "hgt 137 fit 28629",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45430/hgt_137_fit_28629-885239-f0dc09fc86.zip"
+    },
+    {
+     "name": "hgt 137 fit 28429",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45430/hgt_137_fit_28429-885239-72118f3121.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45510",
+   "name": "Suunto vertical",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45510",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45510/suunto_vertical_gtr4_v112_28129-885239-ed9890a808.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45424",
+   "name": "HGT 136",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45424",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45424/hgt_136_eng-684993-513e5860d5.zip"
+    },
+    {
+     "name": "Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45424/hgt_136_ita-684993-180379eca7.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45292",
+   "name": "Beauty Dress",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45292",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45292/beauty_dress-885239-b7be08860f.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45529",
+   "name": "Centric Garmin modern T5",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45529",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45529/centric_gtr4_v1.0.12-885239-8fd625730a.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45408",
+   "name": "HGT 135",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45408",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45408/hgt_35_eng-684993-05716a10d9.zip"
+    },
+    {
+     "name": "Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45408/hgt_35_ita-684993-295d6a9ff2.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45554",
+   "name": "NEXUS X1 – Futuristic Interactive Edition",
+   "author": "WristStudio360",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45554",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45554/nexus-x1-gtr4-890848-f79fb7afe4.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45470",
+   "name": "Aesthetic Ranger",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45470",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45470/aesthetic_ranger_gtr4_28229-885239-1de831c5f2.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45268",
+   "name": "mountain",
+   "author": "Emans",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45268",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45268/sole_luna_466x466-827599-41b317a0c5.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45466",
+   "name": "Tactical compass",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45466",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45466/tactical_gtr4_v10-885239-6aaa273f3b.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45328",
+   "name": "Simple hybrid brown",
+   "author": "Wahwah",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45328",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45328/cleanerbrowndual_gtr_4-737178-760947a62a.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45303",
+   "name": "OTC MOD",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45303",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45303/otc2_edited_v3-885239-c3c0113538.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45329",
+   "name": "Relief style Garmin",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45329",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45329/relief_gtr4-3-885239-d7867c085c.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45446",
+   "name": "Meridian Mod",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45446",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45446/meridian_mod_28229-885239-5813962c29.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45437",
+   "name": "GR Ring",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45437",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45437/gr_ring2_tap_v2-885239-b397d518ed.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45394",
+   "name": "Simple minimal time and date",
+   "author": "Wahwah",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45394",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45394/casioclassic2_gtr_4-737178-bcc9500d29.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45555",
+   "name": "VELOCITY PRO – Motorsport Hybrid Customizable Edition",
+   "author": "WristStudio360",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45555",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45555/velocity-pro-gtr4-890848-0672a155b1.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45288",
+   "name": "digi_ryu_type-z7",
+   "author": "ryu_taka",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45288",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45288/digi_ryu_z7-624043-9d1de5d782.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45443",
+   "name": "Luminox SEA Turtle",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45443",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45443/luminox_seaturtle_gtr4_v2-885239-b7988c1782.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45320",
+   "name": "Snoopy obsidian",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45320",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45320/snoppy_obsidian_ace_gtr_4-885239-c09d5dd6e6.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45497",
+   "name": "Virtu V3 Mod",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45497",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45497/virtu_v3_gtr4_28329-885239-5b0a285a33.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45350",
+   "name": "Data Horizon v2",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45350",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45350/data_horizon_gtr_4_cantaloupe_noseconds-885239-485966124f.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45484",
+   "name": "Wraith Mod Red",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45484",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45484/digital_wraith_fire_red_torch-885239-c4981299bd.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45459",
+   "name": "digi_ryu_type-z2.1",
+   "author": "ryu_taka",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45459",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45459/digi_ryu_type-z2.1-624043-1d272e61e9.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45271",
+   "name": "mountain_nero",
+   "author": "Emans",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45271",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45271/sole_luna_vett_466x466-827599-45a040d2bd.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45385",
+   "name": "Garmin Solar Instinct Mod",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45385",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45385/garmin-instinct-2x_two-row_v9_gtr_4-885239-f0c6fb6f31.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45407",
+   "name": "Black show",
+   "author": "MarioLie",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45407",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45407/black_show-849198-f4f6a885e8.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45284",
+   "name": "digi_ryu_type-s",
+   "author": "ryu_taka",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45284",
+   "versions": [
+    {
+     "name": "digi ryu s1",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45284/digi_ryu_s1-624043-b2668b38a8.zip"
+    },
+    {
+     "name": "digi ryu s2",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45284/digi_ryu_s2-624043-cf81720ae8.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45556",
+   "name": "ÉLITE X1 – Emerald Executive Interactive Edition",
+   "author": "WristStudio360",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45556",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45556/elite-x1-gtr4-890848-f23c0f45f4.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45536",
+   "name": "Flarix Mod",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45536",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45536/flarix_gtr4_v9-885239-f13b73c10d.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45354",
+   "name": "circle",
+   "author": "Emans",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45354",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45354/barre_466x466-827599-ba360b9556.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45506",
+   "name": "Multi Data",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45506",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45506/multi_data_gtr_4_with_tap_zones-885239-345f528b59.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45362",
+   "name": "aureo_fibonacci",
+   "author": "Emans",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45362",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45362/aureo_fibonacci_466x466-827599-668eb2e70e.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45571",
+   "name": "HGT 145",
+   "author": "Jaconix",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45571",
+   "versions": [
+    {
+     "name": "English",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45571/hgt_145_eng-684993-b4b45a6c0a.zip"
+    },
+    {
+     "name": "Italian",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45571/hgt_145_ita-684993-b1ec3ad384.zip"
+    },
+    {
+     "name": "Spanish",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45571/hgt_145_esp-684993-400527b8ef.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45433",
+   "name": "Minecraft-Clock redesigned",
+   "author": "juanchied",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45433",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45433/minecraft-889010-5faa0b439e.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45360",
+   "name": "Sector 2",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45360",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45360/sector_2-1-885239-6af2ed8aa6.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45561",
+   "name": "Gengar Sketch",
+   "author": "Methylited",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45561",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45561/gengar-sketch-gtr4-1.01-890585-3b8af78ebe.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45563",
+   "name": "Hyrule Field Ghibli",
+   "author": "Methylited",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45563",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45563/hyrule-ghibli-gtr4-890585-c09a674492.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45499",
+   "name": "Garmin Otron Mod",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45499",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45499/otron_gtr4_28129-885239-9fa8607823.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45422",
+   "name": "digi_ryu_type-z7",
+   "author": "ryu_taka",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45422",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45422/digi_ryu_z7b-624043-7f4c0ebe09.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45520",
+   "name": "GTA6 CLASSIC",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45520",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45520/gta_vi_classic_2_v1.1.10-885239-6314a1be75.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45233",
+   "name": "logi_24h_n_g",
+   "author": "Emans",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45233",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45233/longi_n_g_466x466-827599-cbeece2b37.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45280",
+   "name": "logi_24h_campi",
+   "author": "Emans",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45280",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45280/longi_campi-827599-235e1ad197.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45532",
+   "name": "Cruscotto Modern Edit",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45532",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45532/cruscotto_gtr4_v1.0.16-885239-2d8eca14bc.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45393",
+   "name": "Assembly Reborn",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45393",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45393/assembly_reborn-885239-1a9ce2d15e.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45369",
+   "name": "Mono Stats Simple",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45369",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45369/mono_stats_gtr4_v5-885239-bbfa7482df.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45380",
+   "name": "Digital Minimalist",
+   "author": "Kk786k",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45380",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45380/digital_minimalist_gtr4_v3-885239-0a63a9af60.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45315",
+   "name": "Raketa_pulsometro",
+   "author": "Emans",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45315",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45315/pulsometro_466x466-827599-678f33114b.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45439",
+   "name": "Scoreboard",
+   "author": "JROB",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45439",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45439/scoreboard-437238-dedb344cdf.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45501",
+   "name": "digi_ryu_type-z2.2",
+   "author": "ryu_taka",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45501",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45501/digi_ryu_type-z2.2-624043-64c625e67e.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45560",
+   "name": "Pikachu Sketch",
+   "author": "Methylited",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45560",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45560/pikachu-sketch-gtr4-1.01-890585-7f07cf84f7.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45550",
+   "name": "Smash Ultimate",
+   "author": "Methylited",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45550",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45550/smashultimate-gtr4-890585-dd98e17fe0.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45514",
+   "name": "digi_ryu_type-s3",
+   "author": "ryu_taka",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45514",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45514/digi_ryu_s3-624043-7ddab8dfa8.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45537",
+   "name": "Analog_type_s",
+   "author": "ryu_taka",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45537",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45537/type_s_ryu-624043-fdad074b3d.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45307",
+   "name": "3 quadranti in 1",
+   "author": "Emans",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45307",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45307/12h_24_dig_tondo_466x466-827599-1a2e4c1de2.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45311",
+   "name": "3 quadranti in 1 passi e batteria",
+   "author": "Emans",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45311",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45311/12h_24_dig_tondo_passi_batt_466x466-827599-9b9df171e5.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45559",
+   "name": "Kirby Minimal Orbital",
+   "author": "Methylited",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45559",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45559/kirby-orbital-gtr4-890585-3240f2f1ea.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45548",
+   "name": "Mondrian Two Lines",
+   "author": "Methylited",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45548",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45548/mondriantwolines-gtr4-890585-095dea510d.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45547",
+   "name": "DM Violator Orbital Minimalist",
+   "author": "Methylited",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45547",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45547/dm-violator-gtr4-v1_-890585-aebb64d739.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45543",
+   "name": "DM Exciter Orbital Minimalist",
+   "author": "Methylited",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45543",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45543/dm-exciter-gtr4-v1_-890585-fcd70af1d9.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45576",
+   "name": "digi_ryu_type-s4",
+   "author": "ryu_taka",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45576",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45576/digi_ryu_s4-624043-76d36f3f62.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45541",
+   "name": "DM Sounds of the Universe Orbital Minimalist",
+   "author": "Methylited",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45541",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45541/dm-universe-gtr4-v1_-890585-42b93c340d.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45544",
+   "name": "DM A Broken Frame Orbital Minimalist",
+   "author": "Methylited",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45544",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45544/dm-abrokenframe-gtr4-v1_-890585-cd1c2bbebf.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45539",
+   "name": "DM Songs Of Faith And Devotion Orbital Minimalist",
+   "author": "Methylited",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45539",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45539/dm-devotion-gtr4-v1_-890585-774b7a93dc.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45538",
+   "name": "DM Playing The Angel Orbital Minimalist",
+   "author": "Methylited",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45538",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45538/dm-angel-gtr4-v1_-890585-e08acac26b.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-45542",
+   "name": "DM Spirit Orbital Minimalist",
+   "author": "Methylited",
+   "source": "https://amazfitwatchfaces.com/gtr/view/45542",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/45542/dm-spirit-gtr4-v1_-890585-a528b8de81.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-30112",
+   "name": "Raven Tactical MK3 - V2",
+   "author": "NanR20",
+   "source": "https://amazfitwatchfaces.com/gtr/view/30112",
+   "versions": [
+    {
+     "name": "tactical mk3-faod red",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30112/tactical_mk3-faod_red-687861-340c203007.zip"
+    },
+    {
+     "name": "tactical mk3-maod red",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30112/tactical_mk3-maod_red-687861-dfc1bdb1da.zip"
+    },
+    {
+     "name": "tactical mk3-faod blue",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30112/tactical_mk3-faod_blue-687861-080b857d96.zip"
+    },
+    {
+     "name": "tactical mk3-maod blue",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30112/tactical_mk3-maod_blue-687861-1db3e57902.zip"
+    },
+    {
+     "name": "tactical mk3-faod orange",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30112/tactical_mk3-faod_orange-687861-9b71772a72.zip"
+    },
+    {
+     "name": "tactical mk3-maod orange",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30112/tactical_mk3-maod_orange-687861-133d6a571f.zip"
+    },
+    {
+     "name": "tactical mk3-faod yellow",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30112/tactical_mk3-faod_yellow-687861-ae19019e9a.zip"
+    },
+    {
+     "name": "tactical mk3-maod yellow",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30112/tactical_mk3-maod_yellow-687861-7279e2538e.zip"
+    },
+    {
+     "name": "tactical mk3-faod white",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30112/tactical_mk3-faod_white-687861-97b30e30e6.zip"
+    },
+    {
+     "name": "tactical mk3-maod white",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30112/tactical_mk3-maod_white-687861-a4c1450374.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-28454",
+   "name": "Vision_Multidata GTR4",
+   "author": "wax",
+   "source": "https://amazfitwatchfaces.com/gtr/view/28454",
+   "versions": [
+    {
+     "name": "vision multidata black v3 en",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28454/vision_multidata_black_v3_en-660711-4853672251.zip"
+    },
+    {
+     "name": "vision multidata black faod v3 en",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28454/vision_multidata_black_faod_v3_en-660711-8bf46db70a.zip"
+    },
+    {
+     "name": "vision multidata skyblue v2 en",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28454/vision_multidata_skyblue_v2_en-660711-3e618639b8.zip"
+    },
+    {
+     "name": "vision multidata skyblue faod v2 en",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28454/vision_multidata_skyblue_faod_v2_en-660711-d1ed67439c.zip"
+    },
+    {
+     "name": "vision multidata rosegold v2 en",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28454/vision_multidata_rosegold_v2_en-660711-eb522f204c.zip"
+    },
+    {
+     "name": "vision multidata rosegold faod v2 en",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28454/vision_multidata_rosegold_faod_v2_en-660711-caac394f69.zip"
+    },
+    {
+     "name": "vision multidata gold v2 en",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28454/vision_multidata_gold_v2_en-660711-c6588ef8f3.zip"
+    },
+    {
+     "name": "vision multidata gold faod v2 en",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28454/vision_multidata_gold_faod_v2_en-660711-6d23d1795f.zip"
+    },
+    {
+     "name": "vision multidata green v2 en",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28454/vision_multidata_green_v2_en-660711-04adfaef28.zip"
+    },
+    {
+     "name": "vision multidata green faod v2 en",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28454/vision_multidata_green_faod_v2_en-660711-62d67eafc9.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-36150",
+   "name": "Amazfit Elegant",
+   "author": "ZduneX25",
+   "source": "https://amazfitwatchfaces.com/gtr/view/36150",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/36150/elegant_gtr4_v1.0-695412-251165fb93.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-30900",
+   "name": "Circle_GTR_4",
+   "author": "circle6495",
+   "source": "https://amazfitwatchfaces.com/gtr/view/30900",
+   "versions": [
+    {
+     "name": "circle gtr 4.2.1",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30900/circle_gtr_4.2.1-10580-10df7d1195.zip"
+    },
+    {
+     "name": "circle gtr 4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30900/circle_gtr_4-10580-fce0b28473.zip"
+    },
+    {
+     "name": "circle gtr 4 no.moon.icon",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30900/circle_gtr_4_no.moon.icon-10580-deb9dfd0ab.zip"
+    },
+    {
+     "name": "circle gtr 4 no moonweather.icon",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30900/circle_gtr_4_no_moonweather.icon-10580-eb2c1864d9.zip"
+    },
+    {
+     "name": "circle gtr 4.2",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30900/circle_gtr_4.2-10580-9bee151bce.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-31494",
+   "name": "SMART CLASSICS V2 by DopeWatch",
+   "author": "DopeWatch",
+   "source": "https://amazfitwatchfaces.com/gtr/view/31494",
+   "versions": [
+    {
+     "name": "smart classics by dopewatch v2",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/31494/smart_classics_by_dopewatch_v2-720325-b4f20a5459.zip"
+    },
+    {
+     "name": "smart classics by dopewatch without seco",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/31494/smart_classics_by_dopewatch_without_seco-720325-5e32ea38b9.zip"
+    },
+    {
+     "name": "smart classics by dopewatch",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/31494/smart_classics_by_dopewatch-720325-16a9c3d785.zip"
+    },
+    {
+     "name": "smart classics by dopewatch v2 without a",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/31494/smart_classics_by_dopewatch_v2_without_a-720325-ff3a5fc983.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-32259",
+   "name": "SOLACE",
+   "author": "StarScreaM",
+   "source": "https://amazfitwatchfaces.com/gtr/view/32259",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/32259/solace2B_gtr4-6979-5b2b0e06a0.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-33143",
+   "name": "Neon Digital v.1.0.9",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/33143",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/33143/neon_digital_1.0.9-576541-10139e5bd6.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-30571",
+   "name": "Marine Commander Advanced",
+   "author": "ZduneX25",
+   "source": "https://amazfitwatchfaces.com/gtr/view/30571",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30571/marine_pack-695412-42e1c0ab8a.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-30090",
+   "name": "BK_Dark_S3_mod",
+   "author": "wax",
+   "source": "https://amazfitwatchfaces.com/gtr/view/30090",
+   "versions": [
+    {
+     "name": "bk dark s3 mod-v2 en",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30090/bk_dark_s3_mod-v2_en-660711-5c70a00f84.zip"
+    },
+    {
+     "name": "bk dark s3 mod-v1 en",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30090/bk_dark_s3_mod-v1_en-660711-738025f316.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-33488",
+   "name": "Elegance",
+   "author": "StarScreaM",
+   "source": "https://amazfitwatchfaces.com/gtr/view/33488",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/33488/rz_elegance-6979-7bab5a260b.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-31635",
+   "name": "Piana v1.0.5",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/31635",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/31635/piana_1.0.5-576541-920dc6e366.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-33590",
+   "name": "SBA17",
+   "author": "Avoska1988",
+   "source": "https://amazfitwatchfaces.com/gtr/view/33590",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/33590/sba17-703438-1cd780f87b.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-27762",
+   "name": "Simplistic_orangeblack GTR4",
+   "author": "wax",
+   "source": "https://amazfitwatchfaces.com/gtr/view/27762",
+   "versions": [
+    {
+     "name": "simplistic orangeblack v2",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/27762/simplistic_orangeblack_v2-660711-c0b31fd6db.zip"
+    },
+    {
+     "name": "simplistic orangeblack v1",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/27762/simplistic_orangeblack_v1-660711-3f824c86eb.zip"
+    },
+    {
+     "name": "simplistic blue v2",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/27762/simplistic_blue_v2-660711-2e38999153.zip"
+    },
+    {
+     "name": "simplistic blue v2.1",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/27762/simplistic_blue_v2.1-660711-9b6a1c0af2.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-32869",
+   "name": "Black font v.1.0.8",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/32869",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/32869/blackfont_1.0.8-576541-297058f546.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-28313",
+   "name": "Project Raspberry GTR4",
+   "author": "RiddleBx3",
+   "source": "https://amazfitwatchfaces.com/gtr/view/28313",
+   "versions": [
+    {
+     "name": "amg petronas turquoise gtr 4 v3",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28313/amg_petronas_turquoise_gtr_4_v3-568170-e264b9fbf6.zip"
+    },
+    {
+     "name": "amg petronas turquoise gtr 4 no logo",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28313/amg_petronas_turquoise_gtr_4_no_logo-568170-dc76f9a1aa.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-28631",
+   "name": "Casio GTR4",
+   "author": "aleste2",
+   "source": "https://amazfitwatchfaces.com/gtr/view/28631",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28631/casiogtr4-656522-d0084246c8.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-37841",
+   "name": "Vera 2+",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/37841",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/37841/vera_22B-302938-7c8c0f4541.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-33195",
+   "name": "LK Sport MOD",
+   "author": "Lattenknaller",
+   "source": "https://amazfitwatchfaces.com/gtr/view/33195",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/33195/lk_sport_gtr_4-678883-fe2daf1e85.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-28761",
+   "name": "Strava - GTR 4",
+   "author": "NanR20",
+   "source": "https://amazfitwatchfaces.com/gtr/view/28761",
+   "versions": [
+    {
+     "name": "strava faod gtr4 v2",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28761/strava_faod_gtr4_v2-687861-bd1d33eb87.zip"
+    },
+    {
+     "name": "strava faod gtr4 orange",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28761/strava_faod_gtr4_orange-687861-2ed1578594.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-28959",
+   "name": "Nike Project",
+   "author": "NanR20",
+   "source": "https://amazfitwatchfaces.com/gtr/view/28959",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28959/nike_project-gtr4-687861-7c7c67a715.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-34127",
+   "name": "F7P V.1.0.15",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/34127",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34127/f7p_1.0.15-576541-1105ac1756.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-28665",
+   "name": "T-Rex 2 versus GTR 4",
+   "author": "NanR20",
+   "source": "https://amazfitwatchfaces.com/gtr/view/28665",
+   "versions": [
+    {
+     "name": "t rex 2 versus v.1 gtr 4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28665/t_rex_2_versus_v.1_gtr_4-687861-dd08fe300f.zip"
+    },
+    {
+     "name": "t rex 2 versus v.2 gtr 4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28665/t_rex_2_versus_v.2_gtr_4-687861-88bb231d38.zip"
+    },
+    {
+     "name": "t rex 2 versus v.3 gtr 4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28665/t_rex_2_versus_v.3_gtr_4-687861-4339a16201.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-33253",
+   "name": "Vero v.1.0.3",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/33253",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/33253/vero_1.0.3-576541-5f142cf708.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-30113",
+   "name": "KeepImproving",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/30113",
+   "versions": [
+    {
+     "name": "keepimproving green",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30113/keepimproving_green-302938-5aaef57007.zip"
+    },
+    {
+     "name": "keepimproving black",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30113/keepimproving_black-302938-e36ffa0503.zip"
+    },
+    {
+     "name": "keepimproving blue",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30113/keepimproving_blue-302938-ad55b65566.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-32191",
+   "name": "Amazfit Rugged",
+   "author": "ZduneX25",
+   "source": "https://amazfitwatchfaces.com/gtr/view/32191",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/32191/rugged_gtr4-695412-a01ed039e3.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-38604",
+   "name": "WD12 GTR4",
+   "author": "Drakowed",
+   "source": "https://amazfitwatchfaces.com/gtr/view/38604",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/38604/wd12g4-474447-3f9624bec1.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-33705",
+   "name": "Grafite V.1.0.7",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/33705",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/33705/grafite_1.0.7-576541-f1ddacb608.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-36833",
+   "name": "JN-Necs_GTR4",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/36833",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/36833/jn-necs_mod_gtr_4-302938-1952096f82.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-33316",
+   "name": "TR2Custom",
+   "author": "NunoBessa",
+   "source": "https://amazfitwatchfaces.com/gtr/view/33316",
+   "versions": [
+    {
+     "name": "tr2custom",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/33316/tr2custom-261895-a1e50f04e2.zip"
+    },
+    {
+     "name": "tr2customwhite",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/33316/tr2customwhite-261895-7b5b4c20e3.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-34431",
+   "name": "VIPER2",
+   "author": "StarScreaM",
+   "source": "https://amazfitwatchfaces.com/gtr/view/34431",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34431/viper22B-6979-872a667a29.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-35348",
+   "name": "Deep Sea Data",
+   "author": "Avoska1988",
+   "source": "https://amazfitwatchfaces.com/gtr/view/35348",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/35348/deep2Bsea2Bdata-703438-355902f34d.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-31910",
+   "name": "KOBE 3 +",
+   "author": "StarScreaM",
+   "source": "https://amazfitwatchfaces.com/gtr/view/31910",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/31910/kobe_3_2B_smooth-6979-c47e1fdeb7.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-30162",
+   "name": "Fenix V2 - GTR4",
+   "author": "NanR20",
+   "source": "https://amazfitwatchfaces.com/gtr/view/30162",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30162/fenix-v2-gtr_4-687861-48267d16b8.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-37770",
+   "name": "F7X_GTR4 V.1.0.3",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/37770",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/37770/f7x_gtr4_1.0.3-576541-ef1b9a3b2c.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-38073",
+   "name": "Centric_GTR4 V.1.0.3",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/38073",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/38073/centric_gtr4_1.0.3-576541-5d129d54ca.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-37285",
+   "name": "P3 V.1.0.2",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/37285",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/37285/p3_gtr4_1.0.2-576541-c6025552e0.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-30061",
+   "name": "Best Luxury",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/30061",
+   "versions": [
+    {
+     "name": "bestluxury purple",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30061/bestluxury_purple-302938-94fad1334e.zip"
+    },
+    {
+     "name": "bestluxury red",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30061/bestluxury_red-302938-0f0cc30c98.zip"
+    },
+    {
+     "name": "bestluxury-green",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30061/bestluxury-green-302938-72fcc26491.zip"
+    },
+    {
+     "name": "bestluxury-bronze",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30061/bestluxury-bronze-302938-0cf40947ea.zip"
+    },
+    {
+     "name": "bestluxury black",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30061/bestluxury_black-302938-84c6109a10.zip"
+    },
+    {
+     "name": "bestluxury blue",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30061/bestluxury_blue-302938-42342f6029.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-33762",
+   "name": "Amazfit Casio",
+   "author": "ZduneX25",
+   "source": "https://amazfitwatchfaces.com/gtr/view/33762",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/33762/casio_gtr4-695412-e3f1ebe198.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-31039",
+   "name": "adRon 05 Multicolor",
+   "author": "DopeWatch",
+   "source": "https://amazfitwatchfaces.com/gtr/view/31039",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/31039/adron_05_multicolor-720325-1b4f223aad.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-28658",
+   "name": "Sunset by Kotobuki09",
+   "author": "NanR20",
+   "source": "https://amazfitwatchfaces.com/gtr/view/28658",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28658/rz241_yellow_faod_gtr_4_v2_id_2-687861-3b9a9e85b7.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-31617",
+   "name": "ACRO Genix MOD for GTR4 by DopeWatch",
+   "author": "DopeWatch",
+   "source": "https://amazfitwatchfaces.com/gtr/view/31617",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/31617/acro_genix_mod_for_gtr4_by_dopewatch-720325-79869f1ae1.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-32973",
+   "name": "GEAR_",
+   "author": "DopeWatch",
+   "source": "https://amazfitwatchfaces.com/gtr/view/32973",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/32973/gear-720325-a4df0c2056.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-31846",
+   "name": "DD112 v1.6",
+   "author": "DopeWatch",
+   "source": "https://amazfitwatchfaces.com/gtr/view/31846",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/31846/md112_v1.6_by_dopewatch-720325-60e0a08ddc.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-31235",
+   "name": "Hybrid Evolution",
+   "author": "Xemic",
+   "source": "https://amazfitwatchfaces.com/gtr/view/31235",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/31235/oyemi_analog_digital_b-w_simple-721634-ec99fbdd99.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-37615",
+   "name": "Infocale3_GTR4 V.1.0.16",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/37615",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/37615/infocale3_gtr4_1.0.16-576541-dc4455812e.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-37278",
+   "name": "Infocale2 V.1.0.7",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/37278",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/37278/infocale2_gtr4_1.0.7-576541-c0aae67bd8.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-36800",
+   "name": "SPIDER ELEGANT",
+   "author": "StarScreaM",
+   "source": "https://amazfitwatchfaces.com/gtr/view/36800",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/36800/spider_elegant-6979-545ce972d9.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-38849",
+   "name": "CG 135 Ω Speedmaster for GTR 4",
+   "author": "CG_Watchfaces",
+   "source": "https://amazfitwatchfaces.com/gtr/view/38849",
+   "versions": [
+    {
+     "name": "cg135aod.amazfit gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/38849/cg135aod.amazfit_gtr4-753798-fcb66ea99c.zip"
+    },
+    {
+     "name": "cg135aod.amazfit gtr4 (2)",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/38849/cg135aod.amazfit_gtr4-753798-8e465d3e48.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-34498",
+   "name": "BridgeDam GTR4",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/34498",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34498/bridgedam_gtr_4-302938-301bb6d907.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-40342",
+   "name": "ADNI18-A36",
+   "author": "adni18",
+   "source": "https://amazfitwatchfaces.com/gtr/view/40342",
+   "versions": [
+    {
+     "name": "adni18-a36 gtr 4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/40342/adni18-a36_gtr_4-775986-5e92b5b3c7.zip"
+    },
+    {
+     "name": "adni18-a36 gtr4-seconds hand issue",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/40342/adni18-a36_gtr4-seconds_hand_issue-775986-e194bf82be.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-36330",
+   "name": "Viegas GTR 4",
+   "author": "MrKojima",
+   "source": "https://amazfitwatchfaces.com/gtr/view/36330",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/36330/viegas_gtr_4-708552-2703fd8651.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-38273",
+   "name": "LEVELS CL+",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/38273",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/38273/levels-c--302938-4a6a7115e2.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-28962",
+   "name": "XMAX-GARMIN01-GTR4",
+   "author": "Mixmaxmux",
+   "source": "https://amazfitwatchfaces.com/gtr/view/28962",
+   "versions": [
+    {
+     "name": "xmax-garmin01-gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28962/xmax-garmin01-gtr4-31779-bf9c113f0a.zip"
+    },
+    {
+     "name": "xmax-garmin02-gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28962/xmax-garmin02-gtr4-31779-f788cbbe0e.zip"
+    },
+    {
+     "name": "xmax-garmin02-black-gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/28962/xmax-garmin02-black-gtr4-31779-04c5637189.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-36713",
+   "name": "Amazfit Echo",
+   "author": "ZduneX25",
+   "source": "https://amazfitwatchfaces.com/gtr/view/36713",
+   "versions": [
+    {
+     "name": "echo 466x466 v1.1",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/36713/echo_466x466_v1.1-695412-a0f3cd9963.zip"
+    },
+    {
+     "name": "echo 466x466 v1.0",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/36713/echo_466x466_v1.0-695412-3fe1823d49.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-34063",
+   "name": "Elemnt V.1.0.8",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/34063",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34063/elemnt_1.0.8-576541-4ca682399f.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-34677",
+   "name": "OMG 61",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/34677",
+   "versions": [
+    {
+     "name": "omg 61 minaod- v2",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34677/omg_61_minaod-_v2-302938-dde755f74c.zip"
+    },
+    {
+     "name": "omg 61 minaod",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34677/omg_61_minaod-302938-1374e2b7a1.zip"
+    },
+    {
+     "name": "omg 61 minaod-fahrenheit",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34677/omg_61_minaod-fahrenheit-302938-d5432aa7fd.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-33573",
+   "name": "Bisel V.1.0.15",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/33573",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/33573/bisel_1.0.15-576541-f6c942e147.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-37810",
+   "name": "SRACE4_GTR4 V.1.0.6",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/37810",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/37810/srace4_gtr4_1.0.6-576541-ed2921d8d1.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-37368",
+   "name": "SWF-P350_by adni18",
+   "author": "adni18",
+   "source": "https://amazfitwatchfaces.com/gtr/view/37368",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/37368/swf-p350_gtr_4-775986-e30ec7deb2.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-27286",
+   "name": "IWC Chrono",
+   "author": "Superwitschi",
+   "source": "https://amazfitwatchfaces.com/gtr/view/27286",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/27286/iwc_gtr_4-296136-d1788461cc.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-34152",
+   "name": "Cheetah",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/34152",
+   "versions": [
+    {
+     "name": "cheetah gtr 4 faod",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34152/cheetah_gtr_4_faod-302938-fe236924a3.zip"
+    },
+    {
+     "name": "cheetah gtr 4 minaod",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34152/cheetah_gtr_4_minaod-302938-9c39bf7d04.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-33544",
+   "name": "Esporte V.1.0.5",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/33544",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/33544/esporte_1.0.5-576541-308a5f1e30.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-32746",
+   "name": "PLY v.1.0.11",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/32746",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/32746/ply_1.0.11-576541-b541253fce.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-34890",
+   "name": "Dots_en_v1",
+   "author": "Neposeda",
+   "source": "https://amazfitwatchfaces.com/gtr/view/34890",
+   "versions": [
+    {
+     "name": "dots en v1.1",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34890/dots_en_v1.1-701876-4e80444869.zip"
+    },
+    {
+     "name": "dots en v1",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34890/dots_en_v1-701876-a5298f4c5f.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-32038",
+   "name": "Amazfit Ocean",
+   "author": "ZduneX25",
+   "source": "https://amazfitwatchfaces.com/gtr/view/32038",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/32038/ocean_gtr4-695412-3f3797fe2f.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-30057",
+   "name": "BENE GTR 4",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/30057",
+   "versions": [
+    {
+     "name": "bene gtr4-white",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30057/bene_gtr4-white-302938-cade43ee4f.zip"
+    },
+    {
+     "name": "bene gtr4-red",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30057/bene_gtr4-red-302938-0cccf79e1d.zip"
+    },
+    {
+     "name": "bene gtr4-yellow",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30057/bene_gtr4-yellow-302938-8039f641f7.zip"
+    },
+    {
+     "name": "bene gtr4-blue",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30057/bene_gtr4-blue-302938-dadfe06ae4.zip"
+    },
+    {
+     "name": "bene gtr4-orange",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30057/bene_gtr4-orange-302938-bc55ad921e.zip"
+    },
+    {
+     "name": "bene gtr4-cyan",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30057/bene_gtr4-cyan-302938-ee1285dcb8.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-37456",
+   "name": "BLUE REPUBLIC",
+   "author": "StarScreaM",
+   "source": "https://amazfitwatchfaces.com/gtr/view/37456",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/37456/blue_republic-6979-ee50141eae.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-35988",
+   "name": "L.E.A.F GTR 4",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/35988",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/35988/l.e.a.f-302938-153794c274.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-37351",
+   "name": "ROLEX v.2 by adni18",
+   "author": "adni18",
+   "source": "https://amazfitwatchfaces.com/gtr/view/37351",
+   "versions": [
+    {
+     "name": "rolex black by adni18 gtr 4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/37351/rolex_black_by_adni18_gtr_4-775986-8b911328db.zip"
+    },
+    {
+     "name": "rolex blue by adni18 gtr 4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/37351/rolex_blue_by_adni18_gtr_4-775986-fe79b2004b.zip"
+    },
+    {
+     "name": "rolex red by adni18 gtr 4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/37351/rolex_red_by_adni18_gtr_4-775986-ab44eb329b.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-36938",
+   "name": "GTR 4 Garmin IQ",
+   "author": "andydinh",
+   "source": "https://amazfitwatchfaces.com/gtr/view/36938",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/36938/gaminiq_gtr_4-658270-411a788989.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-31046",
+   "name": "Digital Glow Special",
+   "author": "DopeWatch",
+   "source": "https://amazfitwatchfaces.com/gtr/view/31046",
+   "versions": [
+    {
+     "name": "digital glow special without anim",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/31046/digital_glow_special_without_anim-720325-8b2f120915.zip"
+    },
+    {
+     "name": "digital glow special",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/31046/digital_glow_special-720325-7d084765bb.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-30430",
+   "name": "ZK TR162",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/30430",
+   "versions": [
+    {
+     "name": "zk tr162-faod",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30430/zk_tr162-faod-302938-0974822b56.zip"
+    },
+    {
+     "name": "zk tr162-minaod",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30430/zk_tr162-minaod-302938-cbcb670c05.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-38223",
+   "name": "Dichotomy",
+   "author": "KunaiMaster",
+   "source": "https://amazfitwatchfaces.com/gtr/view/38223",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/38223/dichotomy-763206-8c5094fd05.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-32758",
+   "name": "Trex Ultra for GTR 4",
+   "author": "mlbl",
+   "source": "https://amazfitwatchfaces.com/gtr/view/32758",
+   "versions": [
+    {
+     "name": "trex ultra for gtr4 by mlbl",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/32758/trex_ultra_for_gtr4_by_mlbl-729735-8bf0d00ae6.zip"
+    },
+    {
+     "name": "trex ultra for gtr4 by mlbl - digital on",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/32758/trex_ultra_for_gtr4_by_mlbl_-_digital_on-729735-91fdaca450.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-34027",
+   "name": "SENSE",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/34027",
+   "versions": [
+    {
+     "name": "sense minaod",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34027/sense_minaod-302938-7883d94e87.zip"
+    },
+    {
+     "name": "sense faod",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34027/sense_faod-302938-2d792a0316.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-32364",
+   "name": "Amazfit Classic",
+   "author": "ZduneX25",
+   "source": "https://amazfitwatchfaces.com/gtr/view/32364",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/32364/classic_gtr4-695412-086bf9ba78.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-29182",
+   "name": "RZ215 Red",
+   "author": "NanR20",
+   "source": "https://amazfitwatchfaces.com/gtr/view/29182",
+   "versions": [
+    {
+     "name": "rz215 faod gtr4 2.2",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/29182/rz215_faod_gtr4_2.2-687861-579b4db004.zip"
+    },
+    {
+     "name": "rz215 maod-gtr4 2.2",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/29182/rz215_maod-gtr4_2.2-687861-8d0921aef9.zip"
+    },
+    {
+     "name": "rz215 faod-gtr4-us 2.2",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/29182/rz215_faod-gtr4-us_2.2-687861-256dcbda37.zip"
+    },
+    {
+     "name": "rz215 maod-gtr4-us 2.2",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/29182/rz215_maod-gtr4-us_2.2-687861-f59f40fce9.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-34434",
+   "name": "Ghepardo V.1.0.7",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/34434",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34434/ghepardo_1.0.7-576541-0e19392fe7.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-30979",
+   "name": "RETRO DIGITAL v2.2",
+   "author": "DopeWatch",
+   "source": "https://amazfitwatchfaces.com/gtr/view/30979",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30979/retro_digital_v2.2-720325-8f7ed0514f.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-39248",
+   "name": "Simple Black",
+   "author": "Drakowed",
+   "source": "https://amazfitwatchfaces.com/gtr/view/39248",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/39248/simple_gtr4-474447-73d6203599.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-38690",
+   "name": "Stripes_GTR4 V.1.0.1",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/38690",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/38690/stripes_gtr4_1.0.1-576541-b3e5d763f1.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-34009",
+   "name": "XMAX-COROS01-GTR4",
+   "author": "Mixmaxmux",
+   "source": "https://amazfitwatchfaces.com/gtr/view/34009",
+   "versions": [
+    {
+     "name": "xmax-coros01-180-gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34009/xmax-coros01-180-gtr4-31779-7b264bc402.zip"
+    },
+    {
+     "name": "xmax-coros01-gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34009/xmax-coros01-gtr4-31779-9af1d0f303.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-36482",
+   "name": "ADNI18-08",
+   "author": "adni18",
+   "source": "https://amazfitwatchfaces.com/gtr/view/36482",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/36482/adni18-08_update-2-775986-98a14caebc.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-35910",
+   "name": "Garmin Tactix gray",
+   "author": "andydinh",
+   "source": "https://amazfitwatchfaces.com/gtr/view/35910",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/35910/amazfit-garmin_gtr_4-658270-b5069edfec.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-35488",
+   "name": "Amazfit Balance",
+   "author": "StarScreaM",
+   "source": "https://amazfitwatchfaces.com/gtr/view/35488",
+   "versions": [
+    {
+     "name": "amazfit balance",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/35488/amazfit_balance-6979-87a5c789ff.zip"
+    },
+    {
+     "name": "amazfit balance bounce",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/35488/amazfit_balance_bounce-6979-adc6275fab.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-34081",
+   "name": "Amazfit Cheetah",
+   "author": "Avoska1988",
+   "source": "https://amazfitwatchfaces.com/gtr/view/34081",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34081/amazfit_cheetah_gtr_4-703438-082a5ee2eb.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-33152",
+   "name": "Amazfit Rotation",
+   "author": "ZduneX25",
+   "source": "https://amazfitwatchfaces.com/gtr/view/33152",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/33152/rotation_gtr4-695412-98932fdf93.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-34070",
+   "name": "Casio Illuminator",
+   "author": "Avoska1988",
+   "source": "https://amazfitwatchfaces.com/gtr/view/34070",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34070/casio_illuminator-703438-c2e902c5aa.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-39165",
+   "name": "Talex GTR4",
+   "author": "Drakowed",
+   "source": "https://amazfitwatchfaces.com/gtr/view/39165",
+   "versions": [
+    {
+     "name": "talexv2",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/39165/talexv2-474447-8a3af94ae5.zip"
+    },
+    {
+     "name": "talex",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/39165/talex-474447-0fe30be403.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-33314",
+   "name": "Velocimetro V2 v.1.0.8",
+   "author": "T_5",
+   "source": "https://amazfitwatchfaces.com/gtr/view/33314",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/33314/velocimetro_v2_1.0.8-576541-b3880da3c9.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-36680",
+   "name": "Amazfit Rotation 2",
+   "author": "ZduneX25",
+   "source": "https://amazfitwatchfaces.com/gtr/view/36680",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/36680/rotation2_466x466_v1.0-695412-eaad03b167.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-29008",
+   "name": "Regardner",
+   "author": "NanR20",
+   "source": "https://amazfitwatchfaces.com/gtr/view/29008",
+   "versions": [
+    {
+     "name": "regardner red stripe-gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/29008/regardner_red_stripe-gtr4-687861-75056c57cd.zip"
+    },
+    {
+     "name": "regardner blue stripe-gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/29008/regardner_blue_stripe-gtr4-687861-680ba5c2fd.zip"
+    },
+    {
+     "name": "regardner white stripe-gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/29008/regardner_white_stripe-gtr4-687861-635187ba65.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-34511",
+   "name": "M23 GTR4",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/34511",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34511/m23_gtr_4-302938-d2931fc898.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-30858",
+   "name": "HDCB GTR",
+   "author": "mirda69",
+   "source": "https://amazfitwatchfaces.com/gtr/view/30858",
+   "versions": [
+    {
+     "name": "hdcb gtr-faod",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30858/hdcb_gtr-faod-302938-2c1dce8aae.zip"
+    },
+    {
+     "name": "hdcb gtr-mnaod",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/30858/hdcb_gtr-mnaod-302938-b43e5a1d5b.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-37697",
+   "name": "Anerto",
+   "author": "TRK88PL",
+   "source": "https://amazfitwatchfaces.com/gtr/view/37697",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/37697/anerto_gtr_4-720032-4540571c0c.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-37315",
+   "name": "Amazfit Chrono",
+   "author": "ZduneX25",
+   "source": "https://amazfitwatchfaces.com/gtr/view/37315",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/37315/chrono_466x466_v1.0-695412-4da2311f98.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-27382",
+   "name": "Grand_Seiko",
+   "author": "felixdearmas2012",
+   "source": "https://amazfitwatchfaces.com/gtr/view/27382",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/27382/grand_seiko09112022-1883-c2ab566101.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-35374",
+   "name": "Amazfit Perpetual",
+   "author": "ZduneX25",
+   "source": "https://amazfitwatchfaces.com/gtr/view/35374",
+   "versions": [
+    {
+     "name": "perpetual gtr4 v1.1",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/35374/perpetual_gtr4_v1.1-695412-98296c3686.zip"
+    },
+    {
+     "name": "perpetual gtr4 hotfix",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/35374/perpetual_gtr4_hotfix-695412-d173b47ff8.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-29217",
+   "name": "FLIP X",
+   "author": "NanR20",
+   "source": "https://amazfitwatchfaces.com/gtr/view/29217",
+   "versions": [
+    {
+     "name": "flip x blue-gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/29217/flip_x_blue-gtr4-687861-aa9624defd.zip"
+    },
+    {
+     "name": "flip x red-gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/29217/flip_x_red-gtr4-687861-4e58d69558.zip"
+    },
+    {
+     "name": "flip x cyan-gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/29217/flip_x_cyan-gtr4-687861-7453d3be4d.zip"
+    },
+    {
+     "name": "flip x green-gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/29217/flip_x_green-gtr4-687861-f0fb36ac0a.zip"
+    },
+    {
+     "name": "flip x yellow-gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/29217/flip_x_yellow-gtr4-687861-d117b47e4c.zip"
+    },
+    {
+     "name": "flip x white-gtr4",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/29217/flip_x_white-gtr4-687861-2a740d891f.zip"
+    }
+   ]
+  },
+  {
+   "id": "awf-34685",
+   "name": "Breitling Exospace",
+   "author": "Superwitschi",
+   "source": "https://amazfitwatchfaces.com/gtr/view/34685",
+   "versions": [
+    {
+     "name": "Standard",
+     "url": "https://amazfitwatchfaces.com/dl/gtr/zip/34685/breitling_exospace-296136-03073ed26f.zip"
+    }
+   ]
+  }
+ ]
+}
