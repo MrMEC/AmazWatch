@@ -266,7 +266,7 @@ if PART in ("make", "clock", "panel", "figure"):
     if PART == "figure":
         tap("Reset"); y = find("Drag, pinch or twist")[1] + 480
         twist(540, y, 200, 45, 40, 1.4); shot("twist-on")
-        tap("Reset"); tap("Rotate when pinching"); check("Drag or pinch" in texts(), "switch turns twisting off")
+        tap("Reset"); sh("shell", "input", "tap", "965", str(find("Rotate when pinching")[1])); time.sleep(2); check("Drag or pinch" in texts(), "switch turns twisting off")
         twist(540, y, 200, 45, 40, 1.4); shot("twist-off")
     settings(); tap("Dark"); shot("settings-over-crop"); tap("Back"); shot("crop-after-settings")
     tap("Reset"); tap("Detect parts")
