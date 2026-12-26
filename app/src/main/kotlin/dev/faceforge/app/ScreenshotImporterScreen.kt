@@ -53,6 +53,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
@@ -69,12 +70,15 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.FontStyle
+import dev.faceforge.core.HandCut
 import dev.faceforge.core.HandPose
 import dev.faceforge.core.Meter
 import dev.faceforge.core.MeterShape
+import dev.faceforge.core.RgbaImage
 import dev.faceforge.core.TextElement
 import kotlin.math.PI
 import kotlin.math.abs
@@ -139,14 +143,16 @@ private fun CropStep(state: FaceState, model: FaceViewModel, pick: () -> Unit) {
     val photo = state.photo ?: return
     var crop by remember(photo) { mutableStateOf(CropTransform()) }
     var window by remember { mutableFloatStateOf(0f) }
+    val rotate by model.preferences.rotate.collectAsStateWithLifecycle()
 
     Text("Fit to circle", style = MaterialTheme.typography.headlineMedium)
-    Text("Drag, pinch or twist", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(if (rotate) "Drag, pinch or twist" else "Drag or pinch", color = MaterialTheme.colorScheme.onSurfaceVariant)
     Canvas(
         Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds().background(Color.Black)
             .onSizeChanged { window = it.width.toFloat() }
-            .pointerInput(photo) {
-                detectTransformGestures { centroid, pan, zoom, rotation ->
+            .pointerInput(photo, rotate) {
+                detectTransformGestures { centroid, pan, zoom, twist ->
+                    val rotation = if (rotate) twist else 0f
                     // Zoom and rotate around the fingers, not around the middle of the picture.
                     val cx = centroid.x - size.width / 2f
                     val cy = centroid.y - size.height / 2f
@@ -179,6 +185,7 @@ private fun CropStep(state: FaceState, model: FaceViewModel, pick: () -> Unit) {
         drawLine(Color.White, Offset(c - arm, c), Offset(c + arm, c), 1.dp.toPx())
         drawLine(Color.White, Offset(c, c - arm), Offset(c, c + arm), 1.dp.toPx())
     }
+    LabelledSwitch("Rotate when pinching", rotate, model.preferences::setRotate)
     Button(
         onClick = { model.confirmCrop(crop, window) },
         enabled = window > 0f,
@@ -245,6 +252,8 @@ private enum class Grab { MOVE, RESIZE, HAND_TIP }
 private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
     val picture = state.croppedBitmap ?: return
     val image = remember(picture) { picture.asImageBitmap() }
+    val shapes = HandPart.entries.mapNotNull { part -> state.layout.hands?.pose(part)?.cut?.let { part to it } }
+    val cuts = remember(shapes) { shapes.map { (part, cut) -> part to cut.overlay() } }
     val current by rememberUpdatedState(state)
     val screen = model.spec.screenSize
 
@@ -291,6 +300,7 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
                             }
                         }
                         is Selection.Hand -> {
+                            if (how != Grab.HAND_TIP) return@detectDragGestures
                             val hands = current.layout.hands ?: return@detectDragGestures
                             val pose = hands.pose(selection.part) ?: return@detectDragGestures
                             val dx = position.x - hands.centerX
@@ -310,6 +320,10 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
         val scale = size.width / screen
         drawImage(image, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
         state.layout.meters.forEach { drawMeter(it.shape, state.selection == Selection.Bar(it.id), scale) }
+        cuts.forEach { (part, shape) ->
+            val color = if (state.selection == Selection.Hand(part)) SELECTED else NORMAL
+            drawImage(shape, dstSize = IntSize(size.width.toInt(), size.height.toInt()), alpha = 0.6f, colorFilter = ColorFilter.tint(color))
+        }
         state.layout.hands?.let { drawHands(it, state.selection, scale) }
         state.layout.texts.forEach { drawBox(it, state.selection == Selection.Text(it.id), scale) }
     }
@@ -350,14 +364,18 @@ private fun DrawScope.drawHands(hands: AnalogHands, selection: Selection?, scale
         val pose = hands.pose(part) ?: continue
         val color = if (selection == Selection.Hand(part)) SELECTED else NORMAL
         val tip = hands.tip(pose) * scale
-        drawLine(color.copy(alpha = 0.45f), center, tip, pose.halfWidth * 2 * scale, StrokeCap.Round)
+        if (pose.cut == null) drawLine(color.copy(alpha = 0.45f), center, tip, pose.halfWidth * 2 * scale, StrokeCap.Round)
         drawLine(color, center, tip, 1.5.dp.toPx())
         drawCircle(color, 7.dp.toPx(), tip)
     }
     drawCircle(Color.White, 4.dp.toPx(), center, style = Stroke(1.5.dp.toPx()))
 }
 
-private fun AnalogHands.pose(part: HandPart): HandPose? = when (part) {
+/** The shape of a cut out hand, to be tinted. */
+private fun HandCut.overlay() =
+    RgbaImage(pixels.width, pixels.height, IntArray(pixels.bits.size) { if (pixels.bits[it]) -1 else 0 }).toBitmap().asImageBitmap()
+
+fun AnalogHands.pose(part: HandPart): HandPose? = when (part) {
     HandPart.HOUR -> hour
     HandPart.MINUTE -> minute
     HandPart.SECOND -> second
@@ -380,6 +398,9 @@ private fun hit(state: FaceState, p: Offset, slop: Float): Pair<Selection, Grab>
         HandPart.entries.mapNotNull { part -> hands.pose(part)?.let { part to (hands.tip(it) - p).getDistance() } }
             .filter { it.second < slop }.minByOrNull { it.second }
             ?.let { return Selection.Hand(it.first) to Grab.HAND_TIP }
+    }
+    state.layout.hands?.let { hands ->
+        HandPart.entries.firstOrNull { part -> hands.pose(part)?.cut?.pixels?.get(p.x.toInt(), p.y.toInt()) == true }?.let { return Selection.Hand(it) to Grab.MOVE }
     }
     val margin = slop / 3
     fun near(box: dev.faceforge.core.Box, by: Float) = p.x in box.x - by..box.x + box.w + by && p.y in box.y - by..box.y + box.h + by
@@ -446,6 +467,13 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
                 }
                 TextButton(onClick = model::deleteSelection) { Text("Delete") }
             }
+            if (pose.cut != null) {
+                Text("Size ${(pose.size * 100).roundToInt()}%")
+                Slider(pose.size.toFloat(), { model.setHand(selection.part, pose.copy(size = it.toDouble())) }, valueRange = 0.5f..1.2f)
+                Text("Center ${hands.centerX}, ${hands.centerY}")
+                Nudges(model::movePivot)
+                return
+            }
             Text("Thickness ${pose.halfWidth * 2} px")
             Slider(
                 pose.halfWidth.toFloat(), { model.setHand(selection.part, pose.copy(halfWidth = it.roundToInt())) }, valueRange = 1f..24f,
@@ -454,6 +482,7 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
             Slider(pose.tail.toFloat(), { model.setHand(selection.part, pose.copy(tail = it.roundToInt())) }, valueRange = 0f..90f)
             Text("Center ${hands.centerX}, ${hands.centerY}")
             Nudges(model::movePivot)
+            TextButton(onClick = { model.cutOut(selection.part) }) { Text("Cut out arm") }
         }
     }
 }

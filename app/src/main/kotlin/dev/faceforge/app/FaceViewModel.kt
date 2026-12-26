@@ -12,6 +12,7 @@ import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.DeviceSpec
 import dev.faceforge.core.FaceBuilder
 import dev.faceforge.core.FaceServer
+import dev.faceforge.core.FigureHandFinder
 import dev.faceforge.core.HandPose
 import dev.faceforge.core.MeterFinder
 import dev.faceforge.core.MeterLinker
@@ -33,6 +34,10 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 enum class Step { HOME, CROP, EDIT, INSTALL }
 
@@ -246,6 +251,23 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             HandPart.SECOND -> hands.copy(second = pose)
         }
         layout.copy(hands = changed.takeIf { it.all.isNotEmpty() })
+    }
+
+    /** Turns a plain hand into the shape its tip points at in the picture. */
+    fun cutOut(part: HandPart) {
+        val image = state.value.cropped ?: return
+        val hands = state.value.layout.hands ?: return
+        val pose = hands.pose(part) ?: return
+        work("Cutting out") {
+            val cut = withContext(Dispatchers.Default) {
+                val rad = pose.angle * PI / 180
+                FigureHandFinder.cutAt(
+                    image, hands.centerX, hands.centerY,
+                    (hands.centerX + pose.length * sin(rad)).roundToInt(), (hands.centerY - pose.length * cos(rad)).roundToInt(),
+                )
+            }
+            if (cut == null) say("No arm found there. Move the tip onto its fingertip.") else setHand(part, cut)
+        }
     }
 
     fun movePivot(dx: Int, dy: Int) = editLayout { layout ->
