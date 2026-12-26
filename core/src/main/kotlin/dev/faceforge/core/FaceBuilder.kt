@@ -26,7 +26,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         }
         if (layout.texts.isNotEmpty()) {
             val mask = Mask(spec.screenSize, spec.screenSize)
-            layout.texts.forEach { mask.addBox(it.box, grow = 4) }
+            layout.texts.forEach { mask.addBox(it.box, grow = (it.box.h * 3 / 10).coerceIn(4, 6)) } // commas hang below the digits
             // Keeps the colour of a bar from running into the place of the text above it. Its blocks are drawn again below.
             layout.meters.forEach { if (it.shape !is MeterShape.Arc) mask.addBox(it.shape.bounds, grow = 2) }
             clean = Inpainter.fillSmooth(clean, mask)
