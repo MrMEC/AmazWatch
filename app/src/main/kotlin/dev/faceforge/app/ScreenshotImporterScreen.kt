@@ -75,8 +75,11 @@ import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.FontStyle
 import dev.faceforge.core.HandPose
+import dev.faceforge.core.Meter
+import dev.faceforge.core.MeterShape
 import dev.faceforge.core.TextElement
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -212,7 +215,7 @@ private fun EditStep(state: FaceState, model: FaceViewModel) {
     }
     Button(
         onClick = model::build,
-        enabled = state.layout.texts.isNotEmpty() || state.layout.hands != null,
+        enabled = state.layout.texts.isNotEmpty() || state.layout.hands != null || state.layout.meters.isNotEmpty(),
         modifier = Modifier.fillMaxWidth(),
     ) { Text("Build watch face") }
     TextButton(onClick = { askAi = true }) { Text("Detect with AI") }
@@ -277,6 +280,7 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
                     // Work from the starting box so rounding to whole pixels never accumulates.
                     val moved = position - startPoint
                     when (selection) {
+                        is Selection.Bar -> Unit // stays where the picture has it
                         is Selection.Text -> startElement?.let { start ->
                             model.updateText(selection.id) {
                                 it.copy(
@@ -307,6 +311,7 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
     ) {
         val scale = size.width / screen
         drawImage(image, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+        state.layout.meters.forEach { drawMeter(it.shape, state.selection == Selection.Bar(it.id), scale) }
         state.layout.hands?.let { drawHands(it, state.selection, scale) }
         state.layout.texts.forEach { drawBox(it, state.selection == Selection.Text(it.id), scale) }
     }
@@ -322,6 +327,23 @@ private fun DrawScope.drawBox(element: TextElement, selected: Boolean, scale: Fl
     drawRect(color.copy(alpha = 0.18f), topLeft, area)
     drawRect(color, topLeft, area, style = Stroke(if (selected) 2.5.dp.toPx() else 1.5.dp.toPx()))
     if (selected) drawCircle(color, 7.dp.toPx(), topLeft + Offset(area.width, area.height))
+}
+
+private fun DrawScope.drawMeter(shape: MeterShape, selected: Boolean, scale: Float) {
+    val color = if (selected) SELECTED else NORMAL
+    val stroke = Stroke(if (selected) 2.5.dp.toPx() else 1.5.dp.toPx())
+    if (shape is MeterShape.Arc) {
+        for (edge in listOf(-1, 1)) {
+            val radius = (shape.radius + edge * (shape.width / 2f + 2)) * scale
+            drawArc(
+                color, shape.start - 90f, shape.sweep.toFloat(), false,
+                Offset(shape.centerX * scale - radius, shape.centerY * scale - radius), Size(radius * 2, radius * 2), style = stroke,
+            )
+        }
+    } else {
+        val box = shape.bounds
+        drawRect(color, Offset((box.x - 2) * scale, (box.y - 2) * scale), Size((box.w + 4) * scale, (box.h + 4) * scale), style = stroke)
+    }
 }
 
 private fun DrawScope.drawHands(hands: AnalogHands, selection: Selection?, scale: Float) {
@@ -365,7 +387,12 @@ private fun hit(state: FaceState, p: Offset, slop: Float): Pair<Selection, Grab>
     return texts.sortedBy { it.box.w * it.box.h }.firstOrNull {
         p.x >= it.box.x - margin && p.x <= it.box.x + it.box.w + margin &&
             p.y >= it.box.y - margin && p.y <= it.box.y + it.box.h + margin
-    }?.let { Selection.Text(it.id) to Grab.MOVE }
+    }?.let { Selection.Text(it.id) to Grab.MOVE } ?: state.layout.meters.firstOrNull { meter ->
+        when (val shape = meter.shape) {
+            is MeterShape.Arc -> abs(hypot(p.x - shape.centerX, p.y - shape.centerY) - shape.radius) < shape.width / 2f + margin
+            else -> shape.bounds.let { p.x in it.x - margin..it.x + it.w + margin && p.y in it.y - margin..it.y + it.h + margin }
+        }
+    }?.let { Selection.Bar(it.id) to Grab.MOVE }
 }
 
 @Composable
@@ -384,12 +411,31 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
             }
             Nudges { dx, dy -> model.updateText(element.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
             ChipRow {
+                element.typefaces.forEach { name ->
+                    FilterChip(element.typeface == name, { model.updateText(element.id) { it.copy(typeface = name) } }, { Text(fontLabel(name)) })
+                }
                 FontStyle.entries.forEach { font ->
-                    FilterChip(element.font == font, { model.updateText(element.id) { it.copy(font = font) } }, { Text(font.label) })
+                    FilterChip(
+                        element.typeface == null && element.font == font,
+                        { model.updateText(element.id) { it.copy(font = font, typeface = null) } }, { Text(font.label) },
+                    )
                 }
             }
             Swatches(element.color) { color -> model.updateText(element.id) { it.copy(color = color) } }
-            TextButton(onClick = { model.resampleColor(element.id) }) { Text("Match color") }
+            TextButton(onClick = { model.matchPicture(element.id) }) { Text("Match color and font") }
+        }
+        is Selection.Bar -> {
+            val meter = state.layout.meters.firstOrNull { it.id == selection.id } ?: return
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Progress bar", style = MaterialTheme.typography.titleMedium)
+                    if (meter.confidence < 0.6f) Text("Best guess", color = MaterialTheme.colorScheme.primary)
+                }
+                TextButton(onClick = model::deleteSelection) { Text("Delete") }
+            }
+            ChipRow {
+                Meter.KINDS.forEach { kind -> FilterChip(meter.kind == kind, { model.setMeter(meter.id, kind) }, { Text(Meter.label(kind)) }) }
+            }
         }
         is Selection.Hand -> {
             val hands = state.layout.hands ?: return

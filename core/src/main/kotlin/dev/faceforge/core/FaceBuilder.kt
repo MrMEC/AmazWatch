@@ -16,7 +16,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         val source = screenshot.circularMasked()
 
         // 1. Remove hands along the dial's own rings, then text with a smooth fill.
-        var clean = source
+        var clean = source.copy()
         val hands = layout.hands
         if (hands != null && hands.all.isNotEmpty()) {
             val mask = Mask(spec.screenSize, spec.screenSize)
@@ -27,8 +27,12 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         if (layout.texts.isNotEmpty()) {
             val mask = Mask(spec.screenSize, spec.screenSize)
             layout.texts.forEach { mask.addBox(it.box, grow = 4) }
+            // Keeps the colour of a bar from running into the place of the text above it. Its blocks are drawn again below.
+            layout.meters.forEach { if (it.shape !is MeterShape.Arc) mask.addBox(it.shape.bounds, grow = 2) }
             clean = Inpainter.fillSmooth(clean, mask)
         }
+
+        val painted = layout.meters.associate { it.id to MeterPainter.paint(source, clean, it) }
 
         // 2. Hand sprites. Text right beside a hand must not be lifted along with it.
         val liftable = source.copy()
@@ -60,7 +64,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             }
             HandSprites(sprite(h.hour), sprite(h.minute), sprite(h.second))
         }
-        return FaceAssets(clean.circularMasked(), layout.texts.associate { it.id to glyphSet(it) }, sprites)
+        return FaceAssets(clean.circularMasked(), layout.texts.associate { it.id to glyphSet(it) }, sprites, painted)
     }
 
     /** The hand's usual colour, read along its middle where no text is in the way. */
@@ -79,7 +83,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
     /** A screenshot only shows a few digits, so all glyphs are redrawn in a matching colour, size and style. */
     private fun glyphSet(element: TextElement): GlyphSet {
         val height = element.box.h.coerceIn(10, 220)
-        fun draw(text: String, cell: Int? = null) = glyphs.render(text, height, element.color, element.font, cell)
+        fun draw(text: String, cell: Int? = null) = glyphs.render(text, height, element, cell)
         fun digits(): List<RgbaImage> {
             val cell = (0..9).maxOf { draw(it.toString()).width }
             return (0..9).map { draw(it.toString(), cell) }

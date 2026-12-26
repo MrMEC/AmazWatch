@@ -1,8 +1,12 @@
 package dev.faceforge.app
 
+import android.graphics.Bitmap
+import android.graphics.Rect
 import android.util.Base64
+import android.util.Log
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.Box
@@ -27,6 +31,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.abs
 
 data class Detection(val texts: List<TextElement>, val hands: AnalogHands?)
 
@@ -37,25 +42,18 @@ fun interface FaceDetector {
 /** Default: runs entirely on the phone. ML Kit reads the text, [ClockFinder] and [HandDetector] find the time by its shape. */
 class OnDeviceDetector(private val spec: DeviceSpec) : FaceDetector {
     override suspend fun detect(image: RgbaImage): Detection {
-        // Reading at 2x helps with the small text in complications.
-        val zoom = 2
         val bitmap = image.toBitmap()
-        val large = android.graphics.Bitmap.createScaledBitmap(bitmap, image.width * zoom, image.height * zoom, true)
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val result = try {
-            suspendCancellableCoroutine { continuation ->
-                recognizer.process(InputImage.fromBitmap(large, 0))
-                    .addOnSuccessListener { continuation.resume(it) }
-                    .addOnFailureListener { continuation.resumeWithException(it) }
-            }
+        val hits = try {
+            // Once as a whole, then closer up in overlapping parts, because small values are easily missed.
+            val part = image.width * 3 / 5
+            val far = image.width - part
+            recognizer.read(bitmap, Box(0, 0, image.width, image.height), 2) +
+                listOf(0 to 0, far to 0, 0 to far, far to far).flatMap { (x, y) -> recognizer.read(bitmap, Box(x, y, part, part), 4) }
         } finally {
             recognizer.close()
         }
-        val hits = result.textBlocks.flatMap { it.lines }.mapNotNull { line ->
-            fun hit(text: String, at: android.graphics.Rect, words: List<TextHit> = emptyList()) =
-                TextHit(text, Box(at.left / zoom, at.top / zoom, at.width() / zoom, at.height() / zoom), words)
-            line.boundingBox?.let { at -> hit(line.text, at, line.elements.mapNotNull { e -> e.boundingBox?.let { hit(e.text, it) } }) }
-        }
+        Log.i("AmazWatch", "Read: " + hits.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" })
         return withContext(Dispatchers.Default) {
             val clock = ClockFinder.find(image)
             val guesses = TextClassifier.classify(hits, spec, clock)
@@ -68,10 +66,37 @@ class OnDeviceDetector(private val spec: DeviceSpec) : FaceDetector {
                     color = ColorPicker.textColor(image, box),
                     font = if (guess.kind == null) FontStyle.BOLD else FontStyle.SANS,
                     confidence = guess.confidence,
+                    read = guess.text,
+                    // Lined up with its caption: a longer value then grows to the right.
+                    fromLeft = guess.kind != null && hits.any { abs(it.box.x - box.x) <= 3 && abs(it.box.centerY - box.centerY) in box.h * 2 / 3..box.h * 2 && it.box.w != box.w },
                 )
             }
             Detection(texts, HandDetector.detect(image, spec.center, spec.center, texts.map { it.box }))
         }
+    }
+}
+
+/** Reads one [area] of the picture, enlarged [zoom] times. */
+private suspend fun TextRecognizer.read(picture: Bitmap, area: Box, zoom: Int): List<TextHit> {
+    val large = Bitmap.createScaledBitmap(Bitmap.createBitmap(picture, area.x, area.y, area.w, area.h), area.w * zoom, area.h * zoom, true)
+    val result = suspendCancellableCoroutine { continuation ->
+        process(InputImage.fromBitmap(large, 0))
+            .addOnSuccessListener { continuation.resume(it) }
+            .addOnFailureListener { continuation.resumeWithException(it) }
+    }
+    return result.textBlocks.flatMap { it.lines }.mapNotNull { line ->
+        fun hit(text: String, at: Rect, words: List<TextHit> = emptyList()) =
+            TextHit(text, Box(area.x + at.left / zoom, area.y + at.top / zoom, at.width() / zoom, at.height() / zoom), words)
+        val at = line.boundingBox ?: return@mapNotNull null
+        // Text at the edge of a part is cut off. Another part has all of it.
+        fun cut(start: Int, end: Int, from: Int, size: Int, whole: Int) = (from > 0 && start < 3 * zoom) || (from + size < whole && end > (size - 3) * zoom)
+        if (cut(at.left, at.right, area.x, area.w, picture.width) || cut(at.top, at.bottom, area.y, area.h, picture.height)) return@mapNotNull null
+        val words = line.elements.flatMap { e ->
+            val whole = listOfNotNull(e.boundingBox?.let { hit(e.text, it) })
+            val letters = e.symbols.mapNotNull { s -> s.boundingBox?.let { hit(s.text, it) } }
+            if (letters.size == e.symbols.size && letters.size > 1) TextHit.words(letters) else whole
+        }
+        hit(line.text, at, words)
     }
 }
 
