@@ -122,6 +122,14 @@ class PipelineTest {
         assertEquals(47, TextBoxSnapper.snap(image, cutOff, both).x)
     }
 
+    @Test fun keepsTheWholeWordWhenAHandCutsIn() {
+        val image = RgbaImage(200, 60).apply { argb.fill(argbOf(255, 16, 34, 58)) }
+        for (y in 20 until 40) for (x in 40 until 90) if (x % 10 < 6) image[x, y] = argbOf(255, 80, 220, 130)
+        for (y in 0 until 60) for (x in 78 until 200) if (x - 78 > y / 2) image[x, y] = -1 // white hand
+        val box = Box(40, 20, 48, 20)
+        assertTrue(TextBoxSnapper.snap(image, box).let { it.x <= 41 && it.w >= 44 })
+    }
+
     @Test fun followsAHandBehindText() {
         // The second hand at 36 s passes under the digital time.
         val found = assertNotNull(HandDetector.detect(dial(10, 9, 36), 233, 233, listOf(Box(150, 290, 166, 44))))
@@ -139,6 +147,61 @@ class PipelineTest {
         val assets = FaceBuilder(spec, awt).build(shot, WatchfaceLayout("t", listOf(text), HandDetector.detect(dial(10, 9, 36), 233, 233)), true, -1)
         val green = assets.hands!!.minute!!.image.argb.count { (it ushr 24) > 60 && it.g > it.r + 60 }
         assertTrue(green < 25, "$green green pixels were lifted with the hand")
+    }
+
+    /** Answers like the watch: checks the size and checksum it was promised, and misses one packet. */
+    private class FakeWatch(val chunk: Int = 1000, val refuse: ByteArray? = null) : FaceTransfer.Link {
+        override val packetSize = 244
+        var received = ByteArray(0)
+        var installed = false
+        private var size = 0
+        private var crc = 0
+        private var hiccup = true
+        private val replies = ArrayDeque<ByteArray>()
+        private fun le(b: ByteArray, at: Int, n: Int) = (0 until n).sumOf { (b[at + it].toLong() and 0xFF) shl (8 * it) }.toInt()
+        private fun ok(command: Int, vararg more: Int) { replies += (listOf(0x10, command, 1) + more.toList()).map { it.toByte() }.toByteArray() }
+
+        override fun command(bytes: ByteArray) {
+            if (refuse != null && refuse[1] == bytes[0]) { replies += refuse; return }
+            when (val command = bytes[0].toInt() and 0xFF) {
+                0xD0 -> { replies += byteArrayOf(0x10, 0x55, 1); ok(command, 0, chunk and 0xFF, chunk shr 8) }
+                0xD2 -> {
+                    check(bytes.size == 14 && bytes[1].toInt() == 8 && le(bytes, 10, 2) == chunk)
+                    size = le(bytes, 2, 4); crc = le(bytes, 6, 4); ok(command)
+                }
+                0xD5 -> { check(java.util.zip.CRC32().apply { update(received) }.value.toInt() == crc); ok(command) }
+                0xD6 -> { installed = true; ok(command) }
+                else -> ok(command)
+            }
+        }
+        override fun data(bytes: ByteArray) {
+            check(bytes.size <= packetSize)
+            received += bytes
+            if (received.size % chunk != 0 && received.size != size) return
+            if (hiccup && received.size >= 2 * chunk) { hiccup = false; received = received.copyOf(chunk) }
+            replies += byteArrayOf(0x10, 0xD4.toByte()) + ByteArray(4) { (received.size ushr (8 * it)).toByte() }
+        }
+        override fun reply() = replies.removeFirst()
+    }
+
+    @Test fun sendsAFaceOverBluetooth() {
+        for (size in listOf(100, 1000, 70_123)) {
+            val file = ByteArray(size) { (it * 7).toByte() }
+            val watch = FakeWatch()
+            val steps = mutableListOf<Float>()
+            FaceTransfer(watch).send(file, steps::add)
+            assertTrue(watch.installed && file.contentEquals(watch.received))
+            assertEquals(1f, steps.last())
+        }
+    }
+
+    @Test fun explainsWhyTheWatchRefused() {
+        fun message(vararg reply: Int) = runCatching {
+            FaceTransfer(FakeWatch(refuse = reply.map { it.toByte() }.toByteArray())).send(ByteArray(10))
+        }.exceptionOrNull()?.message.orEmpty()
+        assertTrue("battery" in message(0x10, 0xD2, 0x22))
+        assertTrue("full" in message(0x10, 0xD3, 0x47))
+        assertTrue("10 d2 05" in message(0x10, 0xD2, 0x05))
     }
 
     @Test fun servesTheFaceToTheSamePhone() {

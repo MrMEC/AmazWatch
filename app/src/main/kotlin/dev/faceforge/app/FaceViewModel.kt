@@ -58,6 +58,8 @@ data class FaceState(
     val online: Boolean = false,
     val serverEvent: FaceServer.Event? = null,
     val busy: String? = null,
+    /** 0..1 while a face is being sent to the watch. */
+    val progress: Float? = null,
     val message: String? = null,
 )
 
@@ -66,6 +68,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     private val builder = FaceBuilder(spec, CanvasGlyphRenderer())
     private val generator = WatchfaceProjectGenerator(spec)
     private val packager = ZpkPackager(generator, spec)
+    private val installer = WatchInstaller(application, spec.bluetoothName)
 
     /** One id per imported screenshot: re-installing an edited face replaces the earlier version. */
     private var projectKey = ""
@@ -205,6 +208,14 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun installOverBluetooth() {
+        val file = state.value.packages?.deviceZip ?: return
+        work("Sending to your watch. Keep it close and leave this screen open.") {
+            installer.install(file) { sent -> mutable.update { it.copy(progress = sent) } }
+            say("Your watch accepted the face. If it is not showing, press and hold the watch screen and swipe to find it.")
+        }
+    }
+
     fun useOnlineLink() {
         val zpk = state.value.packages?.zpk ?: return
         work("Making an online link") {
@@ -234,7 +245,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 mutable.update { it.copy(message = e.message ?: "$label failed") }
             } finally {
-                mutable.update { it.copy(busy = null) }
+                mutable.update { it.copy(busy = null, progress = null) }
             }
         }
     }

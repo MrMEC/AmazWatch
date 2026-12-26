@@ -37,9 +37,10 @@ object TextBoxSnapper {
 
         var left = edge(box.x, -1)
         var right = edge(box.x + box.w - 1, 1)
-        while (left < right && !ink(left)) left++
-        while (right > left && !ink(right)) right--
-        if (right - left < 3) return box // no clear letters: keep what recognition said
+        // Only trim a sliver. More than that means a hand in the box was taken for the letters.
+        val spare = max(3, box.h / 2)
+        (left..min(left + spare, right)).firstOrNull(::ink)?.let { left = it } ?: return box
+        (right downTo max(right - spare, left)).firstOrNull(::ink)?.let { right = it } ?: return box
         return Box(left, box.y, right - left + 1, box.h)
     }
 }
