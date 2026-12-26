@@ -1,26 +1,26 @@
 PASS app opens
 PASS gallery loads
 PASS tutorial text is gone
-gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
 tapped Add to Favorites
 tapped 11 weeks
 tapped Add to My Items
 tapped Menu
 tapped Settings
-settings ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'Wallpaper colors', 'Build number', '17', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+settings ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'Wallpaper colors', 'Build number', '19', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
 PASS build number
 tapped Dark
-settings-dark ['Settings', 'Theme', 'Light', 'System', 'Dark', 'Faces per row', '3', '2', 'Wallpaper colors', 'Build number', '17', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+settings-dark ['Settings', 'Theme', 'Light', 'System', 'Dark', 'Faces per row', '3', '2', 'Wallpaper colors', 'Build number', '19', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
 PASS dark theme
 tapped 3
 tapped Back
-dark-3 ['Gallery', 'Open source (60)', 'Community (241)', 'More', '11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
-card columns {'381', '551', '720', '276', '476', '826', '42', '865'}
-dark-3-scrolled ['11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'Chronos', 'Michał Kareńko', 'Circlock', 'novvember', 'Concentric Data', 'novvember', 'Corsa', 'novvember', 'Duet', 'RTeran', 'Echo', 'novvember']
+dark-3 ['Gallery', 'Open source (60)', 'Community (241)', '11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+card columns {'830', '276', '387', '553', '54', '720'}
+dark-3-scrolled ['Open source (60)', 'Community (241)', '11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'Chronos', 'Michał Kareńko', 'Circlock', 'novvember', 'Concentric Data', 'novvember']
 tapped Favorites
 dark-favorites ['Favorites', '11 weeks', 'novvember', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
 tapped 11 weeks
-dark-face ['Preview of the watch face', '11 weeks', 'novvember · GPL-3.0', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Remove from Favorites', 'Back', 'AmazWatch', 'Menu']
+dark-face ['Preview of the watch face', '11 weeks', 'novvember · GPL-3.0', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Remove from Favorites', 'Back', 'AmazWatch', 'Menu']
 tapped Back
 PASS face page returns to Favorites
 tapped My Items
@@ -38,39 +38,19 @@ tapped Menu
 tapped Settings
 tapped Light
 tapped Back
-light-3 ['Gallery', 'Open source (60)', 'Community (241)', 'More', '11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+light-3 ['Gallery', 'Open source (60)', 'Community (241)', '11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
 PASS light theme
 tapped Menu
 tapped Settings
 tapped System
 tapped 2
-system-dark ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'Wallpaper colors', 'Build number', '17', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+system-dark ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'Wallpaper colors', 'Build number', '19', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
 PASS system theme follows dark phone
 PASS system theme follows light phone
 tapped Back
-light-2 ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Remove from Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+light-2 ['Gallery', 'Open source (60)', 'Community (241)', 'Remove from Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
 tapped Search
-search ['Gallery', 'Open source (1)', 'Community (1)', 'More', 'Add to Favorites', 'Echo', 'novvember', 'Back', 'echo', 'Clear', 'Gallery', 'Create', 'My Items', 'Favorites']
+search ['Gallery', 'Open source (1)', 'Community (1)', 'Add to Favorites', 'Echo', 'novvember', 'Back', 'echo', 'Clear', 'Gallery', 'Create', 'My Items', 'Favorites']
 PASS search filters
-PASS search closes
-tapped Sort and layout
-sheet ['Close sheet', 'Drag handle', 'Sort by', 'Name', 'Maker', 'Default', 'Faces per row', '3', '2']
-tapped Maker
-by-maker ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', 'EveryMeter', 'dtsd', 'Add to Favorites', 'Chronos', 'Michał Kareńko', 'Add to Favorites', 'Tactical', 'mmolotov', 'Remove from Favorites', '11 weeks', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
-PASS sorted by maker
-tapped Sort and layout
-tapped Default
-tapped Menu
-tapped Settings
-tapped Wallpaper colors
-tapped Back
-wallpaper ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Remove from Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
-tapped Menu
-menu ['Install a downloaded face', 'Settings']
-tapped More
-more ['Install a downloaded face', 'Choose the zip or its extracted folder.', 'Folder', 'Zip file']
-tapped Community (241)
-PASS no tutorial text on Community
-PASS no crash logged
-PASS app never froze
-ALL PASSED
+FAIL search closes
+failed ['Gallery', 'Open source (60)', 'Community (241)', 'Remove from Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
