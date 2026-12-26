@@ -1,9 +1,0 @@
-PASS app opens
-home ['Make a face from a screenshot', 'Watch face gallery', 'Open source (60)', 'Community (3)', 'Free faces for the Amazfit GTR 4, shared by their makers. Tap one to install it.', '11 weeks', 'by novvember', 'Anicorn K452 Nemesis', 'by novvember', 'Ara', 'by novvember', 'ASCII', 'by novvember', 'AmazWatch', 'Settings']
-tapped Settings
-settings ['Build number', '12', 'Makes faces for', 'Amazfit GTR 4', 'Back', 'Settings']
-PASS Settings shows build 12
-PASS screen behind Settings is hidden from screen readers
-PASS system back closes Settings
-FAIL gallery loads
-failed ['Make a face from a screenshot', 'Watch face gallery', 'Open source (60)', 'Community (3)', 'Free faces for the Amazfit GTR 4, shared by their makers. Tap one to install it.', '11 weeks', 'by novvember', 'Anicorn K452 Nemesis', 'by novvember', 'Ara', 'by novvember', 'ASCII', 'by novvember', 'AmazWatch', 'Settings']
