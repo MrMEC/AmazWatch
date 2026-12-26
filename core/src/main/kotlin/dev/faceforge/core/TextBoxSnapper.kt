@@ -50,13 +50,18 @@ object TextBoxSnapper {
         }
         val rows = letters.mapNotNull { columns ->
             val inked = (top until bottom).filter { y -> columns.any { colorDistance(image[it, y], color) < 110 } }
-            if (inked.isEmpty()) null else inked.first()..inked.last()
+            if (inked.isEmpty()) null else columns to inked.first()..inked.last()
         }
-        val tallest = rows.maxOfOrNull { it.last - it.first + 1 } ?: return Box(left, box.y, right - left + 1, box.h)
-        val full = rows.filter { it.last - it.first + 1 >= tallest * 0.7 }.sortedBy { it.last - it.first }
+        val tallest = rows.maxOfOrNull { (_, y) -> y.last - y.first + 1 } ?: return Box(left, box.y, right - left + 1, box.h)
+        val full = rows.map { it.second }.filter { it.last - it.first + 1 >= tallest * 0.7 }.sortedBy { it.last - it.first }
         val usual = full[full.size / 2]
         val height = usual.last - usual.first + 1
         if (height < box.h / 2) return Box(left, box.y, right - left + 1, box.h)
+        // A small unit such as "BPM" stands apart from its number, unlike a comma or a degree sign.
+        val end = rows.indices.drop(1).firstOrNull { i ->
+            rows[i].first.first - rows[i - 1].first.last - 1 > height * 0.25 && rows.drop(i).all { (_, y) -> y.last - y.first + 1 < height * 0.7 }
+        }
+        if (end != null) right = rows[end - 1].first.last
         return Box(left, usual.first, right - left + 1, height)
     }
 }

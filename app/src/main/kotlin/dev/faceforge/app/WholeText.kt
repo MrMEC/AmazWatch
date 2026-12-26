@@ -73,10 +73,8 @@ private fun fit(measurer: TextMeasurer, text: String, style: TextStyle, maxLines
     return Fit(text, shrunk(text, 30) ?: 0.3f, width) // one very long word
 }
 
-private fun TextStyle.scaled(scale: Float) = if (scale == 1f) this else copy(
-    fontSize = if (fontSize.isSpecified) fontSize * scale else fontSize,
-    lineHeight = if (lineHeight.isSpecified) lineHeight * scale else lineHeight,
-)
+/** Keeps the height of the lines, so cards beside each other stay equally tall. */
+private fun TextStyle.scaled(scale: Float) = if (scale == 1f || !fontSize.isSpecified) this else copy(fontSize = fontSize * scale)
 
 private fun TextLayoutResult.isWhole(): Boolean {
     if (multiParagraph.didExceedMaxLines) return false
