@@ -1,0 +1,22 @@
+PASS app opens
+tapped Menu
+tapped Settings
+PASS Settings shows build 21
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped Create
+create ['Create', 'Choose screenshot', 'Back', 'AmazWatch', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped Choose screenshot
+picker ['This app can only access the photos you select', 'Recent', 'Photo taken on Dec 26, 2026, 11:28:17\u202fPM', 'Cancel', 'Photos', 'Photos', 'Albums', 'Albums']
+PASS picked picture opens in crop
+crop-moved ['Fit to circle', 'Drag, pinch or twist', 'Rotate when pinching', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'Menu']
+tapped Reset
+twist 
+twist-on ['Fit to circle', 'Drag, pinch or twist', 'Rotate when pinching', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'Menu']
+tapped Reset
+tapped Rotate when pinching
+FAIL switch turns twisting off
+failed ['Fit to circle', 'Drag, pinch or twist', 'Rotate when pinching', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'Menu']
