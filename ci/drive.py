@@ -70,6 +70,7 @@ sh("shell", "input", "keyevent", "4"); time.sleep(2); shot("gallery-back")
 check(name in texts(), "back returns to the same place in the gallery")
 for _ in range(14): sh("shell", "input", "swipe", "540", "700", "540", "1900", "200")
 time.sleep(1)
+sh("shell", "rm", "-rf", "/sdcard/Pictures/AmazWatch")  # so the newest picture is the face, not the QR code
 sh("push", "sample/preview.png", "/sdcard/Pictures/face.png")
 sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
 tap("Make a face from a screenshot"); time.sleep(4); shot("picker")
