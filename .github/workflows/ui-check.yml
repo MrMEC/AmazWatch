@@ -38,7 +38,11 @@ jobs:
           timeout 120 adb wait-for-device
           timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
           sleep 10
-          timeout 120 adb install app.apk
+          if [ -f ci/release ]; then
+            curl -fsSL -o prev.apk "https://github.com/$GITHUB_REPOSITORY/releases/download/build-$(($(cat ci/release)-1))/AmazWatch.apk"
+            timeout 120 adb install prev.apk
+          fi
+          timeout 120 adb install -r app.apk
           timeout 480 python3 ci/drive.py "$(cat ci/release 2>/dev/null || cat ci/build)"
       - name: Save screenshots
         if: always()
