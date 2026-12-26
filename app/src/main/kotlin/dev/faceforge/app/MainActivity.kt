@@ -1,6 +1,8 @@
 package dev.faceforge.app
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -20,9 +22,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.roundToInt
+
+/** Width of the phone in the design. */
+private const val DESIGN_WIDTH = 390
+
+/** With large display or font sizes the phone has less room than the design, so everything is drawn smaller to fit the same. */
+private fun designSize(phone: Configuration) = Configuration().apply {
+    val scale = (phone.smallestScreenWidthDp / DESIGN_WIDTH.toFloat()).coerceIn(0.75f, 1f)
+    fontScale = 1f
+    densityDpi = (phone.densityDpi * scale).roundToInt()
+    screenWidthDp = (phone.screenWidthDp / scale).roundToInt()
+    screenHeightDp = (phone.screenHeightDp / scale).roundToInt()
+    smallestScreenWidthDp = (phone.smallestScreenWidthDp / scale).roundToInt()
+}
 
 class MainActivity : ComponentActivity() {
     private val model: FaceViewModel by viewModels()
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        applyOverrideConfiguration(designSize(base.resources.configuration))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

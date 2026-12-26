@@ -1,6 +1,7 @@
 package dev.faceforge.app
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -8,6 +9,12 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
 
 private val Light = lightColorScheme(
     primary = Color(0xFF2F5DA8), onPrimary = Color.White,
@@ -21,7 +28,7 @@ private val Light = lightColorScheme(
     surfaceVariant = Color(0xFFE0E2EC), onSurfaceVariant = Color(0xFF45464F),
     surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF1F1F6), surfaceContainer = Color(0xFFE9EBF7),
     surfaceContainerHigh = Color(0xFFEBECF1), surfaceContainerHighest = Color(0xFFDFE5F8),
-    outline = Color(0xFF75777F), outlineVariant = Color(0xFFC5C6D0),
+    outline = Color(0xFFA9A8B0), outlineVariant = Color(0xFFC5C6D0),
 )
 
 private val Dark = darkColorScheme(
@@ -39,6 +46,25 @@ private val Dark = darkColorScheme(
     outline = Color(0xFF8E9099), outlineVariant = Color(0xFF44474F),
 )
 
+/** Comes with the app, because phones replace the system font: Samsung's has no medium weight. */
+@OptIn(ExperimentalTextApi::class)
+private val Roboto = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.Bold).map {
+        Font(R.font.roboto, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
+    },
+)
+
+private val Type = Typography().run {
+    fun TextStyle.roboto() = copy(fontFamily = Roboto)
+    Typography(
+        displayLarge.roboto(), displayMedium.roboto(), displaySmall.roboto(),
+        headlineLarge.roboto(), headlineMedium.roboto(), headlineSmall.roboto(),
+        titleLarge.roboto(), titleMedium.roboto(), titleSmall.roboto(),
+        bodyLarge.roboto(), bodyMedium.roboto(), bodySmall.roboto(),
+        labelLarge.roboto(), labelMedium.roboto(), labelSmall.roboto(),
+    )
+}
+
 /** Material You. [wallpaper] takes the colours from the phone's wallpaper instead of the app's own blue. */
 @Composable
 fun AmazWatchTheme(dark: Boolean, wallpaper: Boolean, content: @Composable () -> Unit) {
@@ -47,5 +73,5 @@ fun AmazWatchTheme(dark: Boolean, wallpaper: Boolean, content: @Composable () ->
         wallpaper -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         else -> if (dark) Dark else Light
     }
-    MaterialTheme(colors, content = content)
+    MaterialTheme(colors, typography = Type, content = content)
 }
