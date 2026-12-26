@@ -233,11 +233,13 @@ if PART in ("make", "clock", "panel"):
     if PART == "panel":
         t = texts(); say(t)
         for part in ("Battery", "Heart rate", "Steps", "Temperature", "Weekday", "Month", "Day of month"): check(part not in t, part + " was found")
-        # Tap the battery bar, the dots and the ring: each must open as a progress bar
-        for name, x, y in (("battery bar", 546, 1258), ("step dots", 661, 1357), ("ring", 837, 775)):
+        # Tap the battery bar, the dots and the ring: each must open as a progress bar. The picture starts 12 dp under the hint.
+        hint = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
+        top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', hint).group(1)) + 40
+        for name, x, y in (("battery bar", 54 + 420, top + 673), ("step dots", 54 + 603, top + 770), ("ring", 54 + 776, top + 198)):
             sh("shell", "input", "tap", str(x), str(y)); time.sleep(2); t = texts(); shot(name.replace(" ", "-"))
             check("Progress bar" in t, name + " is a progress bar")
-            sh("shell", "input", "tap", "120", "620"); time.sleep(1)
+            sh("shell", "input", "tap", "70", str(top + 20)); time.sleep(1)
     t = texts(); check("Digital time" not in t, "the clock was found, so it is not offered under Add")
     if PART != "make": check("Hands" in t, "no hands were invented on a digital face")
     if not find("Build watch face"): sh("shell", "input", "swipe", "540", "1800", "540", "700", "400")

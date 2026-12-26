@@ -16,19 +16,19 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,10 +38,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlin.math.min
+
+private val WIDE_PADDING = 12.dp
+private val SMALL_PADDING = 8.dp
 
 /** Faces in rows of two or three, under an optional [header]. */
 @Composable
@@ -57,6 +64,12 @@ fun FaceGrid(
 ) {
     val hearts = favorites.mapTo(HashSet()) { it.id }
     val gap = if (columns == 2) 16.dp else 8.dp
+    val measurer = rememberTextMeasurer()
+    val nameStyle = if (columns == 2) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall
+    val nameWidth = with(LocalDensity.current) {
+        val card = (LocalConfiguration.current.screenWidthDp.dp - 32.dp - gap * (columns - 1)) / columns
+        (card - (if (columns == 2) WIDE_PADDING else SMALL_PADDING) * 2).toPx()
+    }
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         modifier = Modifier.fillMaxSize(),
@@ -66,33 +79,38 @@ fun FaceGrid(
         verticalArrangement = Arrangement.spacedBy(gap),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) { header() }
-        items(faces, key = { it.id }) { face ->
+        itemsIndexed(faces, key = { _, face -> face.id }) { index, face ->
+            // Cards beside each other stay equally tall when only one of the names needs a second line.
+            val names = faces.subList(index - index % columns, min(faces.size, index - index % columns + columns)).map { it.name }
+            val lines = remember(names, nameWidth) {
+                if (names.any { measurer.measure(it, nameStyle, maxLines = 1, softWrap = false).size.width > nameWidth }) 2 else 1
+            }
             val picture by produceState(model.previews[face.id], face) { if (value == null) value = model.preview(face) }
-            if (columns == 2) WideCard(face, picture, face.id in hearts, model) { onOpen(face) }
-            else SmallCard(face, picture) { onOpen(face) }
+            if (columns == 2) WideCard(face, picture, face.id in hearts, lines, model) { onOpen(face) }
+            else SmallCard(face, picture, lines) { onOpen(face) }
         }
     }
 }
 
 /** Two in a row: a large picture with a heart on it. */
 @Composable
-private fun WideCard(face: GalleryFace, picture: Bitmap?, favorite: Boolean, model: FaceViewModel, onOpen: () -> Unit) {
+private fun WideCard(face: GalleryFace, picture: Bitmap?, favorite: Boolean, nameLines: Int, model: FaceViewModel, onOpen: () -> Unit) {
     Card(onOpen, shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Box {
                 WatchPicture(picture, Modifier.padding(18.dp))
                 if (face.source.isNotEmpty()) {
-                    HeartButton(favorite, { model.library.toggleFavorite(face) }, Modifier.align(Alignment.BottomEnd).padding(14.dp))
+                    HeartButton(favorite, { model.library.toggleFavorite(face) }, Modifier.align(Alignment.BottomEnd).padding(12.dp))
                 }
             }
         }
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(face.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.padding(horizontal = WIDE_PADDING, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(face.name, style = MaterialTheme.typography.titleMedium, minLines = nameLines, maxLines = 2)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (face.author.isNotEmpty()) MakerPicture(face, model)
                 Text(
                     face.credit, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
                 )
             }
         }
@@ -112,14 +130,14 @@ private fun MakerPicture(face: GalleryFace, model: FaceViewModel) {
 
 /** Three in a row: too small for a heart, which is on the face's own page. */
 @Composable
-private fun SmallCard(face: GalleryFace, picture: Bitmap?, onOpen: () -> Unit) {
+private fun SmallCard(face: GalleryFace, picture: Bitmap?, nameLines: Int, onOpen: () -> Unit) {
     Card(onOpen, shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.padding(horizontal = SMALL_PADDING, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             WatchPicture(picture)
-            Text(face.name, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(face.name, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, minLines = nameLines, maxLines = 2)
             Text(
                 face.credit, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
             )
         }
     }
@@ -127,8 +145,8 @@ private fun SmallCard(face: GalleryFace, picture: Bitmap?, onOpen: () -> Unit) {
 
 @Composable
 fun HeartButton(favorite: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FloatingActionButton(
-        onClick, modifier.size(50.dp), CircleShape,
+    SmallFloatingActionButton(
+        onClick, modifier, CircleShape,
         containerColor = if (favorite) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         elevation = FloatingActionButtonDefaults.loweredElevation(),
