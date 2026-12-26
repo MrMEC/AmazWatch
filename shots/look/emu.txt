@@ -5,15 +5,15 @@ INFO         |   androidboot.vbmeta.digest=451e57ed688ff746d2c636d52169ade253e2b
 INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6656
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7fe7e2201000 as it is in the protected range from 0x7fe6e2200000 to 0x7fe7e2400000
+WARNING: cannnot unmap ptr 0x7fcb19801000 as it is in the protected range from 0x7fca19800000 to 0x7fcb19a00000
 pc_memory_init: above 4g size: 40000000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2614/jwks/0cfec422-b143-4b1d-ae0e-ce7b33ca7345/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/2614/jwks/0cfec422-b143-4b1d-ae0e-ce7b33ca7345 for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/3143/jwks/66d8e4f6-24c4-4a2c-ba80-d8a220b1bd31/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/3143/jwks/66d8e4f6-24c4-4a2c-ba80-d8a220b1bd31 for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_2614.ini
+INFO         | Advertising in: /run/user/1001/avd/running/pid_3143.ini
 INFO         | Activated packet streamer for bluetooth emulation
 INFO         | Successfully initialized netsim WiFi
 INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
@@ -22,7 +22,7 @@ INFO         | emulatorSetupEnvironment: Environment scene is not required
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 46924 ms
+INFO         | Boot completed in 44371 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
 ERROR        | Unable to connect to adb daemon on port: 5037
 WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell settings put system screen_off_timeout 2147483647 ' failed: '* daemon not running; starting now at tcp:5037
