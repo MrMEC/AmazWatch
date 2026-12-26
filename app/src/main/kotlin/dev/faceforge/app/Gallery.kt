@@ -5,6 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import dev.faceforge.core.ZpkPackager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -42,17 +45,28 @@ class Gallery(context: Context) {
     private val asked = mutableSetOf<String>()
 
     /** The newest list, or the last one seen when there is no connection. */
-    suspend fun faces(): List<GalleryFace> = list("catalog.json") + list("links.json")
+    suspend fun faces(): List<GalleryFace> = coroutineScope {
+        val links = async { runCatching { list("links.json") }.getOrDefault(emptyList()) } // the rest works without them
+        list("catalog.json") + links.await()
+    }
 
     private suspend fun list(name: String): List<GalleryFace> = withContext(Dispatchers.IO) {
         val saved = File(folder, name)
         try {
-            val text = download(name)
+            val text = patiently { download(name) }
             parse(String(text)).also { saved.writeBytes(text) }
         } catch (e: IOException) {
             if (!saved.exists()) throw IOException("Could not load the gallery. Check your internet connection.", e)
             parse(saved.readText())
         }
+    }
+
+    /** A phone that just woke up or changed networks often fails once and works a moment later. */
+    private suspend fun <T> patiently(attempt: () -> T): T {
+        for (pause in listOf(1_000L, 3_000L)) {
+            try { return attempt() } catch (e: IOException) { delay(pause) }
+        }
+        return attempt()
     }
 
     suspend fun preview(face: GalleryFace): Bitmap? = withContext(Dispatchers.IO) {

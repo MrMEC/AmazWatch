@@ -64,7 +64,8 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                 state.chosen?.let { face ->
                     Text(face.name, Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.titleLarge)
                     Text(
-                        if (face.license != null) "by ${face.author}, shared under ${face.license}" else "by ${face.author}, from amazfitwatchfaces.com",
+                        if (face.source.isEmpty()) "From your phone"
+                        else if (face.license != null) "by ${face.author}, shared under ${face.license}" else "by ${face.author}, from amazfitwatchfaces.com",
                         Modifier.align(Alignment.CenterHorizontally),
                     )
                     if (face.versions.size > 1) {
@@ -74,7 +75,7 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                             }
                         }
                     }
-                    TextButton(
+                    if (face.source.isNotEmpty()) TextButton(
                         onClick = { if (!openPage(context, face.source)) model.say("No browser found on this phone.") },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     ) { Text("See the maker's page") }
@@ -112,8 +113,9 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                 InstallStatus(state)
                 HorizontalDivider()
 
-                // A linked face is not uploaded anywhere: putting copies online is up to its maker.
-                if (state.chosen?.isLink != true) {
+                // Other makers' faces are not uploaded anywhere: putting copies online is up to them.
+                val mayGoOnline = state.chosen == null || state.chosen.license != null
+                if (mayGoOnline) {
                     Text("If Zepp shows an error", style = MaterialTheme.typography.titleMedium)
                     if (state.online) {
                         Text("The QR code above now uses the online link. Save it and scan it again.")
@@ -144,7 +146,7 @@ private fun InstallStatus(state: FaceState) {
     val text = when (state.serverEvent) {
         FaceServer.Event.SENT -> "Zepp has downloaded the face and should now be sending it to the watch."
         FaceServer.Event.WANTS_HTTPS ->
-            if (state.chosen?.isLink == true) "This Zepp version does not accept QR codes from this phone. Use Bluetooth instead."
+            if (state.chosen != null && state.chosen.license == null) "This Zepp version does not accept QR codes from this phone. Use Bluetooth instead."
             else "This Zepp version needs an online link. Use the button below, then scan again."
         null -> return
     }
