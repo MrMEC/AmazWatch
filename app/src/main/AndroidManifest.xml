@@ -4,6 +4,8 @@
     <!-- The local link for Zepp, the backup online link, and the optional AI detector. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Sends faces to the watch. No scanning: only watches already paired with this phone are used. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- Keeps the local link working while Zepp is on screen. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />

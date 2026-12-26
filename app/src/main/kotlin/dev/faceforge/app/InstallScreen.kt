@@ -1,14 +1,17 @@
 package dev.faceforge.app
 
+import android.Manifest.permission.BLUETOOTH_CONNECT
+import android.content.pm.PackageManager.PERMISSION_GRANTED
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +42,10 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
     val packages = state.packages ?: return
     val qrText = state.qrText ?: return
     val qr = remember(qrText) { qrBitmap(qrText) }
+    val askBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        if (allowed) model.installOverBluetooth()
+        else model.say("Allow Nearby devices for AmazWatch in Android settings to install over Bluetooth.")
+    }
     var showOthers by remember { mutableStateOf(false) }
 
     Scaffold(topBar = { MainBar(onSettings) }) { insets ->
@@ -48,13 +55,23 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text("Install on your watch", style = MaterialTheme.typography.headlineMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    state.preview?.let {
-                        Image(it.asImageBitmap(), "Preview of the watch face", Modifier.weight(1f).aspectRatio(1f).clip(CircleShape))
-                    }
-                    Image(qr.asImageBitmap(), "Install QR code", Modifier.weight(1f).aspectRatio(1f))
+                state.preview?.let {
+                    Image(it.asImageBitmap(), "Preview of the watch face", Modifier.size(220.dp).clip(CircleShape).align(Alignment.CenterHorizontally))
                 }
                 Button(
+                    onClick = {
+                        if (context.checkSelfPermission(BLUETOOTH_CONNECT) == PERMISSION_GRANTED) model.installOverBluetooth()
+                        else askBluetooth.launch(BLUETOOTH_CONNECT)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Install over Bluetooth") }
+                state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
+                Text("Open Zepp first and wait until it shows your watch as connected.")
+                HorizontalDivider()
+
+                Text("Or scan a QR code in Zepp", style = MaterialTheme.typography.titleMedium)
+                Image(qr.asImageBitmap(), "Install QR code", Modifier.size(180.dp).align(Alignment.CenterHorizontally))
+                OutlinedButton(
                     onClick = {
                         runCatching {
                             saveToGallery(context, qr)
@@ -65,7 +82,6 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Save QR code and open Zepp") }
-                state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
                 Text(
                     "Then, in Zepp:\n" +
                         "1. Open your profile and tap your watch.\n" +
@@ -88,7 +104,7 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                 if (showOthers) OtherOptions(state, packages, model)
                 TextButton(onClick = model::back) { Text("Back to editing") }
             }
-            state.busy?.let { BusyOverlay(it) }
+            state.busy?.let { BusyOverlay(it, state.progress) }
         }
     }
 }
