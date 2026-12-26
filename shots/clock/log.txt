@@ -1,7 +1,7 @@
 PASS app opens
 tapped More options
 tapped Settings
-PASS Settings shows build 15
+PASS Settings shows build 16
 PASS screen behind Settings is hidden from screen readers
 PASS system back closes Settings
 PASS gallery loads
@@ -10,20 +10,21 @@ gallery ['Gallery', 'Open source (60)', 'Community (241)', 'Add to Favorites', '
 tapped Create
 create ['Create', 'Turn a screenshot of any watch face into one for your Amazfit GTR 4.', 'Choose a screenshot', 'Back', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
 tapped Choose a screenshot
-picker ['This app can only access the photos you select', 'Recent', 'Photo taken on Dec 26, 2026, 3:25:42\u202fPM', 'Cancel', 'Photos', 'Photos', 'Albums', 'Albums']
+picker ['This app can only access the photos you select', 'Recent', 'Photo taken on Dec 26, 2026, 3:37:57\u202fPM', 'Cancel', 'Photos', 'Photos', 'Albums', 'Albums']
 PASS picked picture opens in crop
 crop-moved ['Fit the watch face to the circle', 'Drag to move, pinch to zoom, twist to straighten.', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'More options']
 tapped More options
 tapped Settings
 tapped Dark
-settings-over-crop ['Settings', 'Theme', 'Light', 'System', 'Dark', 'Faces per row', '3', '2', 'Build number', '15', 'Makes faces for', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+settings-over-crop ['Settings', 'Theme', 'Light', 'System', 'Dark', 'Faces per row', '3', '2', 'Build number', '16', 'Makes faces for', 'Amazfit GTR 4', 'Back', 'AmazWatch']
 tapped Back
 crop-after-settings ['Fit the watch face to the circle', 'Drag to move, pinch to zoom, twist to straighten.', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'More options']
 tapped Reset
 tapped Detect parts
 PASS detection finishes
-edit ['Check what was found', 'Tap a part to select it. Drag to move it, drag its corner to resize, or drag a hand by its tip.', 'Add', 'Heart rate', 'Calories', 'Temperature', 'My face', 'Name on the watch', 'Always-on display', 'Use the hands from the picture', 'Back', 'AmazWatch', 'More options']
+edit ['Check what was found', 'Tap a part to select it. Drag to move it, drag its corner to resize, or drag a hand by its tip.', 'Add', 'Hands', 'Heart rate', 'Calories', 'Temperature', 'My face', 'Name on the watch', 'Always-on display', 'Build watch face', 'Back', 'AmazWatch', 'More options']
 PASS the clock was found, so it is not offered under Add
+PASS no hands were invented on a digital face
 tapped Build watch face
 PASS watch face builds
 install ['Preview of the watch face', 'My face', 'Made by you', 'Install over Bluetooth', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Back', 'AmazWatch', 'More options']
