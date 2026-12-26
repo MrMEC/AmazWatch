@@ -37,6 +37,7 @@ def wait(label, secs=60):
         time.sleep(1)
     return False
 want, PART = sys.argv[1:3]
+sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")  # a slow emulator reports its own System UI
 sh("logcat", "-c")
 sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity")
 def settings(): tap("More options"); tap("Settings"); time.sleep(1)
@@ -47,7 +48,7 @@ def pixel(x, y):
 def down(): sh("shell", "input", "swipe", "540", "1700", "540", "900", "300"); time.sleep(2)
 def up(): sh("shell", "input", "swipe", "540", "1000", "540", "1300", "300"); time.sleep(2)
 check(wait("My Items"), "app opens")
-if PART != "look":
+if PART not in ("look", "themes"):
     settings(); t = texts(); check("Build number" in t and want in t, f"Settings shows build {want}")
     check("My Items" not in t, "screen behind Settings is hidden from screen readers"); back()
     check("My Items" in texts(), "system back closes Settings")
@@ -91,6 +92,9 @@ if PART == "look":
     tap("Back"); check("Install a downloaded face" not in texts() and first in texts(), "arrow returns to Favorites")
     tap("Back"); check("Back" not in texts() and any("Open source (" in t for t in texts()), "arrow returns to Gallery")
     tap("Create"); shot("create"); back(); check("Back" not in texts(), "system back leaves Create")
+if PART == "themes":
+    first = [t for t in texts() if t in known][0]; second = first
+    tap("Add to Favorites"); tap(first); time.sleep(4); down(); down(); tap("Add to My Items"); back()
     settings(); shot("settings"); check(want in texts(), "build number"); tap("Dark"); time.sleep(1); shot("settings-dark"); check(sum(pixel(20, 1500)) < 150, "dark theme")
     tap("3"); tap("Back"); time.sleep(4); shot("dark-3")
     xs = {re.search(r'bounds="\[(\d+),', n).group(1) for n in re.findall(r"<node[^>]*>", dump()) if 'clickable="true"' in n and re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n) and 200 < int(re.search(r'bounds="\[(\d+),\d+\]\[(\d+)', n).group(2)) - int(re.search(r'bounds="\[(\d+)', n).group(1)) < 400}
@@ -216,4 +220,4 @@ if PART == "make":
     for _ in range(3): back()
     tap("My Items"); shot("made-item"); check("Made by you" in texts(), "made face is in My Items after Zepp fetched it")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
-check(P not in crash, "no crash logged"); say("ALL PASSED")
+check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")
