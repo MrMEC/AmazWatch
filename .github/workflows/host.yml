@@ -10,16 +10,12 @@ jobs:
       - run: |
           cp sample/face.zpk face.zpk
           t() { n="$1"; shift; echo "== $n" >> out.txt; curl -sS -m 40 -w '\n%{http_code}\n' "$@" 2>&1 | head -c 700 >> out.txt; echo >> out.txt; }
-          L=https://litterbox.catbox.moe/resources/internals/api.php
-          t litter-curl -F reqtype=fileupload -F time=1h -F fileToUpload=@face.zpk $L
-          t litter-len -F reqtype=fileupload -F time=1h -F fileNameLength=16 -F fileToUpload=@face.zpk $L
-          t litter-ua -A AmazWatch -F reqtype=fileupload -F time=1h -F fileToUpload=@face.zpk $L
-          t litter-zip -F reqtype=fileupload -F time=1h -F "fileToUpload=@face.zpk;filename=face.zip" $L
-          t litter-tools https://litterbox.catbox.moe/tools.php
-          t uguu -F "files[]=@face.zpk" https://uguu.se/upload
-          t tmpfiles -F file=@face.zpk https://tmpfiles.org/api/v1/upload
-          t x0 -A "AmazWatch/8" -F file=@face.zpk -F expires=1 https://0x0.st
-          t tmpfile-link -F file=@face.zpk https://tmpfile.link/api/upload
+          u=$(curl -sS -A AmazWatch -F file=@face.zpk https://tmpfiles.org/api/v1/upload); echo "$u" >> out.txt
+          d=$(echo "$u" | jq -r .data.url | sed 's#tmpfiles.org/#tmpfiles.org/dl/#')
+          curl -sSIL "$d?x=1" >> out.txt; curl -sSL -o a "$d?x=1"; sha256sum a face.zpk >> out.txt
+          d=$(curl -sS -A AmazWatch -F file=@face.zpk https://tmpfile.link/api/upload | jq -r .downloadLink); echo "$d" >> out.txt
+          curl -sSIL "$d?x=1" >> out.txt; curl -sSL -o a "$d?x=1"; sha256sum a >> out.txt
+          curl -sSL https://tmpfiles.org/ | sed 's/<[^>]*>//g' | grep -iE 'minute|hour|delete|day' | head >> out.txt
           cat out.txt
           git config user.name bot; git config user.email bot@users.noreply.github.com
           git add -f out.txt; git commit -qm out; git push -q
