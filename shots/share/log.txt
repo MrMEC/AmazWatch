@@ -1,0 +1,38 @@
+PASS app opens
+home ['Make a face from a screenshot', 'Install a downloaded face', 'Watch face gallery', 'Open source (60)', 'Community (141)', 'Free faces for the Amazfit GTR 4, shared by their makers. Tap one to install it.', '11 weeks', 'by novvember', 'Anicorn K452 Nemesis', 'by novvember', 'Ara', 'by novvember', 'ASCII', 'by novvember', 'AmazWatch', 'Settings']
+tapped Settings
+settings ['Build number', '13', 'Makes faces for', 'Amazfit GTR 4', 'Back', 'Settings']
+PASS Settings shows build 13
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+gallery ['Make a face from a screenshot', 'Install a downloaded face', 'Watch face gallery', 'Open source (60)', 'Community (141)', 'Free faces for the Amazfit GTR 4, shared by their makers. Tap one to install it.', '11 weeks', 'by novvember', 'Anicorn K452 Nemesis', 'by novvember', 'Ara', 'by novvember', 'ASCII', 'by novvember', 'AmazWatch', 'Settings']
+ay_name=Documents
+Row: 12 _id=1000000014, _display_name=Audiobooks
+Row: 13 _id=1000000015, _display_name=Recordings
+Row: 14 _id=1000000016, _display_name=u.xml
+Row: 15 _id=1000000017, _display_name=Android
+Row: 16 _id=1000000018, _display_name=media
+Row: 17 _id=1000000019, _display_name=My-face.zip
+
+Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/zip flg=0x1 cmp=dev.faceforge.app/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.faceforge.app/.MainActivity
+TotalTime: 1965
+WaitTime: 1990
+Complete
+
+view ['Install on your watch', 'AmazWatch Sample', 'From your phone', 'Install over Bluetooth', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Save QR code and open Zepp', 'Then, in Zepp:&#10;1. Open your profile and tap your watch.&#10;2. Tap Developer Mode at the bottom, then +, then Scan.&#10;3. Tap the gallery button and pick the newest picture.', 'Other options', 'AmazWatch', 'Settings']
+PASS zip opens in the app with VIEW
+Starting: Intent { act=android.intent.action.SEND typ=application/zip flg=0x1 cmp=dev.faceforge.app/.MainActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: dev.faceforge.app/.MainActivity
+TotalTime: 1712
+WaitTime: 1721
+Complete
+
+send ['dev.faceforge.app has no access to content://media/external/file/1000000019', 'OK']
+FAIL zip opens in the app with SEND
+failed ['dev.faceforge.app has no access to content://media/external/file/1000000019', 'OK']
