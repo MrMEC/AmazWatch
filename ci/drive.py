@@ -67,6 +67,8 @@ if PART == "community":
     tap("Stand-in web page"); time.sleep(4); shot("community-blocked")
     check("Open its page" in texts(), "blocked download offers the page"); tap("OK")
     tap("Stand-in missing"); time.sleep(4); check(any("404" in x for x in texts()), "missing file is explained"); tap("OK")
+if PART == "count":
+    check("Community (241)" in texts(), "app lists 241 community faces")
 if PART == "own":
     sh("shell", "mkdir", "-p", "/sdcard/Download/flarix/inner")
     subprocess.run(["unzip", "-qo", "ci/site/device.zip", "-d", "face"]); sh("push", "face/.", "/sdcard/Download/flarix/")
