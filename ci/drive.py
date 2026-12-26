@@ -95,5 +95,7 @@ if ok:
     check(count == 1, "older QR code was replaced")
     r = subprocess.run(["curl", "-sSL", "-o", "online.zpk", "-w", "%{http_code}", link.replace("zpkd1://", "https://")], capture_output=True, text=True); say(r.stdout, r.stderr)
     check(open("online.zpk", "rb").read() == open("local.zpk", "rb").read(), "online link returns the same face")
+check(ok, "online link is made")
+tap("Other options"); shot("other")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); say("ALL PASSED")
