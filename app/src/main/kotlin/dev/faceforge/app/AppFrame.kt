@@ -130,7 +130,7 @@ fun AppFrame(
                     windowInsets = insets.only(WindowInsetsSides.Bottom),
                 ) {
                     Tab.entries.forEach {
-                        NavigationBarItem(it == tab, { onTab(it) }, { Icon(painterResource(it.icon), null) }, label = { Text(it.label, style = LocalTextStyle.current.let { style -> if (it == tab) style.copy(fontWeight = FontWeight.Bold) else style }) },
+                        NavigationBarItem(it == tab, { onTab(it) }, { Icon(painterResource(it.icon), null) }, label = { Text(it.label, style = LocalTextStyle.current.let { style -> style.copy(fontWeight = if (it == tab) FontWeight.Bold else FontWeight.Normal) }) },
                             colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer))
                     }
                 }

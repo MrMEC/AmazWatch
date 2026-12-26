@@ -112,7 +112,7 @@ if PART == "themes":
     tap("Back"); shot("light-2")
     tap("Search"); sh("shell", "input", "text", "echo"); time.sleep(2); shot("search"); check("Echo" in texts() and "ASCII" not in texts(), "search filters")
     back(); back(); check("Open source (60)" in texts(), "search closes")
-    tap("Sort and layout"); time.sleep(1); shot("sheet"); tap("Maker"); back(); time.sleep(1); shot("by-maker"); check("11 weeks" not in texts(), "sorted by maker"); tap("Sort and layout"); tap("Default"); back()
+    tap("Sort and layout"); time.sleep(1); shot("sheet"); tap("Maker"); back(); time.sleep(1); shot("by-maker"); check("EveryMeter" in texts(), "sorted by maker"); tap("Sort and layout"); tap("Default"); back()
     settings(); tap("Wallpaper colors"); tap("Back"); time.sleep(1); shot("wallpaper")
     tap("Menu"); shot("menu"); back(); y = find("Community (241)")[1]; sh("shell", "input", "swipe", "900", str(y), "200", str(y), "400"); time.sleep(1); tap("More"); shot("more"); back()
     tap("Community (241)"); time.sleep(2); check(not any("Free faces" in t for t in texts()), "no tutorial text on Community")
