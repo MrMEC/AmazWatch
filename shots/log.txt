@@ -1,0 +1,15 @@
+PASS app opens
+home ['Turn a screenshot into a watch face', 'For the Amazfit GTR 4. A straight-on screenshot works better than a photo of a watch.', 'Choose screenshot', 'Or pick a ready-made face', 'Free faces from other makers, ready to install on your watch.', 'Open gallery', 'AmazWatch', 'Settings']
+tapped Settings
+settings ['Build number', '10', 'Makes faces for', 'Amazfit GTR 4', 'Back', 'Settings']
+PASS Settings shows build 10
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+tapped Open gallery
+PASS gallery loads
+gallery ['Watch face gallery', '60 free faces for the Amazfit GTR 4, shared by their makers. Tap one to install it.', '11 weeks', 'by novvember', 'Anicorn K452 Nemesis', 'by novvember', 'Ara', 'by novvember', 'ASCII', 'by novvember', 'AmazWatch', 'Settings']
+gallery-scrolled ['Ara', 'by novvember', 'ASCII', 'by novvember', 'Asterisk Artclock', 'by novvember', 'Astro', 'by novvember', 'atan2', 'by novvember', 'Bourne', 'by novvember', 'AmazWatch', 'Settings']
+gallery-end ['Rider 1991', 'by novvember', 'Sector', 'by novvember', 'Segment 34', 'by novvember', 'Slices of Time', 'by novvember', 'Solar Circle', 'by novvember', 'Sometimes', 'by novvember', 'Spin 2', 'Spin 3', 'AmazWatch', 'Settings']
+tapped Settings
+FAIL tapped face opens the install screen: Settings
+failed ['Build number', '10', 'Makes faces for', 'Amazfit GTR 4', 'Back', 'Settings']
