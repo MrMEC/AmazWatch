@@ -82,7 +82,7 @@ port, path = re.match(r"zpkd1://127.0.0.1:(\d+)(/.*)", link).groups()
 sh("forward", "tcp:9000", "tcp:" + port)
 r = subprocess.run(["curl", "-sS", "-o", "local.zpk", "-w", "%{http_code}", "http://127.0.0.1:9000" + path + "?x=1"], capture_output=True, text=True); say(r.stdout, r.stderr)
 check(r.stdout == "200" and subprocess.run(["unzip", "-tq", "local.zpk"]).returncode == 0, "face downloads while the app is in the background")
-sh("shell", "am", "start", "-n", f"{P}/.MainActivity"); time.sleep(2); shot("after-download")
+sh("shell", "am", "start", "-n", f"{P}/.MainActivity"); time.sleep(2); sh("shell", "input", "swipe", "540", "1800", "540", "1000", "400"); time.sleep(1); shot("after-download")
 check(any("Zepp has downloaded" in t for t in texts()), "app reports the download")
 tap("Use an online link instead")
 ok = False
