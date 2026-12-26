@@ -15,8 +15,8 @@ PASS dark theme
 tapped 3
 tapped Back
 dark-3 ['Gallery', 'Open source (60)', 'Community (241)', '11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
-card columns {'54', '553', '720', '830', '276', '387'}
-dark-3-scrolled ['11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'Chronos', 'Michał Kareńko', 'Circlock', 'novvember', 'Concentric Data', 'novvember']
+card columns {'720', '276', '830', '553', '387', '54'}
+dark-3-scrolled ['Open source (60)', 'Community (241)', '11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'Chronos', 'Michał Kareńko', 'Circlock', 'novvember', 'Concentric Data', 'novvember']
 tapped Favorites
 dark-favorites ['Favorites', '11 weeks', 'novvember', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
 tapped 11 weeks
@@ -52,5 +52,20 @@ light-2 ['Gallery', 'Open source (60)', 'Community (241)', 'Remove from Favorite
 tapped Search
 search ['Gallery', 'Open source (1)', 'Community (1)', 'Add to Favorites', 'Echo', 'novvember', 'Back', 'echo', 'Clear', 'Gallery', 'Create', 'My Items', 'Favorites']
 PASS search filters
-FAIL search closes
-failed ['Gallery', 'Open source (60)', 'Community (241)', 'Remove from Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS search closes
+tapped Sort and layout
+sheet ['Close sheet', 'Drag handle', 'Sort by', 'Name', 'Maker', 'Default', 'Faces per row', '3', '2']
+tapped Maker
+by-maker ['Gallery', 'Open source (60)', 'Community (241)', 'Add to Favorites', 'EveryMeter', 'dtsd', 'Add to Favorites', 'Chronos', 'Michał Kareńko', 'Add to Favorites', 'Remove from Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS sorted by maker
+tapped Sort and layout
+tapped Default
+tapped Menu
+tapped Settings
+tapped Wallpaper colors
+tapped Back
+wallpaper ['Gallery', 'Open source (60)', 'Community (241)', 'Remove from Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped Menu
+menu ['Install a downloaded face', 'Settings']
+missing ['Celeste', 'novvember', 'Chronos', 'Michał Kareńko', 'Add to Favorites', 'Circlock', 'novvember', 'Add to Favorites', 'Concentric Data', 'novvember', 'Add to Favorites', 'Corsa', 'novvember', 'Add to Favorites', 'Duet', 'RTeran', 'Add to Favorites', 'Add to Favorites']
+FAIL: not found More ['Celeste', 'novvember', 'Chronos', 'Michał Kareńko', 'Add to Favorites', 'Circlock', 'novvember', 'Add to Favorites', 'Concentric Data', 'novvember', 'Add to Favorites', 'Corsa', 'novvember', 'Add to Favorites', 'Duet', 'RTeran', 'Add to Favorites', 'Add to Favorites']
