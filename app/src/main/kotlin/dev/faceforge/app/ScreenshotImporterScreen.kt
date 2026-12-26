@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +36,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -384,15 +382,16 @@ private fun hit(state: FaceState, p: Offset, slop: Float): Pair<Selection, Grab>
             ?.let { return Selection.Hand(it.first) to Grab.HAND_TIP }
     }
     val margin = slop / 3
-    return texts.sortedBy { it.box.w * it.box.h }.firstOrNull {
-        p.x >= it.box.x - margin && p.x <= it.box.x + it.box.w + margin &&
-            p.y >= it.box.y - margin && p.y <= it.box.y + it.box.h + margin
-    }?.let { Selection.Text(it.id) to Grab.MOVE } ?: state.layout.meters.firstOrNull { meter ->
+    fun near(box: dev.faceforge.core.Box, by: Float) = p.x in box.x - by..box.x + box.w + by && p.y in box.y - by..box.y + box.h + by
+    fun text(by: Float) = texts.sortedBy { it.box.w * it.box.h }.firstOrNull { near(it.box, by) }?.let { Selection.Text(it.id) to Grab.MOVE }
+    fun bar(by: Float) = state.layout.meters.firstOrNull { meter ->
         when (val shape = meter.shape) {
-            is MeterShape.Arc -> abs(hypot(p.x - shape.centerX, p.y - shape.centerY) - shape.radius) < shape.width / 2f + margin
-            else -> shape.bounds.let { p.x in it.x - margin..it.x + it.w + margin && p.y in it.y - margin..it.y + it.h + margin }
+            is MeterShape.Arc -> abs(hypot(p.x - shape.centerX, p.y - shape.centerY) - shape.radius) < shape.width / 2f + by
+            else -> near(shape.bounds, by)
         }
     }?.let { Selection.Bar(it.id) to Grab.MOVE }
+    // A bar often lies right under its value, so what is touched exactly comes before what is close.
+    return text(0f) ?: bar(1f) ?: text(margin) ?: bar(margin)
 }
 
 @Composable
@@ -482,11 +481,6 @@ private fun AddRow(state: FaceState, model: FaceViewModel) {
             FilterChip(false, { model.addText(kind) }, { Text(kind.label) })
         }
     }
-}
-
-@Composable
-private fun ChipRow(content: @Composable () -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
 @Composable

@@ -30,7 +30,6 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -111,7 +110,7 @@ fun AppFrame(
                 modifier = Modifier.graphicsLayer { translationY = -away * size.height },
                 navigationIcon = {
                     if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), "Back") }
-                    else Icon(painterResource(R.drawable.ic_gallery), null, Modifier.padding(start = 12.dp, end = 4.dp).size(28.dp))
+                    else Icon(painterResource(R.drawable.ic_gallery), null, Modifier.size(48.dp).padding(10.dp)) // as wide as the arrow, so the title stays put
                 },
                 actions = actions,
                 windowInsets = insets.only(WindowInsetsSides.Top),
