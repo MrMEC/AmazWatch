@@ -136,6 +136,11 @@ Rules for a new source:
 downloads a face when its user taps it, and reads a face's page for its picture when its tile is on screen, one page
 at a time. Nothing from that site is stored here.
 
+## Downloaded faces
+
+**Install a downloaded face** takes a zip from any site, or the folder it was extracted to (the one with `app.json`),
+and opens the usual install screen. A zip can also be opened or shared to AmazWatch from a file manager.
+
 ## Check when firmware changes
 
 | Value | Where | Now |

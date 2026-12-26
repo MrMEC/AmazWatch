@@ -66,6 +66,22 @@ tap("Stand-in web page"); time.sleep(4); shot("community-blocked")
 check("Open its page" in texts(), "blocked download offers the page"); tap("OK")
 tap("Stand-in missing"); time.sleep(4); check(any("404" in x for x in texts()), "missing file is explained"); tap("OK")
 tap("Open source (60)"); time.sleep(3)
+sh("shell", "mkdir", "-p", "/sdcard/Download/flarix/inner")
+subprocess.run(["unzip", "-qo", "ci/site/device.zip", "-d", "face"]); sh("push", "face/.", "/sdcard/Download/flarix/")
+sh("push", "ci/site/device.zip", "/sdcard/Download/My-face.zip")
+tap("Install a downloaded face"); shot("own-dialog"); tap("Folder"); time.sleep(4); shot("own-folder-picker")
+def pick_into(name):
+    if name not in texts():
+        for label in ("Show roots", "Downloads"):
+            if label in texts(): tap(label); time.sleep(2)
+    say(texts()); tap(name); time.sleep(2)
+pick_into("flarix"); shot("own-folder"); tap("USE THIS FOLDER" if find("USE THIS FOLDER") else "Use this folder"); time.sleep(2)
+tap("ALLOW" if find("ALLOW") else "Allow"); time.sleep(4); shot("own-folder-install")
+check("From your phone" in texts() and "Install over Bluetooth" in texts(), "extracted folder opens the install screen")
+sh("shell", "input", "keyevent", "4"); time.sleep(2)
+tap("Install a downloaded face"); tap("Zip file"); time.sleep(4); pick_into("My-face.zip"); time.sleep(4); shot("own-zip-install")
+check("From your phone" in texts(), "downloaded zip opens the install screen")
+sh("shell", "input", "keyevent", "4"); time.sleep(2)
 swipes(1); shot("gallery-scrolled"); swipes(12); shot("gallery-end")
 import json; known = {f['name'] for f in json.load(open('gallery/catalog.json'))['faces']}
 name = [t for t in texts() if t in known][-1]

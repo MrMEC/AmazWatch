@@ -81,6 +81,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     private val installer = WatchInstaller(application, spec.bluetoothName)
 
     private val galleryFiles = Gallery(application)
+    private val faceFiles = FaceFiles(application.contentResolver)
     val previews = mutableMapOf<String, Bitmap>()
 
     /** One id per imported screenshot: re-installing an edited face replaces the earlier version. */
@@ -235,6 +236,17 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         val link = LocalInstall.offer(packages.zpk)
         mutable.update {
             it.copy(step = Step.INSTALL, chosen = face, version = version, failed = null, preview = picture, packages = packages, qrText = link, online = false)
+        }
+    }
+
+    fun openFaceFile(uri: Uri) = work("Opening the watch face") { showOwn(faceFiles.file(uri)) }
+    fun openFaceFolder(tree: Uri) = work("Opening the watch face") { showOwn(faceFiles.folder(tree)) }
+
+    private fun showOwn(opened: FaceFiles.Opened) {
+        val face = GalleryFace("file", opened.name, author = "", license = null, source = "", sha256 = null)
+        val link = LocalInstall.offer(opened.packages.zpk)
+        mutable.update {
+            fresh(it).copy(step = Step.INSTALL, chosen = face, packages = opened.packages, qrText = link, busy = it.busy)
         }
     }
 
