@@ -1,7 +1,7 @@
 PASS app opens
 tapped More options
 tapped Settings
-PASS Settings shows build 14
+PASS Settings shows build 15
 PASS screen behind Settings is hidden from screen readers
 PASS system back closes Settings
 PASS gallery loads
@@ -10,19 +10,20 @@ gallery ['Gallery', 'Open source (60)', 'Community (241)', 'Add to Favorites', '
 tapped Create
 create ['Create', 'Turn a screenshot of any watch face into one for your Amazfit GTR 4.', 'Choose a screenshot', 'Back', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
 tapped Choose a screenshot
-picker ['This app can only access the photos you select', 'Recent', 'Photo taken on Dec 26, 2026, 2:57:53\u202fPM', 'Cancel', 'Photos', 'Photos', 'Albums', 'Albums']
+picker ['This app can only access the photos you select', 'Recent', 'Photo taken on Dec 26, 2026, 3:20:03\u202fPM', 'Cancel', 'Photos', 'Photos', 'Albums', 'Albums']
 PASS picked picture opens in crop
 crop-moved ['Fit the watch face to the circle', 'Drag to move, pinch to zoom, twist to straighten.', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'More options']
 tapped More options
 tapped Settings
 tapped Dark
-settings-over-crop ['Settings', 'Theme', 'Light', 'System', 'Dark', 'Faces per row', '3', '2', 'Build number', '14', 'Makes faces for', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+settings-over-crop ['Settings', 'Theme', 'Light', 'System', 'Dark', 'Faces per row', '3', '2', 'Build number', '15', 'Makes faces for', 'Amazfit GTR 4', 'Back', 'AmazWatch']
 tapped Back
 crop-after-settings ['Fit the watch face to the circle', 'Drag to move, pinch to zoom, twist to straighten.', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'More options']
 tapped Reset
 tapped Detect parts
 PASS detection finishes
 edit ['Check what was found', 'Tap a part to select it. Drag to move it, drag its corner to resize, or drag a hand by its tip.', 'Add', 'Calories', 'My face', 'Name on the watch', 'Always-on display', 'Use the hands from the picture', 'Back', 'AmazWatch', 'More options']
+PASS the clock was found, so it is not offered under Add
 tapped Build watch face
 PASS watch face builds
 install ['Preview of the watch face', 'My face', 'Made by you', 'Install over Bluetooth', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Back', 'AmazWatch', 'More options']
@@ -33,24 +34,24 @@ PASS explains that no watch is connected
 tapped More options
 tapped Settings
 tapped Light
-settings-from-install ['Settings', 'Theme', 'Dark', 'System', 'Light', 'Faces per row', '3', '2', 'Build number', '14', 'Makes faces for', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+settings-from-install ['Settings', 'Theme', 'Dark', 'System', 'Light', 'Faces per row', '3', '2', 'Build number', '15', 'Makes faces for', 'Amazfit GTR 4', 'Back', 'AmazWatch']
 tapped Back
 PASS returns to Install
 tapped Save QR code and open Zepp
-saved ['Preview of the watch face', 'My face', 'Made by you', 'Install over Bluetooth', 'QR code saved, but the Zepp app is not installed on this phone.', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Save QR code and open Zepp', 'Then, in Zepp:&#10;1. Open your profile and tap your watch.&#10;2. Tap Developer Mode at the bottom, then +, then Scan.&#10;3. Tap the gallery button and pick the newest picture.', 'If Zepp shows an error']
-gallery ['amazwatch-qr-1798297379137.png']
-zpkd1://127.0.0.1:46535/face-1798297318319.zpk
+saved ['Preview of the watch face', 'My face', 'Made by you', 'Install over Bluetooth', 'QR code saved, but the Zepp app is not installed on this phone.', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Save QR code and open Zepp', 'Then, in Zepp:&#10;1. Open your profile and tap your watch.&#10;2. Tap Developer Mode at the bottom, then +, then Scan.&#10;3. Tap the gallery button and pick the newest picture.']
+gallery ['amazwatch-qr-1798298900738.png']
+zpkd1://127.0.0.1:39183/face-1798298841211.zpk
 PASS QR code holds the local link
 200 
 PASS face downloads while the app is in the background
-after-download ['Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Save QR code and open Zepp', 'Then, in Zepp:&#10;1. Open your profile and tap your watch.&#10;2. Tap Developer Mode at the bottom, then +, then Scan.&#10;3. Tap the gallery button and pick the newest picture.', 'Zepp has downloaded the face and should now be sending it to the watch.', 'If Zepp shows an error', 'Some Zepp versions only accept online links. This uploads the face to tmpfile.link, where anyone with the link can download it for about a week.', 'Use an online link instead', 'Remove from My Items', 'Other options']
+after-download ['Install over Bluetooth', 'QR code saved, but the Zepp app is not installed on this phone.', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Save QR code and open Zepp', 'Then, in Zepp:&#10;1. Open your profile and tap your watch.&#10;2. Tap Developer Mode at the bottom, then +, then Scan.&#10;3. Tap the gallery button and pick the newest picture.', 'Zepp has downloaded the face and should now be sending it to the watch.', 'If Zepp shows an error', 'Some Zepp versions only accept online links. This uploads the face to tmpfile.link, where anyone with the link can download it for about a week.', 'Use an online link instead']
 PASS app reports the download
 tapped Use an online link instead
 online ['My face', 'Made by you', 'Install over Bluetooth', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Save QR code and open Zepp', 'Then, in Zepp:&#10;1. Open your profile and tap your watch.&#10;2. Tap Developer Mode at the bottom, then +, then Scan.&#10;3. Tap the gallery button and pick the newest picture.', 'If Zepp shows an error', 'The QR code above now uses the online link. Save it and scan it again.', 'Remove from My Items', 'Other options']
 ONLINE True ['My face', 'Made by you', 'Install over Bluetooth', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Save QR code and open Zepp', 'Then, in Zepp:&#10;1. Open your profile and tap your watch.&#10;2. Tap Developer Mode at the bottom, then +, then Scan.&#10;3. Tap the gallery button and pick the newest picture.', 'If Zepp shows an error', 'The QR code above now uses the online link. Save it and scan it again.', 'Remove from My Items', 'Other options']
 tapped Save QR code and open Zepp
-gallery ['amazwatch-qr-1798297490897.png']
-zpkd1://d3.tfdl.net/public/2026-12-26/e0d8a85d-77d6-4950-b684-b4e6f5e19505/face.zpk
+gallery ['amazwatch-qr-1798299012090.png']
+zpkd1://d3.tfdl.net/public/2026-12-26/100b886a-851e-4ceb-94b3-939d532a2d8d/face.zpk
 PASS older QR code was replaced
 200 
 PASS online link returns the same face
