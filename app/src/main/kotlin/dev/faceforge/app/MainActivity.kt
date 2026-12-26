@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
@@ -35,10 +36,12 @@ class MainActivity : ComponentActivity() {
                 val state by model.state.collectAsStateWithLifecycle()
                 BackHandler(enabled = state.step != Step.PICK && state.busy == null) { model.back() }
                 var settingsOpen by rememberSaveable { mutableStateOf(false) }
+                val galleryGrid = rememberLazyGridState() // kept here so the list stays put after looking at a face
                 val openSettings = { settingsOpen = true }
                 // Settings covers the current screen instead of replacing it, so the crop and typed text survive.
                 Box(if (settingsOpen) Modifier.clearAndSetSemantics { } else Modifier) {
                     if (state.step == Step.INSTALL) InstallScreen(state, model, openSettings)
+                    else if (state.step == Step.GALLERY) GalleryScreen(state, model, galleryGrid, openSettings)
                     else ScreenshotImporterScreen(state, model, openSettings)
                 }
                 if (settingsOpen) {

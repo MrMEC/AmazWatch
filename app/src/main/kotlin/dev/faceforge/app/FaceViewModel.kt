@@ -32,7 +32,7 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-enum class Step { PICK, CROP, EDIT, INSTALL }
+enum class Step { PICK, GALLERY, CROP, EDIT, INSTALL }
 
 /** What is selected in the editor: a text box by id, or a hand by name. */
 sealed interface Selection {
@@ -61,6 +61,9 @@ data class FaceState(
     /** 0..1 while a face is being sent to the watch. */
     val progress: Float? = null,
     val message: String? = null,
+    val gallery: List<GalleryFace> = emptyList(),
+    /** The gallery face on the install screen; null for a face made from a screenshot. */
+    val chosen: GalleryFace? = null,
 )
 
 class FaceViewModel(application: Application) : AndroidViewModel(application) {
@@ -69,6 +72,9 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     private val generator = WatchfaceProjectGenerator(spec)
     private val packager = ZpkPackager(generator, spec)
     private val installer = WatchInstaller(application, spec.bluetoothName)
+
+    private val galleryFiles = Gallery(application)
+    val previews = mutableMapOf<String, Bitmap>()
 
     /** One id per imported screenshot: re-installing an edited face replaces the earlier version. */
     private var projectKey = ""
@@ -185,6 +191,28 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         return Box(box.x.coerceIn(0, spec.screenSize - w), box.y.coerceIn(0, spec.screenSize - h), w, h)
     }
 
+    // ---- gallery
+
+    fun openGallery() {
+        mutable.update { it.copy(step = Step.GALLERY) }
+        work("Loading the gallery") {
+            val faces = galleryFiles.faces()
+            mutable.update { it.copy(gallery = faces) }
+        }
+    }
+
+    suspend fun preview(face: GalleryFace): Bitmap? = galleryFiles.preview(face)?.also { previews[face.id] = it }
+
+    fun choose(face: GalleryFace) = work("Downloading ${face.name}") {
+        val zpk = galleryFiles.zpk(face)
+        val packages = ZpkPackager.Packages(ZpkPackager.deviceZipOf(zpk), zpk)
+        val picture = previews[face.id] ?: preview(face)
+        val link = LocalInstall.offer(zpk)
+        mutable.update {
+            it.copy(step = Step.INSTALL, chosen = face, preview = picture, packages = packages, qrText = link, online = false)
+        }
+    }
+
     // ---- building and installing
 
     fun build() {
@@ -219,14 +247,14 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun useOnlineLink() {
         val zpk = state.value.packages?.zpk ?: return
         work("Making an online link") {
-            val link = uploadTemporarily(zpk)
+            val link = state.value.chosen?.let(Gallery::onlineLink) ?: uploadTemporarily(zpk)
             mutable.update { it.copy(qrText = link, online = true) }
         }
     }
 
     fun back() = mutable.update {
         when (it.step) {
-            Step.INSTALL -> it.copy(step = Step.EDIT)
+            Step.INSTALL -> if (it.chosen != null) it.copy(step = Step.GALLERY, chosen = null, message = null) else it.copy(step = Step.EDIT)
             Step.EDIT -> it.copy(step = Step.CROP)
             else -> FaceState()
         }

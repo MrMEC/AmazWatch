@@ -14,6 +14,8 @@ android {
         targetSdk = 35
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "0.1"
+        // Where the gallery is read from. Another branch is only for testing changes to it.
+        buildConfigField("String", "GALLERY_BRANCH", "\"${System.getenv("GALLERY_BRANCH") ?: "main"}\"")
         // Current phones only; add "x86_64" to run it in an emulator.
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -33,7 +35,10 @@ android {
             signingConfig = signingConfigs.findByName("personal") ?: signingConfigs.getByName("debug")
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

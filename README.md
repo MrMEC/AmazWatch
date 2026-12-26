@@ -3,6 +3,7 @@
 Turns a screenshot into an installable watch face for the **Amazfit GTR 4**.
 
 Choose a screenshot, fit it to the circle, correct the detected parts, build, install.
+Or open the gallery and install a ready-made face.
 
 ## What has and has not been tested
 
@@ -33,6 +34,7 @@ The Active 2 (Round) has the same screen and is defined in `DeviceSpec` too; cha
 flowchart LR
   subgraph app [app - Android]
     UI[Compose screens] --> VM[FaceViewModel]
+    VM --> GAL[Gallery]
     VM --> DET[OnDeviceDetector / VisionModelDetector]
     VM --> INST[FaceServer, Installers]
     GL[CanvasGlyphRenderer]
@@ -47,6 +49,7 @@ flowchart LR
   GL --> FB
   VM --> FB
   ZPK --> INST
+  GAL --> INST
 ```
 
 | Need | Choice | Why |
@@ -55,7 +58,7 @@ flowchart LR
 | Text detection | ML Kit (bundled) | Offline |
 | Hand detection | Own Kotlin code | Uses clock geometry; OpenCV would add tens of MB |
 | Hard dials | Vision model, optional, your API key | Copes with textures and sub-dials |
-| Network | HttpURLConnection, a small ServerSocket server | Two requests in the whole app, so Retrofit is not worth it |
+| Network | HttpURLConnection, a small ServerSocket server | A handful of plain requests, so Retrofit is not worth it |
 | Storage | None yet | Add Room when you want a library of saved faces |
 
 ## Corrections to the original brief
@@ -111,6 +114,23 @@ If Zepp refuses it, **Use an online link instead** uploads the face to tmpfile.l
 
 Gadgetbridge sends `device.zip` over Bluetooth itself. It replaces the Zepp app rather than running beside
 it, and needs the watch's auth key, which is created when the watch is first paired with Zepp.
+
+## Gallery
+
+The app reads `gallery/catalog.json` from `main` and downloads previews and faces from the same folder, so a
+face added there shows up without a new build of the app. Each download is checked against the catalog's SHA-256.
+
+`gallery/build.py` builds every face from its author's own source at the commit pinned in `gallery/sources.json`
+and keeps those that Zepp's tool offers for the GTR 4. To add a maker, add an entry there and run the script.
+
+Rules for a new source:
+
+- The maker published the face under a licence that allows sharing (GPL-3.0 and MIT so far). The licence texts are
+  in `gallery/licenses`, and each face links to its source.
+- It is the maker's own work. Collections of faces copied from the Zepp store do not qualify, whatever licence
+  the collection shows.
+- Not from amazfitwatchfaces.com: its terms forbid automated downloading in bulk without permission, and each face
+  belongs to its uploader.
 
 ## Check when firmware changes
 

@@ -1,8 +1,10 @@
 package dev.faceforge.core
 
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
@@ -16,7 +18,7 @@ import java.util.zip.ZipOutputStream
  */
 class ZpkPackager(private val generator: WatchfaceProjectGenerator, private val spec: DeviceSpec) {
 
-    class Packages(val deviceZip: ByteArray, val zpk: ByteArray, val zab: ByteArray)
+    class Packages(val deviceZip: ByteArray, val zpk: ByteArray, val zab: ByteArray? = null)
 
     fun build(layout: WatchfaceLayout, assets: FaceAssets, appId: Int, timestampSeconds: Long): Packages {
         val files = generator.deviceFiles(layout, assets, appId, timestampSeconds)
@@ -43,5 +45,17 @@ class ZpkPackager(private val generator: WatchfaceProjectGenerator, private val 
             }
         }
         return out.toByteArray()
+    }
+
+    companion object {
+        /** The part of a finished .zpk that goes to the watch. */
+        fun deviceZipOf(zpk: ByteArray): ByteArray {
+            ZipInputStream(zpk.inputStream()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: throw IOException("This file is not a watch face.")
+                    if (entry.name == "device.zip") return zip.readBytes()
+                }
+            }
+        }
     }
 }

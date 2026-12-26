@@ -1,0 +1,604 @@
+{
+ "faces": [
+  {
+   "id": "novvember-11-weeks",
+   "name": "11 weeks",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "3.2.1",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/11-weeks",
+   "sha256": "e3e11051012151d7f861accb929b96be1cee6ed24dea169d3826d540737257d8",
+   "size": 576872
+  },
+  {
+   "id": "novvember-anicorn-k452-nemesis",
+   "name": "Anicorn K452 Nemesis",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.2.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/anicorn-k452-nemesis",
+   "sha256": "75bcf2bc334b9c24c0c3b7ca943d2c166bdbbd524b18453cc279bb072f664475",
+   "size": 130545
+  },
+  {
+   "id": "novvember-ara",
+   "name": "Ara",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/ara",
+   "sha256": "c93070e99164f00d1af1475d00c9aeec879e6195575205801c006e0ab8328ab9",
+   "size": 219583
+  },
+  {
+   "id": "novvember-ascii",
+   "name": "ASCII",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.1",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/ascii",
+   "sha256": "297bfefc19dcd8d2ae93e329f4c19771f44563018a97d52e12d3c5c057d2277f",
+   "size": 109432
+  },
+  {
+   "id": "novvember-asterisk-artclock",
+   "name": "Asterisk Artclock",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/asterisk-artclock",
+   "sha256": "6aa9ef3054a39649600027050a6aee08d7d6d5699204242c9d31769e3939561c",
+   "size": 244573
+  },
+  {
+   "id": "novvember-astro",
+   "name": "Astro",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/astro",
+   "sha256": "d5070eced7cdb04a06a89c68dfa0c2cfed8118abe123f777e8a690bf21dad6ba",
+   "size": 328006
+  },
+  {
+   "id": "novvember-atan2",
+   "name": "atan2",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.2",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/atan2",
+   "sha256": "617581e44a8461deebcb6671031604ce929358c4d165b1fbff99b8ca1e7d805d",
+   "size": 263005
+  },
+  {
+   "id": "novvember-bourne",
+   "name": "Bourne",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.7.2",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/bourne",
+   "sha256": "f000af8fc94a963fa570d09d312d9864debe81929388ffcd01e07bdead21d160",
+   "size": 398673
+  },
+  {
+   "id": "novvember-celeste",
+   "name": "Celeste",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.2.3",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/celeste",
+   "sha256": "b865b9ba05acfbdcea043b9d2b3a7c193ee92dad8f3bcb9f1def464816cdc307",
+   "size": 958824
+  },
+  {
+   "id": "mkarenko-zepp-chronos",
+   "name": "Chronos",
+   "author": "Michał Kareńko",
+   "license": "MIT",
+   "version": "1.0.0",
+   "source": "https://github.com/mkarenko/zepp-chronos/tree/13a3aca803cc8a748c823a69b27ec9a5dc8843a8",
+   "sha256": "045da8ea477dc8585cb494e577a1c7a0694ad8a8d57e74ee72f1360c3f49e765",
+   "size": 139600
+  },
+  {
+   "id": "novvember-circlock",
+   "name": "Circlock",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/circlock",
+   "sha256": "f73e8e5179421adb1038a7ab3a6bcafab43037ee6b5fb1fe6b2a5db88f55c57e",
+   "size": 182332
+  },
+  {
+   "id": "novvember-concentric-data",
+   "name": "Concentric Data",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "3.0.1",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/concentric-data",
+   "sha256": "6c0d9a7dc05f1895fcd2ada672efaf27d8d87a7653d17f0885372f4867e8d698",
+   "size": 732238
+  },
+  {
+   "id": "novvember-corsa",
+   "name": "Corsa",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.2.1",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/corsa",
+   "sha256": "a1511097e392229224d6d22c9c7ef6a57121f2ebedaa4586a42b2346c0dd26b8",
+   "size": 229686
+  },
+  {
+   "id": "rteran-duet-watchface",
+   "name": "Duet",
+   "author": "RTeran",
+   "license": "MIT",
+   "version": "1.1.2",
+   "source": "https://github.com/RTeran/duet-watchface/tree/b8b53fe8fe7b248f1afb029846498cfc79baf513",
+   "sha256": "dbd520c54fb808962d7144423375e55353d804bbe57c67e0f9991a4af3d5908b",
+   "size": 221485
+  },
+  {
+   "id": "novvember-echo",
+   "name": "Echo",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/echo",
+   "sha256": "04e63e27d646c8012737e85497d91fee316e4dcb666db8d399d7fcf70c580c9f",
+   "size": 124951
+  },
+  {
+   "id": "novvember-elaborate",
+   "name": "Elaborate",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "2.0.5",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/elaborate",
+   "sha256": "0e88f9c22a560d6564b46d0808e69b4e4428f91c63d2de0dc5749ee40153ad63",
+   "size": 284824
+  },
+  {
+   "id": "novvember-enigma",
+   "name": "Enigma",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.2.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/enigma",
+   "sha256": "faf52bf9805c35bc5c2d7d42281c47b6f3597db1d2525e76a59de955a5c9090b",
+   "size": 108687
+  },
+  {
+   "id": "dtsd-zepp-hands9",
+   "name": "EveryMeter",
+   "author": "dtsd",
+   "license": "GPL-3.0",
+   "version": "1.0.20",
+   "source": "https://github.com/dtsd/zepp_hands9/tree/4e018a404187805af42a79e4078a3508d17e1bf4",
+   "sha256": "bd6887e3340c7611fcd7aa65ea2f321c0a0b5e8401413f0d1e185ac5be16803a",
+   "size": 752578
+  },
+  {
+   "id": "novvember-fluid-pixels",
+   "name": "Fluid Pixels",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/fluid-pixels",
+   "sha256": "10f0e838a05440a6ea2b14b93c6c99c6b58130608d139b650a623468ef433ae5",
+   "size": 37777
+  },
+  {
+   "id": "novvember-flux",
+   "name": "Flux",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.8.3",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/flux",
+   "sha256": "4217efb03422eeff6e63702c94b9d0d0c268f78f138118507471ecab57a826e0",
+   "size": 659291
+  },
+  {
+   "id": "novvember-gauge",
+   "name": "Gauge",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "2.1.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/gauge",
+   "sha256": "6004c7753d6f4c3d38bbd33070da0455b06dae546b56254472e89a04498e983b",
+   "size": 202104
+  },
+  {
+   "id": "novvember-gear-time",
+   "name": "Gear Time",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.2",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/gear-time",
+   "sha256": "d3051adeda01aff3c1421b438716e1d2ee4d3c3d228bffed00bfb1613b2efb7d",
+   "size": 214836
+  },
+  {
+   "id": "novvember-glyph-matrix",
+   "name": "Glyph Matrix",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.1.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/glyph-matrix",
+   "sha256": "fb7403853cb51ff9737e1474ca5e20be47a00ef0f1523436066994181f45ba93",
+   "size": 370865
+  },
+  {
+   "id": "novvember-glyph-matrix-2",
+   "name": "Glyph Matrix 2",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/glyph-matrix-2",
+   "sha256": "3cceb4bc1b6fd494131a8b1dee58e543d24742f59e9a567b12203455e99b0ddb",
+   "size": 269897
+  },
+  {
+   "id": "novvember-gradient-watch",
+   "name": "Gradient Watch",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.2.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/gradient-watch",
+   "sha256": "70e7d6ec5729a604d042fcfd99804f9a857e35b6911289f0d91010681e6b97f4",
+   "size": 515880
+  },
+  {
+   "id": "novvember-grotesque",
+   "name": "Grotesque",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.2.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/grotesque",
+   "sha256": "8834f184ed5651fc8573a7156df0f516cc096f7a98455ed9fa1c5d0f0076c8ca",
+   "size": 239303
+  },
+  {
+   "id": "novvember-gyroscope",
+   "name": "Gyroscope",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.1.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/gyroscope",
+   "sha256": "2528cb010a306b9e4c9d693f370382e21c90eb860e30b76621937965cd098659",
+   "size": 292921
+  },
+  {
+   "id": "novvember-horizon",
+   "name": "Horizon",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.2",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/horizon",
+   "sha256": "1ebe8c813040ac8543e8f18e9588e770e358cdc46b0d8d64b15639fecedee315",
+   "size": 412389
+  },
+  {
+   "id": "novvember-horizon-2",
+   "name": "Horizon 2",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.3",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/horizon-2",
+   "sha256": "483df34fb92bbf7b53c091b19148f88c6e255ccdb90bc68c43ca8c41e05f99df",
+   "size": 608065
+  },
+  {
+   "id": "novvember-kinetik",
+   "name": "Kinetik",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.1",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/kinetik",
+   "sha256": "36494f1d5b520f49b73215cb675e28242e08a4ab52b47f45d74d2126cbdbdc7a",
+   "size": 330767
+  },
+  {
+   "id": "pijastrzebski-mandelbrotwatchface",
+   "name": "Mandelbrot Watch",
+   "author": "pijastrzebski",
+   "license": "MIT",
+   "version": "1.0.0",
+   "source": "https://github.com/pijastrzebski/MandelbrotWatchface/tree/df25ed745431ee376f887b84abffa7286662d771",
+   "sha256": "9bb0a001cedfda2d8a287b09024e491daf3fccd9d9df1dfd1f25436f7433afb4",
+   "size": 163519
+  },
+  {
+   "id": "novvember-modular",
+   "name": "Modular",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "2.5.4",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/modular",
+   "sha256": "9bfe12485ddb2620d38c2e7371848c2d510760fd5b547fe214e48fab3ddb7ab2",
+   "size": 680651
+  },
+  {
+   "id": "novvember-needle",
+   "name": "Needle",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.1",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/needle",
+   "sha256": "f8aed12a7235b59e091a788f485f93c5b330b2e2cb2d27719503f2b8b91e518d",
+   "size": 276707
+  },
+  {
+   "id": "novvember-nonius",
+   "name": "Nonius",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.2.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/nonius",
+   "sha256": "3250eda2156367f9035a1c2bc0d7e86029bbcc45db61bef7391a02c9bf2df99a",
+   "size": 495015
+  },
+  {
+   "id": "novvember-nothing-clock",
+   "name": "Nothing Clock",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.1",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/nothing-clock",
+   "sha256": "3a0b4c85eb4ee03f7271215852cc1d2781db463c269976205c6a558d52cc5229",
+   "size": 241795
+  },
+  {
+   "id": "novvember-nothing-clock-2",
+   "name": "Nothing Clock 2",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.1.1",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/nothing-clock-2",
+   "sha256": "c514e98515201264c67ed79c3a869a72d0e6a1e57528a9748f558c4aa694e809",
+   "size": 225851
+  },
+  {
+   "id": "novvember-nothing-dial",
+   "name": "Nothing Dial",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "2.0.1",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/nothing-dial",
+   "sha256": "02b3122da079a5a82bcc508f12c78b65645276e95afd1b0ddf86d26ba9f5d917",
+   "size": 157041
+  },
+  {
+   "id": "novvember-opposite-time",
+   "name": "Opposite Time",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.2",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/opposite-time",
+   "sha256": "8d8ca74b30c8d426467fc577ca90f8ed3e58ff0af8ce6cfdab9b543c1157af55",
+   "size": 296132
+  },
+  {
+   "id": "novvember-outbound",
+   "name": "Outbound",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/outbound",
+   "sha256": "09477acaece6419904e571cc6eff3aeddcb0111def3e94c529ee9cf6b072e64a",
+   "size": 331723
+  },
+  {
+   "id": "novvember-regarder",
+   "name": "Regarder",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.2.1",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/regarder",
+   "sha256": "16ac63bc062e9691155b31537288fb6f1154355177c8c658b3fc0229a2a8bfe1",
+   "size": 246429
+  },
+  {
+   "id": "novvember-regulus",
+   "name": "Regulus",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.5.1",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/regulus",
+   "sha256": "0aeade1807833b7be47e2c81d6d4d03ac8178c55fd7b1658caf756fd02256c4e",
+   "size": 427967
+  },
+  {
+   "id": "novvember-repelling-radial",
+   "name": "Repelling Radial",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.2.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/repelling-radial",
+   "sha256": "e33c95dc9cea6418701b4274261a37cb4fccb01e43babbbf6f8051f6873a87ae",
+   "size": 455393
+  },
+  {
+   "id": "novvember-rider-1991",
+   "name": "Rider 1991",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.3",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/rider-1991",
+   "sha256": "4ccb1ffde8a505ccec2aa0c1a4f288824920ad2654718661bd3c00868a86f92d",
+   "size": 100834
+  },
+  {
+   "id": "novvember-nothing-sector",
+   "name": "Sector",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.1",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/nothing-sector",
+   "sha256": "613fc92d9123753bc6c876bba5d3eba93bae7d5b5a308eead28af40e877b1d59",
+   "size": 228996
+  },
+  {
+   "id": "novvember-segment-34",
+   "name": "Segment 34",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.7.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/segment-34",
+   "sha256": "c496735f77dad54af531653c819f70c119fca75d4d3e1947ef500c1570ca154a",
+   "size": 522663
+  },
+  {
+   "id": "novvember-slices-of-time",
+   "name": "Slices of Time",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.1.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/slices-of-time",
+   "sha256": "f30ecdc1c37d44005c242b8e98695fabf51c5ad61a7eaeecb43709c8c52b9d15",
+   "size": 79098
+  },
+  {
+   "id": "novvember-solar-circle",
+   "name": "Solar Circle",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.1.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/solar-circle",
+   "sha256": "d6882027c19535da3e3b5b0c73301b40515501afe56b8a5449025d9155712ca4",
+   "size": 384380
+  },
+  {
+   "id": "novvember-sometimes",
+   "name": "Sometimes",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.1.2",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/sometimes",
+   "sha256": "a4e8611277b2629f810e80236d7d37cdcbc8aaf253fc97a31ced877efad7f059",
+   "size": 346986
+  },
+  {
+   "id": "novvember-spin-2",
+   "name": "Spin 2",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.3.3",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/spin-2",
+   "sha256": "6dff812c747deb31eca8ce6656513de6bd9b69bc1c9ebf9faae3567ae2b34d58",
+   "size": 268305
+  },
+  {
+   "id": "novvember-spin-3",
+   "name": "Spin 3",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.2.2",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/spin-3",
+   "sha256": "00e5b671479a4dd38f0995add1bebc8ca28e9888fd79ee0b9ee21c452c20cdc0",
+   "size": 655608
+  },
+  {
+   "id": "novvember-spin-4",
+   "name": "Spin 4",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.3.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/spin-4",
+   "sha256": "ec86f95a302837f97ce513270ceab24d7216f0c37bf641379336ac7e303d010e",
+   "size": 242811
+  },
+  {
+   "id": "novvember-symmetry-broken",
+   "name": "Symmetry Broken",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/symmetry-broken",
+   "sha256": "9534d84634235a730d87f8f886bf2fb65bed8749fe5753ed27820adb4e10fda8",
+   "size": 1940697
+  },
+  {
+   "id": "mmolotov-tactical",
+   "name": "Tactical",
+   "author": "mmolotov",
+   "license": "MIT",
+   "version": "0.2.1",
+   "source": "https://github.com/mmolotov/tactical/tree/4137692e16d51e36704b0ffaca9eb982fa5ac32a",
+   "sha256": "7d4d97fe06e2e18f1364de62a23bda119e469c96c6633d2e32e4aec2a9158cf5",
+   "size": 110724
+  },
+  {
+   "id": "novvember-unlikeables",
+   "name": "The Unlikeables",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "2.2.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/unlikeables",
+   "sha256": "bca383e81d843671569bd370f55baf37ed68a87ac6f1f9d3e6727a516520a0a2",
+   "size": 742227
+  },
+  {
+   "id": "novvember-time-machine",
+   "name": "Time Machine",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.1",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/time-machine",
+   "sha256": "298839aa2c6c2604e0af1d168b8a8eca0e873d9f025e56228c101aa06b35c05d",
+   "size": 976503
+  },
+  {
+   "id": "novvember-typeface",
+   "name": "Typeface",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/typeface",
+   "sha256": "0acd6c0ed086aba93f1b590bc33497723dd0fa2d6e75485ef45cc02a04809f6f",
+   "size": 157006
+  },
+  {
+   "id": "novvember-typeface-2",
+   "name": "Typeface 2",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.3.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/typeface-2",
+   "sha256": "51e1a7756c472ab657f66c8c974f9b62b6b876b826176910c3ea878a8fdbf589",
+   "size": 221219
+  },
+  {
+   "id": "novvember-verbarius",
+   "name": "Verbarius",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.3.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/verbarius",
+   "sha256": "131d32164bdc43d96e330c6c52f19614ff5cd776e0bbb0e73d5158ade1ef7eef",
+   "size": 81697
+  },
+  {
+   "id": "novvember-x-shock",
+   "name": "X-Shock",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "2.3.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/x-shock",
+   "sha256": "bd3f636842964aaf46fae846bc22ac40418e2e62924088df857e3631ff8c1dfb",
+   "size": 345987
+  },
+  {
+   "id": "novvember-x-shock-2",
+   "name": "X-Shock 2",
+   "author": "novvember",
+   "license": "GPL-3.0",
+   "version": "1.0.0",
+   "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/x-shock-2",
+   "sha256": "2b8358b83711b57955ce37d4f913c5a2b282949ff1e7bf8f2fce19f602c10322",
+   "size": 271571
+  }
+ ]
+}
