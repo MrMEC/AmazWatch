@@ -57,8 +57,6 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                 Text("Install on your watch", style = MaterialTheme.typography.headlineMedium)
                 state.preview?.let {
                     Image(it.asImageBitmap(), "Preview of the watch face", Modifier.size(220.dp).clip(CircleShape).align(Alignment.CenterHorizontally))
-<<<<<<< HEAD
-=======
                 }
                 state.chosen?.let { face ->
                     Text(face.name, Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.titleLarge)
@@ -67,7 +65,6 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                         onClick = { if (!openPage(context, face.source)) model.say("No browser found on this phone.") },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     ) { Text("See the maker's page") }
->>>>>>> gallery
                 }
                 Button(
                     onClick = {
@@ -77,11 +74,7 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Install over Bluetooth") }
                 state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
-<<<<<<< HEAD
-                Text("Keep Zepp installed and connected to the watch.")
-=======
                 Text("Open Zepp first and wait until it shows your watch as connected.")
->>>>>>> gallery
                 HorizontalDivider()
 
                 Text("Or scan a QR code in Zepp", style = MaterialTheme.typography.titleMedium)

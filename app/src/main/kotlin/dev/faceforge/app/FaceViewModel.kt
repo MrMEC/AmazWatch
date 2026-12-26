@@ -72,12 +72,9 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     private val generator = WatchfaceProjectGenerator(spec)
     private val packager = ZpkPackager(generator, spec)
     private val installer = WatchInstaller(application, spec.bluetoothName)
-<<<<<<< HEAD
-=======
 
     private val galleryFiles = Gallery(application)
     val previews = mutableMapOf<String, Bitmap>()
->>>>>>> gallery
 
     /** One id per imported screenshot: re-installing an edited face replaces the earlier version. */
     private var projectKey = ""

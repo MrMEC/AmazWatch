@@ -30,10 +30,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-<<<<<<< HEAD
-=======
 import androidx.compose.material3.HorizontalDivider
->>>>>>> gallery
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -134,20 +131,7 @@ private fun KeepScreenOn() {
     }
 }
 
-/** Android slows Bluetooth and background work down once the screen goes dark. */
 @Composable
-<<<<<<< HEAD
-private fun KeepScreenOn() {
-    val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
-    }
-}
-
-@Composable
-=======
->>>>>>> gallery
 fun BusyOverlay(label: String, progress: Float? = null) {
     KeepScreenOn()
     Box(
