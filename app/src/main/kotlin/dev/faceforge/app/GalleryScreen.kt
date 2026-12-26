@@ -1,5 +1,8 @@
 package dev.faceforge.app
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -33,13 +37,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-/** Ready-made faces from other makers. Tapping one downloads it and opens the usual install screen. */
+/** The home screen: ready-made faces from other makers, and the way to make one from a screenshot. */
 @Composable
 fun GalleryScreen(state: FaceState, model: FaceViewModel, grid: LazyGridState, onSettings: () -> Unit) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) model.open(uri)
+    }
     Scaffold(topBar = { MainBar(onSettings) }) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(140.dp),
+                columns = GridCells.Fixed(2),
                 state = grid,
                 contentPadding = PaddingValues(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -47,13 +54,21 @@ fun GalleryScreen(state: FaceState, model: FaceViewModel, grid: LazyGridState, o
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton(
+                            onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Make a face from a screenshot") }
+                        state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
                         Text("Watch face gallery", style = MaterialTheme.typography.headlineMedium)
                         if (state.gallery.isNotEmpty()) {
                             Text("${state.gallery.size} free faces for the ${model.spec.name}, shared by their makers. Tap one to install it.")
                         }
-                        state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
-                        if (state.gallery.isEmpty() && state.busy == null) {
-                            OutlinedButton(onClick = model::openGallery, modifier = Modifier.fillMaxWidth()) { Text("Try again") }
+                        if (state.galleryLoading && state.gallery.isEmpty()) {
+                            CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(top = 48.dp))
+                        }
+                        state.galleryProblem?.let {
+                            Text(it, color = MaterialTheme.colorScheme.secondary)
+                            OutlinedButton(onClick = model::loadGallery, modifier = Modifier.fillMaxWidth()) { Text("Try again") }
                         }
                     }
                 }

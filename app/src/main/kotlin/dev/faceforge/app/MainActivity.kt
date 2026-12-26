@@ -34,14 +34,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(darkColorScheme(primary = Color(0xFF7FD1C0), onPrimary = Color(0xFF00382F), secondary = Color(0xFFF2B872))) {
                 val state by model.state.collectAsStateWithLifecycle()
-                BackHandler(enabled = state.step != Step.PICK && state.busy == null) { model.back() }
+                BackHandler(enabled = state.step != Step.HOME && state.busy == null) { model.back() }
                 var settingsOpen by rememberSaveable { mutableStateOf(false) }
                 val galleryGrid = rememberLazyGridState() // kept here so the list stays put after looking at a face
                 val openSettings = { settingsOpen = true }
                 // Settings covers the current screen instead of replacing it, so the crop and typed text survive.
                 Box(if (settingsOpen) Modifier.clearAndSetSemantics { } else Modifier) {
                     if (state.step == Step.INSTALL) InstallScreen(state, model, openSettings)
-                    else if (state.step == Step.GALLERY) GalleryScreen(state, model, galleryGrid, openSettings)
+                    else if (state.step == Step.HOME) GalleryScreen(state, model, galleryGrid, openSettings)
                     else ScreenshotImporterScreen(state, model, openSettings)
                 }
                 if (settingsOpen) {

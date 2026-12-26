@@ -32,7 +32,7 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-enum class Step { PICK, GALLERY, CROP, EDIT, INSTALL }
+enum class Step { HOME, CROP, EDIT, INSTALL }
 
 /** What is selected in the editor: a text box by id, or a hand by name. */
 sealed interface Selection {
@@ -43,7 +43,7 @@ sealed interface Selection {
 enum class HandPart(val label: String) { HOUR("Hour hand"), MINUTE("Minute hand"), SECOND("Second hand") }
 
 data class FaceState(
-    val step: Step = Step.PICK,
+    val step: Step = Step.HOME,
     val photo: Bitmap? = null,
     val cropped: RgbaImage? = null,
     val croppedBitmap: Bitmap? = null,
@@ -62,6 +62,9 @@ data class FaceState(
     val progress: Float? = null,
     val message: String? = null,
     val gallery: List<GalleryFace> = emptyList(),
+    val galleryLoading: Boolean = false,
+    /** Why the gallery is empty. */
+    val galleryProblem: String? = null,
     /** The gallery face on the install screen; null for a face made from a screenshot. */
     val chosen: GalleryFace? = null,
 )
@@ -83,13 +86,14 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<FaceState> = mutable.asStateFlow()
 
     init {
+        loadGallery()
         viewModelScope.launch { LocalInstall.event.collect { event -> mutable.update { it.copy(serverEvent = event) } } }
     }
 
     fun open(uri: Uri) = work("Opening image") {
         val photo = withContext(Dispatchers.IO) { loadScreenshot(getApplication<Application>().contentResolver, uri) }
         projectKey = System.currentTimeMillis().toString()
-        mutable.value = FaceState(step = Step.CROP, photo = photo)
+        mutable.update { fresh(it).copy(step = Step.CROP, photo = photo, busy = it.busy) }
     }
 
     fun confirmCrop(crop: CropTransform, window: Float) {
@@ -193,13 +197,27 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---- gallery
 
-    fun openGallery() {
-        mutable.update { it.copy(step = Step.GALLERY) }
-        work("Loading the gallery") {
-            val faces = galleryFiles.faces()
-            mutable.update { it.copy(gallery = faces) }
+    /** Runs beside everything else, so a slow connection never blocks making a face from a screenshot. */
+    fun loadGallery() {
+        if (state.value.galleryLoading) return
+        mutable.update { it.copy(galleryLoading = true, galleryProblem = null) }
+        viewModelScope.launch {
+            try {
+                val faces = galleryFiles.faces()
+                mutable.update { it.copy(gallery = faces) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutable.update { it.copy(galleryProblem = e.message ?: "Could not load the gallery.") }
+            } finally {
+                mutable.update { it.copy(galleryLoading = false) }
+            }
         }
     }
+
+    /** The home screen with nothing chosen, keeping the gallery. */
+    private fun fresh(now: FaceState) =
+        FaceState(gallery = now.gallery, galleryLoading = now.galleryLoading, galleryProblem = now.galleryProblem)
 
     suspend fun preview(face: GalleryFace): Bitmap? = galleryFiles.preview(face)?.also { previews[face.id] = it }
 
@@ -254,9 +272,9 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     fun back() = mutable.update {
         when (it.step) {
-            Step.INSTALL -> if (it.chosen != null) it.copy(step = Step.GALLERY, chosen = null, message = null) else it.copy(step = Step.EDIT)
+            Step.INSTALL -> if (it.chosen != null) fresh(it) else it.copy(step = Step.EDIT)
             Step.EDIT -> it.copy(step = Step.CROP)
-            else -> FaceState()
+            else -> fresh(it)
         }
     }
 
