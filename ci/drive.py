@@ -176,11 +176,43 @@ def block_clock(path):
         x += 62
     d.text((190, 95), "FRI 18 DEC", fill="black", font_size=20); d.text((150, 300), "49%", fill="black", font_size=24); d.text((250, 300), "1,979", fill="black", font_size=24)
     im.save(path)
-if PART in ("make", "clock"):
+def panel_face(path):
+    """A panel face like the ones people pick: small values with labels, icons and three kinds of progress bar, slightly blurred."""
+    import urllib.request, math
+    from PIL import Image, ImageDraw, ImageFont, ImageFilter
+    if not os.path.exists("cp.ttf"): urllib.request.urlretrieve("https://raw.githubusercontent.com/google/fonts/main/ofl/chakrapetch/ChakraPetch-Bold.ttf", "cp.ttf")
+    S = 972; im = Image.new("RGB", (S, S), "black"); d = ImageDraw.Draw(im)
+    ink, line, pale, hot = (38, 34, 30), (196, 198, 202), (221, 222, 225), (250, 92, 18)
+    F = lambda size: ImageFont.truetype("cp.ttf", size)
+    def text(s, box, color=ink):  # fits the text's own height and left edge into the box
+        size = 10
+        while True:
+            l, t, r, b = d.textbbox((0, 0), s.replace(",", ""), font=F(size))
+            if b - t >= box[3] - box[1]: break
+            size += 1
+        d.text((box[0] - l, box[1] - t), s, font=F(size), fill=color)
+    d.ellipse([10, 10, 962, 962], fill=(28, 28, 28)); d.ellipse([42, 36, 938, 932], fill=(246, 247, 250)); cx, cy = 490, 484
+    for i in range(120):
+        a = i * math.pi / 60; r = 412 if i % 10 == 0 else 420
+        d.line([cx + 438 * math.sin(a), cy - 438 * math.cos(a), cx + r * math.sin(a), cy - r * math.cos(a)], fill="black", width=7 if i % 10 == 0 else 3)
+    d.ellipse([cx - 403, cy - 403, cx + 403, cy + 403], outline=line, width=2); d.arc([cx - 404, cy - 404, cx + 404, cy + 404], -90, 0, fill=hot, width=4)
+    d.rectangle([143, 285, 838, 575], outline=line, width=2); d.rectangle([318, 575, 664, 836], outline=line, width=2); d.line([100, 707, 880, 707], fill=line, width=2)
+    text("FRI", (360, 217, 432, 252)); text("18", (455, 217, 503, 252)); text("DEC", (528, 217, 624, 252)); text("10:26", (217, 345, 797, 515))
+    text("60", (168, 610, 230, 646)); text("BPM", (242, 632, 281, 645)); text("HEART RATE", (166, 667, 278, 680), (150, 152, 156))
+    text("49%", (342, 610, 450, 646)); text("20°", (690, 610, 765, 646)); text("WEATHER", (687, 665, 775, 678), (150, 152, 156))
+    text("1,979", (342, 740, 462, 776)); text("STEPS", (341, 796, 399, 809), (150, 152, 156))
+    d.rectangle([608, 600, 638, 616], outline=ink, width=3); [d.rectangle([613 + 6 * i, 605, 615 + 6 * i, 611], fill=ink) for i in range(3)]
+    d.polygon([(285, 620), (274, 609), (275, 601), (282, 600), (285, 604), (289, 600), (296, 601), (296, 609)], outline=ink)
+    for i in range(14): d.rounded_rectangle([340 + 22 * i, 663, 356 + 22 * i, 684], 2, fill=hot if i < 7 else pale)
+    for j in range(6):
+        for i in range(6): d.rectangle([564 + 14.5 * i, 803 - 14.5 * j, 572 + 14.5 * i, 811 - 14.5 * j], fill=hot if j == 0 or (j == 1 and i == 0) else pale)
+    im.resize((466, 466), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.5)).resize((S, S), Image.BICUBIC).save(path)
+if PART in ("make", "clock", "panel"):
     for _ in range(14): sh("shell", "input", "swipe", "540", "700", "540", "1900", "200")
     time.sleep(1)
     sh("shell", "rm", "-rf", "/sdcard/Pictures/AmazWatch")  # so the newest picture is the face, not the QR code
     if PART == "clock": block_clock("clock.png"); sh("push", "clock.png", "/sdcard/Pictures/face.png")
+    elif PART == "panel": panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
     else: sh("push", "sample/preview.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
     tap("Create"); shot("create"); tap("Choose screenshot"); time.sleep(4); shot("picker")
@@ -197,12 +229,16 @@ if PART in ("make", "clock"):
         if "Detecting parts" not in texts(): break
         time.sleep(1)
     check("Detecting parts" not in texts(), "detection finishes"); time.sleep(2); shot("edit")
+    say(sh("logcat", "-d", "-s", "AmazWatch").decode("utf8", "replace")[-3000:])
+    if PART == "panel":
+        t = texts(); say(t)
+        for part in ("Battery", "Heart rate", "Steps", "Temperature", "Weekday", "Month", "Day of month"): check(part not in t, part + " was found")
     t = texts(); check("Digital time" not in t, "the clock was found, so it is not offered under Add")
-    if PART == "clock": check("Hands" in t, "no hands were invented on a digital face")
+    if PART != "make": check("Hands" in t, "no hands were invented on a digital face")
     if not find("Build watch face"): sh("shell", "input", "swipe", "540", "1800", "540", "700", "400")
     tap("Build watch face")
     check(wait("Install over Bluetooth", 90), "watch face builds"); shot("install")
-    if PART == "clock": say("ALL PASSED"); sys.exit(0)
+    if PART != "make": say("ALL PASSED"); sys.exit(0)
     tap("Install over Bluetooth"); tap("Allow"); time.sleep(3); shot("bluetooth")
     check(any("found" in t or "Turn on Bluetooth" in t for t in texts()), "explains that no watch is connected")
     up(); up(); up(); settings(); tap("Light"); shot("settings-from-install"); tap("Back")
