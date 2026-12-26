@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 private val Light = lightColorScheme(
     primary = Color(0xFF2F5DA8), onPrimary = Color.White,
@@ -55,13 +56,15 @@ private val Roboto = FontFamily(
 )
 
 private val Type = Typography().run {
-    fun TextStyle.roboto() = copy(fontFamily = Roboto)
+    fun TextStyle.roboto() = copy(fontFamily = Roboto, letterSpacing = 0.sp)
+    // Without the extra space between letters, small text can be a little larger, as in the design.
+    fun TextStyle.small() = roboto().copy(fontSize = fontSize * 1.03f)
     Typography(
         displayLarge.roboto(), displayMedium.roboto(), displaySmall.roboto(),
         headlineLarge.roboto(), headlineMedium.roboto(), headlineSmall.roboto(),
-        titleLarge.roboto(), titleMedium.roboto(), titleSmall.roboto(),
-        bodyLarge.roboto(), bodyMedium.roboto(), bodySmall.roboto(),
-        labelLarge.roboto(), labelMedium.roboto(), labelSmall.roboto(),
+        titleLarge.roboto(), titleMedium.small(), titleSmall.small(),
+        bodyLarge.small(), bodyMedium.small(), bodySmall.small(),
+        labelLarge.small(), labelMedium.small(), labelSmall.small(),
     )
 }
 

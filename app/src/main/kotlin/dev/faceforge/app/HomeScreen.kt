@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -165,9 +166,16 @@ private fun GalleryHeader(state: FaceState, shown: List<GalleryFace>, model: Fac
 
 @Composable
 private fun SourceChip(label: String, selected: Boolean, onClick: () -> Unit) = FilterChip(
-    selected, onClick, { Text(label) },
+    selected, onClick, { Text(label, if (selected) Modifier else Modifier.closerEdges()) },
     leadingIcon = if (selected) ({ Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp)) }) else null,
 )
+
+/** The design has a little less room around the words than Material's chips. */
+private fun Modifier.closerEdges() = layout { measurable, constraints ->
+    val text = measurable.measure(constraints)
+    val less = 3.dp.roundToPx()
+    layout(text.width - 2 * less, text.height) { text.place(-less, 0) }
+}
 
 /** Takes the place of the title. */
 @Composable
