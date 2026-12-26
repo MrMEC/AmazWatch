@@ -22,6 +22,7 @@ import dev.faceforge.core.TextElement
 import dev.faceforge.core.WatchfaceLayout
 import dev.faceforge.core.WatchfaceProjectGenerator
 import dev.faceforge.core.ZpkPackager
+import dev.faceforge.core.sameDateLine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -187,7 +188,9 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         val found = detector.detect(image)
         mutable.update { it.copy(busy = "Matching fonts") }
         val (texts, meters) = withContext(Dispatchers.Default) {
-            MeterLinker.link(MeterFinder.find(image, found.texts.map { it.box }), fonts.match(image, found.texts), spec)
+            val boxes = found.texts.map { it.box }
+            val meters = FigureHandFinder.besideFigure(image, found.hands, MeterFinder.find(image, boxes), boxes)
+            MeterLinker.link(meters, sameDateLine(fonts.match(image, found.texts)), spec)
         }
         mutable.update {
             it.copy(

@@ -4,8 +4,10 @@ import java.util.PriorityQueue
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** The exact shape of a hand that is not a straight bar, such as the arm of a drawn figure. */
 class HandCut(
@@ -69,6 +71,23 @@ object FigureHandFinder {
 
     /** The picture without the [hand] pixels: the dial closes behind them, and a numeral they covered in part is completed. */
     fun erase(image: RgbaImage, hand: Mask, cx: Int, cy: Int): RgbaImage = Shapes(image, cx, cy).without(hand)
+
+    /** Curved sleeves and shoes look like progress bars. Keeps only the bars that do not touch the figure. */
+    fun besideFigure(image: RgbaImage, hands: AnalogHands?, found: List<Meter>, ignore: List<Box> = emptyList()): List<Meter> {
+        val cuts = hands?.all?.mapNotNull { it.cut }.orEmpty()
+        if (hands == null || cuts.isEmpty() || found.isEmpty()) return found
+        val figure = Shapes(image, hands.centerX, hands.centerY, ignore).figure()
+        cuts.forEach { cut -> cut.pixels.bits.forEachIndexed { i, on -> if (on) figure.bits[i] = true } }
+        return found.filter { meter ->
+            when (val shape = meter.shape) {
+                is MeterShape.Arc -> (0..shape.sweep).none {
+                    val angle = (shape.start + it) * PI / 180
+                    figure[(shape.centerX + shape.radius * sin(angle)).roundToInt(), (shape.centerY - shape.radius * cos(angle)).roundToInt()]
+                }
+                else -> shape.bounds.let { b -> (b.y until b.y + b.h).none { y -> (b.x until b.x + b.w).any { x -> figure[x, y] } } }
+            }
+        }
+    }
 
     private class Shapes(private val image: RgbaImage, private val cx: Int, private val cy: Int, ignore: List<Box> = emptyList()) {
         private val w = image.width
@@ -207,6 +226,11 @@ object FigureHandFinder {
                 }
             }
             return distance
+        }
+
+        /** All that hangs together with the shape in the middle. */
+        fun figure() = Mask(w, image.height).also { m ->
+            walk((0 until size).filter { solid[it] && radius(it) < w * 0.065 }).forEachIndexed { i, d -> m.bits[i] = d != FAR }
         }
 
         /** The ends of everything that sticks out of the shape in the middle. */
