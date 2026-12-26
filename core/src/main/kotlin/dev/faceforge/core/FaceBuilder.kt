@@ -79,7 +79,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
     /** A screenshot only shows a few digits, so all glyphs are redrawn in a matching colour, size and style. */
     private fun glyphSet(element: TextElement): GlyphSet {
         val height = element.box.h.coerceIn(10, 220)
-        fun draw(text: String, cell: Int? = null) = glyphs.render(text, height, element.color, element.font, cell)
+        fun draw(text: String, cell: Int? = null) = glyphs.render(text, height, element, cell)
         fun digits(): List<RgbaImage> {
             val cell = (0..9).maxOf { draw(it.toString()).width }
             return (0..9).map { draw(it.toString(), cell) }

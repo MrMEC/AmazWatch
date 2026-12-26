@@ -80,8 +80,10 @@ flowchart LR
 3. **Correct.** Drag boxes and hand tips. Bare numbers are guesses: 72 could be heart rate or anything else.
 4. **Clean.** Pixels under hands are filled from the same ring, so tick tracks survive. Text boxes get
    a smooth fill, which blurs any texture behind them.
-5. **Make assets.** Hands are lifted from the picture or redrawn. Digits are always redrawn in the
-   closest phone font, because a screenshot shows only a few of the ten digits.
+5. **Make assets.** Hands are lifted from the picture or redrawn. Digits are always redrawn, because a screenshot
+   shows only a few of the ten. `FontMatcher` compares them with the shapes of about 2,500 open source fonts and the app
+   downloads the closest one from Google Fonts, or for seven-segment digits from `fonts/`. The face holds the drawn
+   digits; the shared source also holds the font file. `fonts/build.py` makes the index of shapes.
 6. **Generate and package.**
 
 Known limits: busy dials with sub-dials confuse the on-device hand detection; photos taken at an angle
