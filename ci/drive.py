@@ -207,11 +207,52 @@ def panel_face(path):
     for j in range(6):
         for i in range(6): d.rectangle([564 + 14.5 * i, 803 - 14.5 * j, 572 + 14.5 * i, 811 - 14.5 * j], fill=hot if j == 0 or (j == 1 and i == 0) else pale)
     im.resize((466, 466), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.5)).resize((S, S), Image.BICUBIC).save(path)
-if PART in ("make", "clock", "panel"):
+def figure_face(path):
+    """A drawn figure whose arms show ten past ten, on a dial with numerals and a date."""
+    import math
+    from PIL import Image, ImageDraw, ImageFont
+    S = 1864; k = 4; im = Image.new("RGB", (S, S), "black"); d = ImageDraw.Draw(im); c = 233
+    for r in range(200, 0, -1): v = int(120 * (1 - r / 200)); d.ellipse([(c - r) * k, (c - r) * k, (c + r) * k, (c + r) * k], fill=(v, v, v))
+    F = lambda n: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", n * k)
+    for i in range(1, 13): a = math.radians(i * 30); d.text(((c + 176 * math.sin(a)) * k, (c - 176 * math.cos(a)) * k), str(i), font=F(32), fill=(245, 235, 215), anchor="mm")
+    for i in range(60):
+        a = math.radians(i * 6); d.line([((c + r * math.sin(a)) * k, (c - r * math.cos(a)) * k) for r in (204, 216)], fill="white" if i % 5 == 0 else "gray", width=(4 if i % 5 == 0 else 2) * k)
+    d.text((282 * k, 233 * k), "MON, FEB 17", font=F(13), fill="white", anchor="lm")
+    def dot(x, y, r, f): d.ellipse([(x - r) * k, (y - r) * k, (x + r) * k, (y + r) * k], fill=f)
+    def stroke(points, w, f):
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            n = int(max(abs(x1 - x0), abs(y1 - y0)) * 2) + 1
+            for i in range(n + 1): dot(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w / 2, f)
+    for s in (-1, 1):
+        q = [((1-t)**2*20 + 2*t*(1-t)*60 + t*t*88, (1-t)**2*225 + 2*t*(1-t)*222 + t*t*200) for t in [i / 20 for i in range(21)]]
+        stroke([(c + s * x, y) for x, y in q], 15, "black")
+        for grow, f in ((3, "black"), (0, "white")): dot(c + s * 98, 187, 21 + grow, f); stroke([(c + s * 98, 180), (c + s * 128, 155)], 11 + 2 * grow, f)
+    def oval(x, y, w, h, f):
+        for g, col in ((3, "black"), (0, f)): d.ellipse([(x - g) * k, (y - g) * k, (x + w + g) * k, (y + h + g) * k], fill=col)
+    oval(195, 200, 76, 110, (208, 40, 40)); oval(188, 115, 90, 95, (240, 200, 144)); oval(165, 330, 62, 32, (240, 184, 48)); oval(239, 330, 62, 32, (240, 184, 48))
+    for x in (205, 238): d.rectangle([x * k, 290 * k, (x + 24) * k, 338 * k], fill=(128, 72, 32))
+    for x in (215, 251): oval(x - 7, 140, 14, 22, "white"); dot(x, 155, 5, "black")
+    im.resize((932, 932), Image.LANCZOS).save(path)
+def twist(cx, cy, r, start, turn, grow=1.0):
+    """Two fingers opposite each other, turning by some degrees."""
+    import math
+    dev = re.search(r"add device \d+: (\S+)\n\s+name:\s+\"virtio_input_multi_touch_1\"", sh("shell", "getevent", "-p").decode()).group(1)
+    L = []; ev = lambda t, c, v: L.append(f"sendevent {dev} {t} {c} {v}")
+    def put(slot, a, rr): x = cx + rr * math.sin(math.radians(a)); y = cy - rr * math.cos(math.radians(a)); ev(3, 47, slot); ev(3, 53, int(x / 1080 * 32767)); ev(3, 54, int(y / 2340 * 32767))
+    for slot in (0, 1): ev(3, 47, slot); ev(3, 57, slot + 5); put(slot, start + 180 * slot, r); ev(3, 58, 50)
+    ev(1, 330, 1); ev(0, 0, 0)
+    for i in range(1, 21):
+        for slot in (0, 1): put(slot, start + 180 * slot + turn * i / 20, r * (1 + (grow - 1) * i / 20))
+        ev(0, 0, 0)
+    for slot in (0, 1): ev(3, 47, slot); ev(3, 57, -1)
+    ev(1, 330, 0); ev(0, 0, 0)
+    open("t.sh", "w").write("\n".join(L)); sh("push", "t.sh", "/data/local/tmp/t.sh"); say("twist", sh("shell", "sh", "/data/local/tmp/t.sh").decode()[-200:]); time.sleep(1)
+if PART in ("make", "clock", "panel", "figure"):
     for _ in range(14): sh("shell", "input", "swipe", "540", "700", "540", "1900", "200")
     time.sleep(1)
     sh("shell", "rm", "-rf", "/sdcard/Pictures/AmazWatch")  # so the newest picture is the face, not the QR code
     if PART == "clock": block_clock("clock.png"); sh("push", "clock.png", "/sdcard/Pictures/face.png")
+    elif PART == "figure": sh("root"); time.sleep(5); sh("wait-for-device"); figure_face("figure.png"); sh("push", "figure.png", "/sdcard/Pictures/face.png")
     elif PART == "panel": panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
     else: sh("push", "sample/preview.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
@@ -222,6 +263,11 @@ if PART in ("make", "clock", "panel"):
     sh("shell", "input", "tap", str((x[0] + x[2]) // 2), str((x[1] + x[3]) // 2)); time.sleep(2)
     check(wait("Detect parts"), "picked picture opens in crop")
     sh("shell", "input", "swipe", "300", "900", "480", "1000", "500"); time.sleep(1); shot("crop-moved")
+    if PART == "figure":
+        tap("Reset"); y = find("Drag, pinch or twist")[1] + 480
+        twist(540, y, 200, 45, 40, 1.4); shot("twist-on")
+        tap("Reset"); tap("Rotate when pinching"); check("Drag or pinch" in texts(), "switch turns twisting off")
+        twist(540, y, 200, 45, 40, 1.4); shot("twist-off")
     settings(); tap("Dark"); shot("settings-over-crop"); tap("Back"); shot("crop-after-settings")
     tap("Reset"); tap("Detect parts")
     wait("Edit parts", 90)
@@ -240,6 +286,15 @@ if PART in ("make", "clock", "panel"):
             sh("shell", "input", "tap", str(x), str(y)); time.sleep(2); t = texts(); shot(name.replace(" ", "-"))
             check("Progress bar" in t, name + " is a progress bar")
             sh("shell", "input", "tap", "70", str(top + 20)); time.sleep(1)
+    if PART == "figure":
+        t = texts(); say(t); check("Hands" not in t, "hands were found")
+        head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
+        top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
+        for name, x in (("Hour hand", 135), ("Minute hand", 331)):
+            sh("shell", "input", "tap", str(int(54 + x * 972 / 466)), str(int(top + 187 * 972 / 466))); time.sleep(2); shot(name.replace(" ", "-"))
+            t = texts(); check(name in t and any(x.startswith("Size ") for x in t), name + " is cut out")
+        tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); shot("install")
+        crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"); check(P not in crash, "no crash logged"); say("ALL PASSED"); sys.exit(0)
     t = texts(); check("Digital time" not in t, "the clock was found, so it is not offered under Add")
     if PART != "make": check("Hands" in t, "no hands were invented on a digital face")
     if not find("Build watch face"): sh("shell", "input", "swipe", "540", "1800", "540", "700", "400")
