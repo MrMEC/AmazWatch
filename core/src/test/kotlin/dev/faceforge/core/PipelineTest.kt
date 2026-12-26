@@ -135,6 +135,12 @@ class PipelineTest {
         }
     }
 
+    @Test fun seesNoHandsInTheDigits() {
+        val (image, box) = blockClock(Color.BLACK, Color.WHITE)
+        assertEquals(null, HandDetector.detect(image, 233, 233, listOf(box)))
+        assertEquals(null, HandDetector.detect(image, 233, 265, listOf(box))) // clock above the middle
+    }
+
     @Test fun findsAClockWithoutAColon() {
         val (image, box) = blockClock(Color.WHITE, Color.BLACK, colon = false)
         val found = assertNotNull(ClockFinder.find(image))

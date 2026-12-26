@@ -25,11 +25,14 @@ object HandDetector {
     private const val INNER = 34             // skip the hub, where all hands overlap
     private const val MAX_GAP = 5            // tolerated gap inside a hand (lume, skeleton cut-outs)
     private const val CONTRAST = 38
+    private const val EDGE = 2               // soft edges of letters reach just outside their box
     private const val MAX_CLOCK_ERROR = 40.0 // minute-hand degrees; = 3.3 degrees of hour-hand error
 
     private class Candidate(val angle: Double, val length: Int, val halfWidth: Int)
 
     fun detect(image: RgbaImage, cx: Int, cy: Int, ignore: List<Box> = emptyList()): AnalogHands? {
+        // A digital clock across the middle leaves no place for hands.
+        if (ignore.any { it.w > image.width * 0.3 && cx in it.x until it.x + it.w && cy in it.y until it.y + it.h }) return null
         val outer = (min(image.width, image.height) / 2 * 0.95).toInt()
         val differs = Array(outer + 1) { BooleanArray(STEPS) }
         val covered = Array(outer + 1) { BooleanArray(STEPS) }
@@ -40,7 +43,7 @@ object HandDetector {
                 val rad = i * 2 * PI / STEPS
                 val x = (cx + r * sin(rad)).toInt()
                 val y = (cy - r * cos(rad)).toInt()
-                val hidden = ignore.any { x >= it.x && x < it.x + it.w && y >= it.y && y < it.y + it.h }
+                val hidden = ignore.any { x >= it.x - EDGE && x < it.x + it.w + EDGE && y >= it.y - EDGE && y < it.y + it.h + EDGE }
                 covered[r][i] = hidden
                 differs[r][i] = !hidden && colorDistance(ring[i], median) > CONTRAST
             }
@@ -49,13 +52,15 @@ object HandDetector {
         val reach = IntArray(STEPS) { i ->
             var last = 0
             var gap = 0
+            var seen = 0
             var r = INNER
             while (r <= outer && gap <= MAX_GAP) {
                 // A hand may carry on behind text, so text is neither part of it nor a gap.
-                if (differs[r][i]) { last = r; gap = 0 } else if (!covered[r][i]) gap++
+                if (differs[r][i]) { last = r; gap = 0; seen++ } else if (!covered[r][i]) gap++
                 r++
             }
-            last
+            // Enough of a hand must show beside the text, or the end of a letter passes for one.
+            if (seen >= (last - INNER) * 0.4) last else 0
         }
 
         val candidates = mutableListOf<Candidate>()
