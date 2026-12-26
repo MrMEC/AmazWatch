@@ -1,0 +1,56 @@
+PASS app opens
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped Add to Favorites
+tapped 11 weeks
+tapped Add to My Items
+tapped More options
+tapped Settings
+settings ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'Build number', '14', 'Makes faces for', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+PASS build number
+tapped Dark
+settings-dark ['Settings', 'Theme', 'Light', 'System', 'Dark', 'Faces per row', '3', '2', 'Build number', '14', 'Makes faces for', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+PASS dark theme
+tapped 3
+tapped Back
+dark-3 ['Gallery', 'Open source (60)', 'Community (241)', '11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
+card columns {'382', '826', '276', '43', '430', '32', '732', '551'}
+dark-3-scrolled ['11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'Chronos', 'Michał Kareńko', 'Circlock', 'novvember', 'Concentric Data', 'novvember', 'Corsa', 'novvember', 'Duet', 'RTeran', 'Echo', 'novvember']
+tapped Favorites
+dark-favorites ['Favorites', '11 weeks', 'novvember', 'Back', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped 11 weeks
+dark-face ['Preview of the watch face', '11 weeks', 'by novvember, shared under GPL-3.0', "See the maker's page", 'Install over Bluetooth', 'Open Zepp first and wait until it shows your watch as connected.', 'Or scan a QR code in Zepp', 'Install QR code', 'Remove from Favorites', 'Back', 'AmazWatch', 'More options']
+tapped Back
+PASS face page returns to Favorites
+tapped My Items
+tapped 11 weeks
+PASS saved face opens again
+tapped Create
+dark-create ['Create', 'Turn a screenshot of any watch face into one for your Amazfit GTR 4.', 'Choose a screenshot', 'Back', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS dark theme is remembered
+tapped Favorites
+PASS favorites are remembered
+tapped My Items
+PASS My Items is remembered
+tapped Gallery
+tapped More options
+tapped Settings
+tapped Light
+tapped Back
+light-3 ['Gallery', 'Open source (60)', 'Community (241)', '11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS light theme
+tapped More options
+tapped Settings
+tapped System
+tapped 2
+system-dark ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'Build number', '14', 'Makes faces for', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+PASS system theme follows dark phone
+PASS system theme follows light phone
+tapped Back
+light-2 ['Gallery', 'Open source (60)', 'Community (241)', 'Remove from Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'AmazWatch', 'More options', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped Community (241)
+PASS no tutorial text on Community
+PASS no crash logged
+PASS app never froze
+ALL PASSED
