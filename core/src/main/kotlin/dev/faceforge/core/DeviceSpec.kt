@@ -20,8 +20,6 @@ data class DeviceSpec(
      * (NXP chips). false: colours left as they are (ZPS chips). The wrong one gives edges a halo.
      */
     val premultipliedImages: Boolean,
-    /** Text the watch's Bluetooth name contains. VERIFY: it can change with firmware. */
-    val bluetoothName: String,
 ) {
     val center: Int get() = screenSize / 2
 
@@ -39,7 +37,6 @@ data class DeviceSpec(
             apiTarget = "1.0.1",
             apiMin = "1.0",
             premultipliedImages = true,
-            bluetoothName = "GTR 4",
         )
 
         /**
@@ -65,7 +62,6 @@ data class DeviceSpec(
             apiTarget = "1.0.1",
             apiMin = "1.0",
             premultipliedImages = false,
-            bluetoothName = "Active 2",
         )
     }
 }

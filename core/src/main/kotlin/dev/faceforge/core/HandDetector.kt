@@ -32,6 +32,7 @@ object HandDetector {
     fun detect(image: RgbaImage, cx: Int, cy: Int, ignore: List<Box> = emptyList()): AnalogHands? {
         val outer = (min(image.width, image.height) / 2 * 0.95).toInt()
         val differs = Array(outer + 1) { BooleanArray(STEPS) }
+        val covered = Array(outer + 1) { BooleanArray(STEPS) }
         for (r in INNER..outer) {
             val ring = IntArray(STEPS) { i -> at(image, cx, cy, r.toDouble(), i * 360.0 / STEPS) }
             val median = argbOf(255, median(ring) { it.r }, median(ring) { it.g }, median(ring) { it.b })
@@ -40,6 +41,7 @@ object HandDetector {
                 val x = (cx + r * sin(rad)).toInt()
                 val y = (cy - r * cos(rad)).toInt()
                 val hidden = ignore.any { x >= it.x && x < it.x + it.w && y >= it.y && y < it.y + it.h }
+                covered[r][i] = hidden
                 differs[r][i] = !hidden && colorDistance(ring[i], median) > CONTRAST
             }
         }
@@ -49,7 +51,8 @@ object HandDetector {
             var gap = 0
             var r = INNER
             while (r <= outer && gap <= MAX_GAP) {
-                if (differs[r][i]) { last = r; gap = 0 } else gap++
+                // A hand may carry on behind text, so text is neither part of it nor a gap.
+                if (differs[r][i]) { last = r; gap = 0 } else if (!covered[r][i]) gap++
                 r++
             }
             last
