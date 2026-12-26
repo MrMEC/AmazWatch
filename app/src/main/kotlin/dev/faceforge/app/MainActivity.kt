@@ -41,7 +41,8 @@ class MainActivity : ComponentActivity() {
                 val bars = if (dark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear)
                 enableEdgeToEdge(bars, bars)
             }
-            AmazWatchTheme(dark) {
+            val wallpaper by model.preferences.wallpaper.collectAsStateWithLifecycle()
+            AmazWatchTheme(dark, wallpaper) {
                 val state by model.state.collectAsStateWithLifecycle()
                 val tabs by model.tabs.collectAsStateWithLifecycle()
                 BackHandler(enabled = state.step != Step.HOME && state.busy == null) { model.back() }

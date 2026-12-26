@@ -157,7 +157,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     fun confirmCrop(crop: CropTransform, window: Float) {
         val photo = state.value.photo ?: return
-        work("Finding the time and complications") {
+        work("Detecting parts") {
             val image = withContext(Dispatchers.Default) { cropToWatch(photo, crop, window, spec.screenSize) }
             mutable.update {
                 it.copy(
@@ -171,7 +171,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     fun detectWithAi(apiKey: String) {
         val image = state.value.cropped ?: return
-        work("Asking the AI model") { runDetector(VisionModelDetector(apiKey.trim(), spec), image) }
+        work("Detecting with AI") { runDetector(VisionModelDetector(apiKey.trim(), spec), image) }
     }
 
     private suspend fun runDetector(detector: FaceDetector, image: RgbaImage) {
@@ -180,7 +180,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 layout = it.layout.copy(texts = found.texts, hands = found.hands),
                 selection = null,
-                message = if (found.texts.isEmpty() && found.hands == null) "Nothing detected. Add the parts yourself below." else null,
+                message = if (found.texts.isEmpty() && found.hands == null) "Nothing found. Add parts below." else null,
             )
         }
     }
@@ -281,6 +281,10 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun showLinks(links: Boolean) = mutable.update { it.copy(showLinks = links) }
     fun closeProblem() = mutable.update { it.copy(message = null, failed = null) }
 
+    /** The maker's own picture, for makers on GitHub. */
+    val avatars = mutableMapOf<String, Bitmap>()
+    suspend fun avatar(face: GalleryFace): Bitmap? = galleryFiles.avatar(face)?.also { avatars[face.author] = it }
+
     suspend fun preview(face: GalleryFace): Bitmap? = 
         (library.picture(face.id) ?: if (face.source.isEmpty()) null else galleryFiles.preview(face))?.also { previews[face.id] = it }
 
@@ -336,10 +340,10 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     fun installOverBluetooth() {
         val file = state.value.packages?.deviceZip ?: return
-        work("Sending to your watch. Keep it close and leave this screen open.") {
+        work("Sending to watch. Stay on this screen.") {
             installer.install(file) { sent -> mutable.update { it.copy(progress = sent) } }
             runCatching { keepOffered() } // the watch has it, even if this phone is out of space
-            say("Your watch accepted the face. If it is not showing, press and hold the watch screen and swipe to find it.")
+            say("Installed. Not showing? Hold the watch screen and swipe to it.")
         }
     }
 

@@ -40,7 +40,7 @@ want, PART = sys.argv[1:3]
 sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")  # a slow emulator reports its own System UI
 sh("logcat", "-c")
 sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity")
-def settings(): tap("More options"); tap("Settings"); time.sleep(1)
+def settings(): tap("Menu"); tap("Settings"); time.sleep(1)
 def back(): sh("shell", "input", "keyevent", "4"); time.sleep(2)
 def pixel(x, y):
     from PIL import Image; import io
@@ -71,7 +71,7 @@ if PART == "community":
     tap("Italian"); time.sleep(5); shot("community-version")
     check("Install on your watch" in texts(), "other version downloads")
     for _ in range(3): sh("shell", "input", "swipe", "540", "1800", "540", "700", "300")
-    time.sleep(1); check("Use an online link instead" not in texts(), "linked face is never uploaded")
+    time.sleep(1); check("Use online link" not in texts(), "linked face is never uploaded")
     sh("shell", "input", "keyevent", "4"); time.sleep(2)
     tap("Stand-in web page"); time.sleep(4); shot("community-blocked")
     check("Open its page" in texts(), "blocked download offers the page"); tap("OK")
@@ -110,6 +110,11 @@ if PART == "themes":
     settings(); tap("System"); tap("2"); sh("shell", "cmd", "uimode", "night", "yes"); time.sleep(3); shot("system-dark"); check(sum(pixel(20, 1500)) < 150, "system theme follows dark phone")
     sh("shell", "cmd", "uimode", "night", "no"); time.sleep(3); check(sum(pixel(20, 1500)) > 700, "system theme follows light phone")
     tap("Back"); shot("light-2")
+    tap("Search"); sh("shell", "input", "text", "echo"); time.sleep(2); shot("search"); check("Echo" in texts() and "ASCII" not in texts(), "search filters")
+    back(); back(); check("ASCII" in texts(), "search closes")
+    tap("Sort and layout"); time.sleep(1); shot("sheet"); tap("Maker"); back(); time.sleep(1); shot("by-maker"); check("ASCII" not in texts(), "sorted by maker"); tap("Sort and layout"); tap("Default"); back()
+    settings(); tap("Wallpaper colors"); tap("Back"); time.sleep(1); shot("wallpaper")
+    tap("Menu"); shot("menu"); back(); tap("More"); shot("more"); back()
     tap("Community (241)"); time.sleep(2); check(not any("Free faces" in t for t in texts()), "no tutorial text on Community")
 if PART == "own":
     tap("My Items"); shot("own-items-empty")
@@ -136,12 +141,12 @@ if PART == "gallery":
     swipes(1); shot("gallery-scrolled"); swipes(14); shot("gallery-end")
     name = [t for t in texts() if t in known][-1]
     tap(name); time.sleep(5)
-    check(any("shared under" in t for t in texts()), "tapped face opens the install screen: " + name); shot("gallery-face")
+    check(any("· GPL" in t or "· MIT" in t for t in texts()), "tapped face opens the install screen: " + name); shot("gallery-face")
     tap("Install over Bluetooth"); tap("Allow"); time.sleep(3); shot("gallery-bluetooth")
     check(any("found" in t or "Turn on Bluetooth" in t for t in texts()), "explains that no watch is connected")
-    tap("Use an online link instead"); time.sleep(3)
+    tap("Use online link"); time.sleep(3)
     for _ in range(4): sh("shell", "input", "swipe", "540", "900", "540", "1800", "200")
-    tap("Save QR code and open Zepp"); time.sleep(2)
+    tap("Save and open Zepp"); time.sleep(2)
     names = sorted(sh("shell", "ls", "/sdcard/Pictures/AmazWatch").decode().split())
     sh("pull", "/sdcard/Pictures/AmazWatch/" + names[-1], "qr.png")
     link = subprocess.run(["zbarimg", "-q", "--raw", "qr.png"], capture_output=True, text=True).stdout.strip(); say(link)
@@ -178,7 +183,7 @@ if PART in ("make", "clock"):
     if PART == "clock": block_clock("clock.png"); sh("push", "clock.png", "/sdcard/Pictures/face.png")
     else: sh("push", "sample/preview.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
-    tap("Create"); shot("create"); tap("Choose a screenshot"); time.sleep(4); shot("picker")
+    tap("Create"); shot("create"); tap("Choose screenshot"); time.sleep(4); shot("picker")
     m = [n for n in re.findall(r"<node[^>]*>", dump()) if re.search(r'content-desc="(Photo|Media|Screenshot)[^"]* (on|taken)', n)]
     if not m: say("FAIL picker", dump()[:6000]); sys.exit(1)
     x = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m[0]).groups()))
@@ -187,11 +192,11 @@ if PART in ("make", "clock"):
     sh("shell", "input", "swipe", "300", "900", "480", "1000", "500"); time.sleep(1); shot("crop-moved")
     settings(); tap("Dark"); shot("settings-over-crop"); tap("Back"); shot("crop-after-settings")
     tap("Reset"); tap("Detect parts")
-    wait("Check what was found", 90)
+    wait("Edit parts", 90)
     for _ in range(90):
-        if "Finding the time and complications" not in texts(): break
+        if "Detecting parts" not in texts(): break
         time.sleep(1)
-    check("Finding the time and complications" not in texts(), "detection finishes"); time.sleep(2); shot("edit")
+    check("Detecting parts" not in texts(), "detection finishes"); time.sleep(2); shot("edit")
     t = texts(); check("Digital time" not in t, "the clock was found, so it is not offered under Add")
     if PART == "clock": check("Hands" in t, "no hands were invented on a digital face")
     if not find("Build watch face"): sh("shell", "input", "swipe", "540", "1800", "540", "700", "400")
@@ -207,7 +212,7 @@ if PART in ("make", "clock"):
         say("gallery", names)
         sh("pull", "/sdcard/Pictures/AmazWatch/" + names[-1], "qr.png")
         return subprocess.run(["zbarimg", "-q", "--raw", "qr.png"], capture_output=True, text=True).stdout.strip(), len(names)
-    tap("Save QR code and open Zepp"); shot("saved")
+    tap("Save and open Zepp"); shot("saved")
     link, _ = qr(); say(link)
     check(link.startswith("zpkd1://127.0.0.1:"), "QR code holds the local link")
     sh("shell", "input", "keyevent", "3"); time.sleep(75)
@@ -216,23 +221,23 @@ if PART in ("make", "clock"):
     r = subprocess.run(["curl", "-sS", "-o", "local.zpk", "-w", "%{http_code}", "http://127.0.0.1:9000" + path + "?x=1"], capture_output=True, text=True); say(r.stdout, r.stderr)
     check(r.stdout == "200" and subprocess.run(["unzip", "-tq", "local.zpk"]).returncode == 0, "face downloads while the app is in the background")
     sh("shell", "am", "start", "-n", f"{P}/.MainActivity"); time.sleep(2); sh("shell", "input", "swipe", "540", "1800", "540", "1000", "400"); time.sleep(1); shot("after-download")
-    check(any("Zepp has downloaded" in t for t in texts()), "app reports the download")
-    tap("Use an online link instead")
+    check(any("Zepp has the face" in t for t in texts()), "app reports the download")
+    tap("Use online link")
     ok = False
     for _ in range(40):
         t = texts()
-        if any("now uses the online link" in x for x in t): ok = True; break
+        if any("Online link ready" in x for x in t): ok = True; break
         if any("file host" in x for x in t): break
         time.sleep(1)
     shot("online"); say("ONLINE", ok, texts())
     if ok:
         for _ in range(4): sh("shell", "input", "swipe", "540", "900", "540", "1800", "200")
-        tap("Save QR code and open Zepp"); link, count = qr(); say(link)
+        tap("Save and open Zepp"); link, count = qr(); say(link)
         check(count == 1, "older QR code was replaced")
         r = subprocess.run(["curl", "-sSL", "-o", "online.zpk", "-w", "%{http_code}", link.replace("zpkd1://", "https://")], capture_output=True, text=True); say(r.stdout, r.stderr)
         check(open("online.zpk", "rb").read() == open("local.zpk", "rb").read(), "online link returns the same face")
     check(ok, "online link is made")
-    tap("Remove from My Items"); tap("Add to My Items"); tap("Other options"); shot("other")
+    tap("Remove from My Items"); tap("Add to My Items"); tap("More options"); shot("other")
     for _ in range(3): back()
     tap("My Items"); shot("made-item"); check("Made by you" in texts(), "made face is in My Items after Zepp fetched it")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")

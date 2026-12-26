@@ -40,7 +40,7 @@ class KeepAliveService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_settings).setContentTitle("Face ready for Zepp")
-            .setContentText("Scan the QR code in Zepp to install it.").setContentIntent(open).build()
+            .setContentText("Scan the QR code in Zepp").setContentIntent(open).build()
         startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ stopSelf() }, KEEP_MS)

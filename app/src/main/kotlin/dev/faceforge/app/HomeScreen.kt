@@ -1,8 +1,10 @@
 package dev.faceforge.app
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,29 +13,44 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** The four screens of the bottom menu. [grids] remembers how far each list was scrolled. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(state: FaceState, model: FaceViewModel, tab: Tab, grids: Map<Tab, LazyGridState>, onBack: (() -> Unit)?, onSettings: () -> Unit) {
     val faceFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -47,7 +64,7 @@ fun HomeScreen(state: FaceState, model: FaceViewModel, tab: Tab, grids: Map<Tab,
         AlertDialog(
             onDismissRequest = { askSource = false },
             title = { Text("Install a downloaded face") },
-            text = { Text("Choose the zip file as you downloaded it, or the folder you extracted it to.") },
+            text = { Text("Choose the zip or its extracted folder.") },
             confirmButton = {
                 // Some file managers give a zip an unusual type, so every file can be picked and is checked afterwards.
                 TextButton(onClick = { askSource = false; faceFile.launch(arrayOf("*/*")) }) { Text("Zip file") }
@@ -58,26 +75,57 @@ fun HomeScreen(state: FaceState, model: FaceViewModel, tab: Tab, grids: Map<Tab,
     val columns by model.preferences.columns.collectAsStateWithLifecycle()
     val favorites by model.library.favorites.collectAsStateWithLifecycle()
     val items by model.library.items.collectAsStateWithLifecycle()
-    val menu = listOf(MenuEntry("Install a downloaded face") { askSource = true }, MenuEntry("Settings", onSettings))
+    val sort by model.preferences.sort.collectAsStateWithLifecycle()
+    var query by rememberSaveable(tab) { mutableStateOf<String?>(null) }
+    var showView by rememberSaveable { mutableStateOf(false) }
+    if (query != null) BackHandler { query = null }
+    if (showView) {
+        ModalBottomSheet(onDismissRequest = { showView = false }) {
+            Column(Modifier.padding(bottom = 24.dp)) {
+                Choice("Sort by", Sort.entries, sort, { it.label }, model.preferences::setSort)
+                Choice("Faces per row", listOf(2, 3), columns, { "$it" }, model.preferences::setColumns)
+            }
+        }
+    }
+    fun shown(faces: List<GalleryFace>): List<GalleryFace> {
+        val wanted = query?.trim().orEmpty()
+        val found = faces.filter { it.name.contains(wanted, ignoreCase = true) || it.author.contains(wanted, ignoreCase = true) }
+        return when (sort) {
+            Sort.DEFAULT -> found
+            Sort.NAME -> found.sortedBy { it.name.lowercase() }
+            Sort.MAKER -> found.sortedBy { it.author.lowercase() }
+        }
+    }
 
-    AppFrame(onBack, menu, tab, model::show) { space ->
+    AppFrame(
+        onBack = if (query != null) ({ query = null }) else onBack,
+        actions = {
+            if (tab != Tab.CREATE && query == null) {
+                IconButton(onClick = { query = "" }) { Icon(painterResource(R.drawable.ic_search), "Search") }
+                IconButton(onClick = { showView = true }) { Icon(painterResource(R.drawable.ic_tune), "Sort and layout") }
+            }
+            if (query == null) ProfileMenu(listOf(MenuEntry("Install a downloaded face") { askSource = true }, MenuEntry("Settings", onSettings)))
+        },
+        title = { query?.let { SearchField(it) { text -> query = text } } ?: Text("AmazWatch") },
+        tab = tab, onTab = model::show,
+    ) { space ->
         when (tab) {
             Tab.GALLERY -> FaceGrid(
-                state.gallery.filter { it.isLink == state.showLinks }, favorites, columns, grids.getValue(tab), space, model, { model.choose(it) },
-            ) { GalleryHeader(state, model) }
+                shown(state.gallery).filter { it.isLink == state.showLinks }, favorites, columns, grids.getValue(tab), space, model, { model.choose(it) },
+            ) { GalleryHeader(state, shown(state.gallery), model) { askSource = true } }
             Tab.CREATE -> CreatePage(space, model)
             Tab.ITEMS -> FaceGrid(
-                items.map { it.face }, favorites, columns, grids.getValue(tab), space, model, { face -> model.reopen(items.first { it.face.id == face.id }) },
+                shown(items.map { it.face }), favorites, columns, grids.getValue(tab), space, model, { face -> model.reopen(items.first { it.face.id == face.id }) },
             ) {
-                ListHeader("My Items", "Faces you install with AmazWatch will show up here.".takeIf { items.isEmpty() }) {
+                ListHeader("My Items", "No faces yet".takeIf { items.isEmpty() }) {
                     OutlinedButton(onClick = { askSource = true }, modifier = Modifier.fillMaxWidth()) { Text("Install a downloaded face") }
                 }
             }
             Tab.FAVORITES -> {
                 val newest = remember(state.gallery) { state.gallery.associateBy { it.id } } // a face may have been updated since
                 FaceGrid(
-                    favorites.map { newest[it.id] ?: it }, favorites, columns, grids.getValue(tab), space, model, { model.choose(it) },
-                ) { ListHeader("Favorites", "No favorites yet. Tap the heart on any face in the gallery.".takeIf { favorites.isEmpty() }) }
+                    shown(favorites.map { newest[it.id] ?: it }), favorites, columns, grids.getValue(tab), space, model, { model.choose(it) },
+                ) { ListHeader("Favorites", "No favorites yet".takeIf { favorites.isEmpty() }) }
             }
         }
     }
@@ -86,31 +134,54 @@ fun HomeScreen(state: FaceState, model: FaceViewModel, tab: Tab, grids: Map<Tab,
 
 @Composable
 private fun ListHeader(title: String, empty: String?, content: @Composable ColumnScope.() -> Unit = {}) {
-    Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(title, style = MaterialTheme.typography.displaySmall)
         content()
         empty?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
 @Composable
-private fun GalleryHeader(state: FaceState, model: FaceViewModel) {
+private fun GalleryHeader(state: FaceState, shown: List<GalleryFace>, model: FaceViewModel, onMore: () -> Unit) {
     ListHeader("Gallery", null) {
         if (state.gallery.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val links = state.gallery.count { it.isLink }
-                FilterChip(!state.showLinks, { model.showLinks(false) }, { Text("Open source (${state.gallery.size - links})") })
-                FilterChip(state.showLinks, { model.showLinks(true) }, { Text("Community (${links})") })
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val links = shown.count { it.isLink }
+                SourceChip("Open source (${shown.size - links})", !state.showLinks) { model.showLinks(false) }
+                SourceChip("Community ($links)", state.showLinks) { model.showLinks(true) }
+                AssistChip(onMore, { Text("More") }, leadingIcon = { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(18.dp)) })
             }
         }
         if (state.galleryLoading && state.gallery.isEmpty()) {
             CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(top = 48.dp))
         }
         state.galleryProblem?.let {
-            Text(it, color = MaterialTheme.colorScheme.secondary)
+            Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(onClick = model::loadGallery, modifier = Modifier.fillMaxWidth()) { Text("Try again") }
         }
     }
+}
+
+@Composable
+private fun SourceChip(label: String, selected: Boolean, onClick: () -> Unit) = FilterChip(
+    selected, onClick, { Text(label) },
+    leadingIcon = if (selected) ({ Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp)) }) else null,
+)
+
+/** Takes the place of the title. */
+@Composable
+private fun SearchField(text: String, onChange: (String) -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    TextField(
+        text, onChange, Modifier.fillMaxWidth().focusRequester(focus), singleLine = true,
+        placeholder = { Text("Search faces") },
+        trailingIcon = if (text.isEmpty()) null else ({ IconButton(onClick = { onChange("") }) { Icon(painterResource(R.drawable.ic_close), "Clear") } }),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+        ),
+    )
 }
 
 @Composable
@@ -123,13 +194,12 @@ private fun CreatePage(space: PaddingValues, model: FaceViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Create", Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineMedium)
+        Text("Create", Modifier.fillMaxWidth(), style = MaterialTheme.typography.displaySmall)
         WatchPicture(null, Modifier.fillMaxWidth(0.6f).padding(vertical = 16.dp))
-        Text("Turn a screenshot of any watch face into one for your ${model.spec.name}.", Modifier.fillMaxWidth())
         Button(
             onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Choose a screenshot") }
+        ) { Text("Choose screenshot") }
     }
 }
 

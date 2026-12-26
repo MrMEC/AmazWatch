@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -13,9 +14,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -82,7 +87,8 @@ private class BarsScroll(private val slop: Float) : NestedScrollConnection {
 @Composable
 fun AppFrame(
     onBack: (() -> Unit)?,
-    menu: List<MenuEntry> = emptyList(),
+    actions: @Composable RowScope.() -> Unit = {},
+    title: @Composable () -> Unit = { Text("AmazWatch") },
     tab: Tab? = null,
     onTab: (Tab) -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
@@ -101,10 +107,13 @@ fun AppFrame(
             content(PaddingValues(top = top + TOP_BAR, bottom = bottom + if (tab != null) BOTTOM_BAR else 0.dp))
 
             TopAppBar(
-                title = { Text("AmazWatch") },
+                title = title,
                 modifier = Modifier.graphicsLayer { translationY = -away * size.height },
-                navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), "Back") } },
-                actions = { if (menu.isNotEmpty()) MoreMenu(menu) },
+                navigationIcon = {
+                    if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), "Back") }
+                    else Icon(painterResource(R.drawable.ic_gallery), null, Modifier.padding(start = 12.dp, end = 4.dp).size(28.dp))
+                },
+                actions = actions,
                 windowInsets = insets.only(WindowInsetsSides.Top),
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = barColor),
             )
@@ -119,7 +128,8 @@ fun AppFrame(
                     windowInsets = insets.only(WindowInsetsSides.Bottom),
                 ) {
                     Tab.entries.forEach {
-                        NavigationBarItem(it == tab, { onTab(it) }, { Icon(painterResource(it.icon), null) }, label = { Text(it.label) })
+                        NavigationBarItem(it == tab, { onTab(it) }, { Icon(painterResource(it.icon), null) }, label = { Text(it.label) },
+                            colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer))
                     }
                 }
             }
@@ -127,11 +137,16 @@ fun AppFrame(
     }
 }
 
+/** The round button at the end of the title bar, with everything that is not a screen of its own. */
 @Composable
-private fun MoreMenu(entries: List<MenuEntry>) {
+fun ProfileMenu(entries: List<MenuEntry>) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more), "More options") }
+        IconButton(onClick = { open = true }) {
+            Surface(Modifier.size(34.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                Icon(painterResource(R.drawable.ic_person), "Menu", Modifier.padding(6.dp))
+            }
+        }
         DropdownMenu(open, { open = false }) {
             entries.forEach { entry -> DropdownMenuItem({ Text(entry.label) }, onClick = { open = false; entry.onClick() }) }
         }

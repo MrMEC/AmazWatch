@@ -31,7 +31,7 @@ class WatchInstaller(private val context: Context, private val watchName: String
         val watches = (manager.getConnectedDevices(BluetoothProfile.GATT) + manager.adapter.bondedDevices)
             .distinctBy { it.address }
             .filter { it.name?.contains(watchName, ignoreCase = true) == true && it.type != BluetoothDevice.DEVICE_TYPE_CLASSIC }
-        if (watches.isEmpty()) throw IOException("No $watchName found. Open Zepp, wait until the watch is connected, then try again.")
+        if (watches.isEmpty()) throw IOException("No $watchName found. Connect it in Zepp and try again.")
 
         var problem: IOException? = null
         for (watch in watches) { // the watch can be listed twice, once for phone calls
@@ -66,7 +66,7 @@ class WatchInstaller(private val context: Context, private val watchName: String
         fun open() {
             val gatt = watch.connectGatt(context, false, this, BluetoothDevice.TRANSPORT_LE) ?: throw IOException("Bluetooth is not available.")
             this.gatt = gatt
-            await(CONNECTED, 20, "Could not connect to the watch. Keep it close, check that Zepp shows it as connected, and try again.")
+            await(CONNECTED, 20, "Couldn't connect. Check that Zepp shows the watch as connected.")
             if (gatt.requestMtu(247)) runCatching { await(MTU, 5, "") }
             gatt.discoverServices()
             await(SERVICES, 20, "The watch did not list its Bluetooth services.")
@@ -94,7 +94,7 @@ class WatchInstaller(private val context: Context, private val watchName: String
                 replies.poll(1, TimeUnit.SECONDS)?.let { return it }
                 if (lost) throw IOException(LOST)
             }
-            throw IOException("The watch stopped answering. Open Zepp, wait until the watch is connected, then try again.")
+            throw IOException("The watch stopped answering. Connect it in Zepp and try again.")
         }
 
         private fun write(to: BluetoothGattCharacteristic, bytes: ByteArray, type: Int) {
@@ -148,7 +148,7 @@ class WatchInstaller(private val context: Context, private val watchName: String
         const val SERVICES = "services"
         const val DESCRIPTOR = "descriptor"
         const val WRITTEN = "written"
-        const val LOST = "The Bluetooth connection to the watch was lost. Keep the watch close and try again."
+        const val LOST = "Connection lost. Keep the watch close and try again."
         val NOTIFY: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         fun uuid(short: String): UUID = UUID.fromString("0000$short-0000-3512-2118-0009af100700")
     }
