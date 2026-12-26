@@ -1,0 +1,36 @@
+PASS app opens
+tapped Menu
+tapped Settings
+PASS Settings shows build 20
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped My Items
+own-items-empty ['My Items', 'Install a downloaded face', 'No faces yet', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped Install a downloaded face
+own-dialog ['Install a downloaded face', 'Choose the zip or its extracted folder.', 'Folder', 'Zip file']
+tapped Folder
+own-folder-picker []
+tapped Download
+['sdk_gphone64_x86_64', 'Download', 'Files in Download', 'List view', 'Download', 'New folder', 'Sort by...', 'More options', 'Can’t use this folder', 'To protect your privacy, choose another folder', 'CREATE NEW FOLDER', 'flarix', 'Preview the file My-face.zip', 'My-face.zip', '92.56 kB', '5:08\u202fPM', 'USE THIS FOLDER']
+tapped flarix
+own-folder ['sdk_gphone64_x86_64', 'Download', 'flarix', 'Files in flarix', 'List view', 'flarix', 'New folder', 'Sort by...', 'More options', 'assets', 'inner', 'watchface', 'Preview the file app.js', 'app.js', '589 B', 'Dec 25', 'Preview the file app.json', 'app.json', '1.00 kB', 'Dec 25', 'USE THIS FOLDER']
+tapped USE THIS FOLDER
+tapped ALLOW
+own-folder-install ['AmazWatch Sample', 'From your phone', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
+PASS extracted folder opens the install screen
+tapped Install a downloaded face
+tapped Zip file
+tapped Download
+['sdk_gphone64_x86_64', 'Download', 'Images', 'Audio', 'Videos', 'Files in Download', 'List view', 'Show roots', 'Download', 'Search', 'More options', 'flarix', 'Preview the file My-face.zip', 'My-face.zip', '92.56 kB', '5:08\u202fPM']
+tapped My-face.zip
+own-zip-install ['AmazWatch Sample', 'From your phone', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
+PASS downloaded zip opens the install screen
+tapped Add to My Items
+own-items ['My Items', 'Install a downloaded face', 'AmazWatch Sample', 'From your phone', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS downloaded face is kept in My Items
+PASS no crash logged
+PASS app never froze
+ALL PASSED
