@@ -7,16 +7,16 @@ tapped 11 weeks
 tapped Add to My Items
 tapped Menu
 tapped Settings
-settings ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'Wallpaper colors', 'Build number', '20', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+settings ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'Wallpaper colors', 'Rotate when pinching', 'Build number', '21', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
 PASS build number
 tapped Dark
-settings-dark ['Settings', 'Theme', 'Light', 'System', 'Dark', 'Faces per row', '3', '2', 'Wallpaper colors', 'Build number', '20', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+settings-dark ['Settings', 'Theme', 'Light', 'System', 'Dark', 'Faces per row', '3', '2', 'Wallpaper colors', 'Rotate when pinching', 'Build number', '21', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
 PASS dark theme
 tapped 3
 tapped Back
 dark-3 ['Gallery', 'Open source (60)', 'Community (241)', 'More', '11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
-card columns {'275', '382', '550', '44', '826', '507', '720'}
-dark-3-scrolled ['Open source (60)', 'Community (241)', 'More', '11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'Chronos', 'Michał Kareńko', 'Circlock', 'novvember', 'Concentric Data', 'novvember']
+card columns {'275', '44', '720', '826', '550', '507', '382'}
+dark-3-scrolled ['11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'Chronos', 'Michał Kareńko', 'Circlock', 'novvember', 'Concentric Data', 'novvember']
 tapped Favorites
 dark-favorites ['Favorites', '11 weeks', 'novvember', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
 tapped 11 weeks
@@ -44,7 +44,7 @@ tapped Menu
 tapped Settings
 tapped System
 tapped 2
-system-dark ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'Wallpaper colors', 'Build number', '20', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+system-dark ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'Wallpaper colors', 'Rotate when pinching', 'Build number', '21', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
 PASS system theme follows dark phone
 PASS system theme follows light phone
 tapped Back
