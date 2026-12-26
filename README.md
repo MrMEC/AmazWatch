@@ -77,6 +77,8 @@ flowchart LR
    clock by its shape, tall characters around a colon, so digits that nobody can read still count. `HandDetector`
    compares each ring of the dial with its median colour, then picks the hour and minute hands that
    agree with each other.
+   `FigureHandFinder` looks for a figure whose arms are the hands: narrow arms that end in wider hands and run into
+   a body. It keeps their exact shape, and the hour arm is made shorter when both are equally long.
 3. **Correct.** Drag boxes and hand tips. Bare numbers are guesses: 72 could be heart rate or anything else.
 4. **Clean.** Pixels under hands are filled from the same ring, so tick tracks survive. Text boxes get
    a smooth fill, which blurs any texture behind them.
