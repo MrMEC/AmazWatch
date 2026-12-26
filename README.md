@@ -98,7 +98,7 @@ uploaded. A foreground service keeps that link alive for 20 minutes while Zepp i
 The first time, turn on Developer Mode: Zepp > profile > Settings > About, tap the logo seven times.
 
 Other tools install over plain local addresses this way, but it has not been confirmed on every Zepp version.
-If Zepp refuses it, **Use an online link instead** uploads the face to litterbox.catbox.moe for one hour.
+If Zepp refuses it, **Use an online link instead** uploads the face to tmpfile.link, which deletes it after about a week.
 
 ### Gadgetbridge (no upload)
 
@@ -152,7 +152,7 @@ Device list: https://docs.zepp.com/docs/reference/related-resources/device-list/
 - No key, token or password is stored in this repository or in the app. An AI key typed into the app stays in
   memory until it closes.
 - The local link listens on the phone's own loopback address, so other devices cannot reach it.
-- The online link is optional. Anyone who has it can download the face until it expires after an hour.
+- The online link is optional. Anyone who has it can download the face until it expires after about a week.
 - Pull requests do not trigger builds. The job that runs project code has read-only access; a separate job
   publishes. Actions are pinned to exact commits and the Gradle download is checked against a fixed hash.
 - Set the `SIGNING_KEY_BASE64` and `SIGNING_PASSWORD` secrets (PKCS12, alias `amazwatch`) so Android only

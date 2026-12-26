@@ -107,6 +107,21 @@ class PipelineTest {
         )
     }
 
+    @Test fun movesBoxesToTheLetters() {
+        val image = RgbaImage(200, 60).apply { argb.fill(argbOf(255, 16, 34, 58)) }
+        fun letter(from: Int, to: Int) { for (y in 20 until 40) for (x in from until to) image[x, y] = -1 }
+        letter(40, 48); letter(51, 59); letter(62, 66)  // F R I
+        letter(76, 84); letter(87, 95)                  // 2 5
+        val cutOff = Box(47, 20, 25, 20)
+        val day = Box(72, 20, 23, 20)
+        val both = listOf(cutOff, day)
+        assertEquals(Box(40, 20, 26, 20), TextBoxSnapper.snap(image, cutOff, both))
+        assertEquals(Box(76, 20, 19, 20), TextBoxSnapper.snap(image, day, both))
+        // Touching something long, such as a hand: leave that edge alone.
+        letter(0, 40)
+        assertEquals(47, TextBoxSnapper.snap(image, cutOff, both).x)
+    }
+
     @Test fun followsAHandBehindText() {
         // The second hand at 36 s passes under the digital time.
         val found = assertNotNull(HandDetector.detect(dial(10, 9, 36), 233, 233, listOf(Box(150, 290, 166, 44))))
