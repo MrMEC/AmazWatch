@@ -1,7 +1,7 @@
 PASS app opens
 tapped Menu
 tapped Settings
-PASS Settings shows build 31
+PASS Settings shows build 32
 PASS screen behind Settings is hidden from screen readers
 PASS system back closes Settings
 PASS gallery loads
@@ -17,7 +17,7 @@ without-zero ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 
 tapped Build watch face
 PASS watch face builds
 install ['Preview of the watch face', 'Fast forward', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
-zero 14715 ['assets/bg.png', 'assets/preview.png', 'assets/time_0.png', 'assets/time_1.png', 'assets/time_2.png', 'assets/time_3.png', 'assets/time_4.png', 'assets/time_5.png', 'assets/time_6.png', 'assets/time_7.png', 'assets/time_8.png', 'assets/time_9.png', 'assets/time_colon.png']
+zero 14710 ['assets/bg.png', 'assets/preview.png', 'assets/time_0.png', 'assets/time_1.png', 'assets/time_2.png', 'assets/time_3.png', 'assets/time_4.png', 'assets/time_5.png', 'assets/time_6.png', 'assets/time_7.png', 'assets/time_8.png', 'assets/time_9.png', 'assets/time_colon.png']
 PASS the watch leaves the zero out
 tapped Remove from My Items
 tapped My Items
