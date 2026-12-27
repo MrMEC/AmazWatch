@@ -115,9 +115,9 @@ data class FaceState(
     /** A linked face that could not be downloaded, so the app can offer its page. */
     val failed: GalleryFace? = null,
     val showLinks: Boolean = false,
-    /** What the face on the install screen is called in My Items. */
+    /** What the face on the install screen is called in My Faces. */
     val itemId: String? = null,
-    /** The face from My Items that is being edited. */
+    /** The face from My Faces that is being edited. */
     val origin: GalleryFace? = null,
 ) {
     /** Whose face is on the install screen; null for a new one from a screenshot. */
@@ -182,7 +182,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun show(tab: Tab) = mutableTabs.update { if (tab == Tab.GALLERY) listOf(tab) else it - tab + tab }
     fun previousTab() = mutableTabs.update { if (it.size > 1) it.dropLast(1) else it }
 
-    // ---- my items
+    // ---- my faces
 
     private fun offer(face: GalleryFace, version: String?, packages: ZpkPackager.Packages, picture: Bitmap?, draft: ByteArray? = null): String {
         val link = LocalInstall.offer(packages.zpk)
@@ -199,6 +199,33 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     /** By hand, for faces that reached the watch some other way. */
     fun addToItems() = work("Saving the face") { keepOffered() }
     fun removeFromItems(id: String) = work("Removing the face") { library.remove(id) }
+
+    /**
+     * A second face that is edited, installed and removed on its own. A copy of a face made here can be edited just like
+     * the original. Nothing can be downloaded for a copy of any other face, so it has no page, versions or heart.
+     */
+    fun duplicate(face: GalleryFace) = work("Duplicating ${face.name}") {
+        val key = System.currentTimeMillis().toString()
+        val name = copyName(face.name, library.items.value.map { it.face.name })
+        val picture = previews[face.id] ?: preview(face)
+        val zpk = library.zpk(face.id)
+        val draft = library.draft(face.id)
+        val copy = face.copy(
+            id = (if (face.isMade) GalleryFace.MADE else GalleryFace.COPY) + key, name = name, source = "", sha256 = null, versions = emptyList(),
+        )
+        val (file, saved) = withContext(Dispatchers.Default) {
+            val id = WatchfaceProjectGenerator.appIdFor(key)
+            ZpkPackager.copyOf(ZpkPackager.open(zpk), id, name).zpk to draft?.let { Draft.renamed(it, name) }
+        }
+        library.add(Library.Item(copy, null), file, picture, saved, after = face.id)
+        picture?.let { previews[copy.id] = it }
+    }
+
+    /** "Name copy", then "Name copy 2", within the 30 characters a name may have. */
+    private fun copyName(name: String, taken: List<String>): String {
+        val base = name.replace(Regex(" copy( \\d+)?$"), "")
+        return generateSequence(1) { it + 1 }.map { if (it == 1) " copy" else " copy $it" }.map { base.take(30 - it.length).trimEnd() + it }.first { it !in taken }
+    }
 
     /** From the copy on this phone, so it also works without a connection. */
     fun reopen(item: Library.Item) = work("Opening ${item.face.name}") {
@@ -709,7 +736,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
             }
-            if (now.origin != null) keepOffered() // it came from My Items, so that is where the result belongs
+            if (now.origin != null) keepOffered() // it came from My Faces, so that is where the result belongs
         }
     }
 

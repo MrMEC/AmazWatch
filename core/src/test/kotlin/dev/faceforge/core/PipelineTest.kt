@@ -469,6 +469,18 @@ class PipelineTest {
         assertEquals(447424, TgaEncoder.encode(RgbaImage(466, 466).circularMasked(), premultiplied = true).size)
     }
 
+    @Test fun duplicatesAFace() {
+        val about = """{"app":{"appId":1119147,"appName":"A \"b\""},"i18n":{"en-US":{"appName":"A"}}}""".toByteArray()
+        val device = ZpkPackager.zip(linkedMapOf("app.json" to about, "assets/a.png" to byteArrayOf(1, 2, 3)))
+        val original = ZpkPackager.open(ZpkPackager.zip(linkedMapOf("device.zip" to device, "app-side.zip" to ZpkPackager.zip(mapOf("app.json" to about)))))
+        val copy = ZpkPackager.copyOf(original, 7_000_001, "It's \$1 \"copy\"")
+        fun files(zip: ByteArray) = java.util.zip.ZipInputStream(zip.inputStream()).use { z -> generateSequence { z.nextEntry }.associate { it.name to z.readBytes() } }
+        val wanted = """{"app":{"appId":7000001,"appName":"It's ${'$'}1 \"copy\""},"i18n":{"en-US":{"appName":"It's ${'$'}1 \"copy\""}}}"""
+        assertEquals(wanted, String(files(copy.deviceZip).getValue("app.json")))
+        assertEquals(wanted, String(files(files(copy.zpk).getValue("app-side.zip")).getValue("app.json")))
+        assertEquals(listOf<Byte>(1, 2, 3), files(copy.deviceZip).getValue("assets/a.png").toList())
+    }
+
     @Test fun readsPicturesFromAFace() {
         val solid = RgbaImage(20, 10).also { for (i in it.argb.indices) it.argb[i] = if (i % 20 < 7) 0xFFFF0000.toInt() else 0xFF0000FF.toInt() }
         val clear = solid.copy().also { it[3, 4] = 0 }

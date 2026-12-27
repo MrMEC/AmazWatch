@@ -1,6 +1,7 @@
 package dev.faceforge.app
 
 import android.graphics.Bitmap
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -22,10 +24,13 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -44,6 +49,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
 
@@ -60,7 +66,7 @@ fun FaceGrid(
     space: PaddingValues,
     model: FaceViewModel,
     onOpen: (GalleryFace) -> Unit,
-    actions: (@Composable (GalleryFace) -> Unit)? = null,
+    actions: ((GalleryFace) -> List<FaceAction>)? = null,
     header: @Composable () -> Unit,
 ) {
     val hearts = favorites.mapTo(HashSet()) { it.id }
@@ -96,7 +102,7 @@ fun FaceGrid(
 /** Two in a row: a large picture with a heart on it. */
 @Composable
 private fun WideCard(
-    face: GalleryFace, picture: Bitmap?, favorite: Boolean, nameLines: Int, model: FaceViewModel, actions: (@Composable (GalleryFace) -> Unit)?, onOpen: () -> Unit,
+    face: GalleryFace, picture: Bitmap?, favorite: Boolean, nameLines: Int, model: FaceViewModel, actions: ((GalleryFace) -> List<FaceAction>)?, onOpen: () -> Unit,
 ) {
     Card(onOpen, shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -121,10 +127,20 @@ private fun WideCard(
     }
 }
 
-/** A row of buttons at the bottom of a card. */
+/** Something to do with a face, as an icon on its card. */
+class FaceAction(val label: String, @DrawableRes val icon: Int, val onClick: () -> Unit)
+
+/** A row of icons at the bottom of a card. They share its width, because three of full size do not fit on a small card. */
 @Composable
-private fun CardActions(face: GalleryFace, actions: (@Composable (GalleryFace) -> Unit)?) {
-    if (actions != null) Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), Arrangement.SpaceEvenly) { actions(face) }
+private fun CardActions(face: GalleryFace, actions: ((GalleryFace) -> List<FaceAction>)?) {
+    if (actions == null) return
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+            actions(face).forEach { action ->
+                IconButton(action.onClick, Modifier.weight(1f).height(48.dp)) { Icon(painterResource(action.icon), "${action.label} ${face.name}") }
+            }
+        }
+    }
 }
 
 /** The maker's picture, or the first letter of the name. */
@@ -140,7 +156,7 @@ private fun MakerPicture(face: GalleryFace, model: FaceViewModel) {
 
 /** Three in a row: too small for a heart, which is on the face's own page. */
 @Composable
-private fun SmallCard(face: GalleryFace, picture: Bitmap?, nameLines: Int, actions: (@Composable (GalleryFace) -> Unit)?, onOpen: () -> Unit) {
+private fun SmallCard(face: GalleryFace, picture: Bitmap?, nameLines: Int, actions: ((GalleryFace) -> List<FaceAction>)?, onOpen: () -> Unit) {
     Card(onOpen, shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(horizontal = SMALL_PADDING, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             WatchPicture(picture)

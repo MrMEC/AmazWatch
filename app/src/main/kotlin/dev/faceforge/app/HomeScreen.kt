@@ -118,11 +118,14 @@ fun HomeScreen(state: FaceState, model: FaceViewModel, tab: Tab, grids: Map<Tab,
             Tab.ITEMS -> FaceGrid(
                 shown(items.map { it.face }), favorites, columns, grids.getValue(tab), space, model, { face -> model.reopen(items.first { it.face.id == face.id }) },
                 actions = { face ->
-                    IconButton(onClick = { model.edit(face) }) { Icon(painterResource(R.drawable.ic_edit), "Edit ${face.name}") }
-                    IconButton(onClick = { removing = face }) { Icon(painterResource(R.drawable.ic_delete), "Remove ${face.name}") }
+                    listOf(
+                        FaceAction("Edit", R.drawable.ic_edit) { model.edit(face) },
+                        FaceAction("Duplicate", R.drawable.ic_copy) { model.duplicate(face) },
+                        FaceAction("Remove", R.drawable.ic_delete) { removing = face },
+                    )
                 },
             ) {
-                ListHeader("My Items", "No faces yet".takeIf { items.isEmpty() }) {
+                ListHeader("My Faces", "No faces yet".takeIf { items.isEmpty() }) {
                     OutlinedButton(onClick = { askSource = true }, modifier = Modifier.fillMaxWidth()) { Text("Install a downloaded face") }
                 }
             }
@@ -219,7 +222,7 @@ private fun CreatePage(space: PaddingValues, model: FaceViewModel) {
     }
 }
 
-/** Asks before a face leaves My Items, wherever that was chosen. */
+/** Asks before a face leaves My Faces, wherever that was chosen. */
 @Composable
 fun RemoveDialog(face: GalleryFace, model: FaceViewModel, onClose: () -> Unit) {
     AlertDialog(

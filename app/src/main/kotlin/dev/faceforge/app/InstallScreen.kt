@@ -112,8 +112,8 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
 
                     state.itemId?.let { id ->
                         val kept = items.firstOrNull { it.face.id == id }?.face
-                        if (kept != null) TextButton(onClick = { removing = kept }) { Text("Remove from My Items") }
-                        else TextButton(onClick = model::addToItems) { Text("Add to My Items") }
+                        if (kept != null) TextButton(onClick = { removing = kept }) { Text("Remove from My Faces") }
+                        else TextButton(onClick = model::addToItems) { Text("Add to My Faces") }
                     }
                     TextButton(onClick = { showOthers = !showOthers }) { Text(if (showOthers) "Fewer options" else "More options") }
                     if (showOthers) OtherOptions(state, packages, model)
