@@ -545,6 +545,17 @@ def try_preview(tag):
     check(differ(canvas_shots(tag + "-now", (0, 2.2))), "the clock runs")
     tap("Fast forward"); check("Stop" in texts(), "fast forward can be stopped"); check(differ(canvas_shots(tag + "-fast", (0, 0.5, 0.5, 0.5))), "the hands race")
     tap("Stop"); shot(tag + "-stopped"); check("Fast forward" in texts(), "back at the current time")
+def add_value(label):
+    """The chips for values run off the right edge."""
+    for _ in range(12):
+        p = find("Steps") or find("Heart rate") or find("Calories") or find("Digital time")
+        if p and p[1] < 2200: break
+        sh("shell", "input", "swipe", "15", "1800", "15", "1200", "400"); time.sleep(1)
+    for _ in range(5):
+        q = find(label)
+        if q and q[0] < 1000: sh("shell", "input", "tap", str(q[0]), str(q[1])); time.sleep(3); say("added", label); return
+        sh("shell", "input", "swipe", "900", str(p[1]), "400", str(p[1]), "400"); time.sleep(1)
+    shot("missing"); say("FAIL: not found", label, texts()); sys.exit(1)
 def to_build():
     for _ in range(6): sh("shell", "input", "swipe", "15", "1900", "15", "900", "300")
     tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(2)
@@ -553,7 +564,7 @@ if PART == "live":
     add("Background"); choose(files, "dial.png"); tap("Use as background"); time.sleep(3)
     add("Hour hand"); choose(files, "hour.jpg"); top_of_page(); add("Minute hand"); choose(files, "minute.png"); top_of_page()
     add("Image or GIF"); choose(files, "ball.gif"); top_of_page();
-    for label in ("Digital time", "Weekday", "Day of month"): tap(label); time.sleep(2); top_of_page()
+    for label in ("Digital time", "Day of month", "Weekday"): add_value(label); top_of_page()
     shot("editor"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); try_preview("sheet")
     back(); check("Edit parts" in texts() and "Fast forward" not in texts(), "preview closes and the editor stays"); shot("closed")
     to_build(); shot("install"); try_preview("install")
