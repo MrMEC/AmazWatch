@@ -795,6 +795,24 @@ class PipelineTest {
         val together = layout.inOnePlace(layout.targets[0])
         assertEquals(1, together.texts.map { it.box.centerX }.distinct().size)
         assertEquals(together.texts[1].box.x - layout.texts[1].box.x, together.targets[2].box.x - 190)
+        // Values that share a place move together, with what opens their apps.
+        val steps = together.texts[1]
+        val dragged = together.replacing(steps.copy(box = steps.box.copy(x = steps.box.x + 15, y = steps.box.y - 7)))
+        assertEquals(1, dragged.texts.map { it.box.centerX to it.box.centerY }.distinct().size)
+        for (i in 1..2) assertEquals(15 to -7, dragged.targets[i].box.x - together.targets[i].box.x to dragged.targets[i].box.y - together.targets[i].box.y)
+        assertEquals(together.targets[0], dragged.targets[0])
+        assertEquals(3, together.apart(together.targets[0]).texts.map { it.box.centerY }.distinct().size)
+        val found = together.copy(texts = together.texts.map { it.copy(found = layout.texts.first { t -> t.id == it.id }.box) })
+        assertEquals(layout.texts.map { it.box.centerX to it.box.centerY }, found.apart(found.targets[0]).texts.map { it.box.centerX to it.box.centerY })
+        val less = found.withoutStep("target_1", "steps")
+        assertEquals(listOf("battery", "temperature"), less.targets[0].cycle)
+        assertEquals(layout.texts[1].box.centerX, less.texts[1].box.centerX)
+        assertEquals(layout.targets[2].box, less.targets[2].box)
+        // The area lies on the values, or beside what opens an app there.
+        val value = Box(200, 300, 60, 30)
+        assertEquals(Box(185, 270, 90, 90), start.copy(targets = emptyList()).roomFor(value, 90, 466))
+        val busy = start.copy(targets = listOf(TouchTarget("target_9", Box(185, 285, 90, 60), WatchApp.BATTERY)))
+        assertTrue(busy.roomFor(value, 90, 466).let { it.y >= 345 || it.y + it.h <= 285 })
         for (flip in listOf(false, true)) {
             val face = together.copy(flipByTime = flip)
             val assets = FaceBuilder(spec, awt).build(dial(10, 9, 36), face, true, -1)

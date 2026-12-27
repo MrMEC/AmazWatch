@@ -10,7 +10,11 @@ data class TouchTarget(
     val cycle: List<String> = emptyList(),
     /** The value it comes and goes with, once that one is in a cycle. */
     val showsWith: String? = null,
+    /** The values of [cycle] keep to one place, so moving one moves them all. */
+    val samePlace: Boolean = true,
 ) {
+    val label: String get() = if (app == null) "Tap to cycle" else "Opens ${app.label}"
+
     fun holds(x: Int, y: Int) = x in box.x until box.x + box.w && y in box.y until box.y + box.h
 
     companion object { const val MIN_SIZE = 40 }

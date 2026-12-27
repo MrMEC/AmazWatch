@@ -528,7 +528,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun setHandColor(color: Int) = mutable.update { it.copy(handColor = color) }
 
     fun updateText(id: String, change: (TextElement) -> TextElement) = editLayout { layout ->
-        layout.copy(texts = layout.texts.map { if (it.id == id) change(it).let { e -> e.copy(box = clamp(e.box), edited = true) } else it })
+        layout.texts.firstOrNull { it.id == id }?.let { layout.replacing(change(it).let { e -> e.copy(box = clamp(e.box), edited = true) }) } ?: layout
     }
 
     fun addText(kind: ComplicationKind?) {
@@ -541,9 +541,10 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Over the selected value or bar, otherwise in the middle. */
-    fun addTarget(app: WatchApp) {
+    fun addTarget() {
         val layout = state.value.layout
         val value = (state.value.selection as? Selection.Text)?.id
+        val app = appFor(layout.texts.firstOrNull { it.id == value }?.kind)
         val under = when (val s = state.value.selection) {
             is Selection.Text -> layout.texts.firstOrNull { it.id == s.id }?.box
             is Selection.Bar -> layout.meters.firstOrNull { it.id == s.id }?.shape?.takeIf { it !is MeterShape.Arc }?.bounds // a ring spans the face
@@ -561,42 +562,80 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun newTarget(layout: WatchfaceLayout) = "target_${(layout.targets.mapNotNull { it.id.removePrefix("target_").toIntOrNull() }.maxOrNull() ?: 0) + 1}"
 
-    /** A target that goes through the battery level, the steps and the temperature, as far as the face has them. */
+    private fun appFor(kind: ComplicationKind?) = WatchApp.entries.firstOrNull { it.belongsTo(kind) } ?: WatchApp.ACTIVITY
+
+    /** An area that goes through values: battery level, steps and temperature to begin with. A face has one; the second time it is selected. */
     fun addCycle() {
         val layout = state.value.layout
-        val values = CYCLED.mapNotNull { kind -> layout.texts.firstOrNull { it.kind == kind } }
-        val near = values.firstOrNull()?.box ?: Box(spec.center, spec.center, 0, 0)
-        val size = NEW_TARGET
-        // Beside the targets that open apps: those lie on top and would take every tap.
-        val places = listOf(0 to 0, 0 to size, 0 to -size, size to 0, -size to 0).map { (x, y) -> clamp(Box(near.centerX - size / 2 + x, near.centerY - size / 2 + y, size, size)) }
-        val box = places.firstOrNull { p -> layout.targets.none { it.box.x < p.x + p.w && p.x < it.box.x + it.box.w && it.box.y < p.y + p.h && p.y < it.box.y + it.box.h } } ?: places.first()
-        val target = TouchTarget(newTarget(layout), box, app = null)
-        editLayout { l -> values.fold(l.copy(targets = l.targets + target)) { all, value -> all.cycled(target.id, value.id) } }
+        layout.targets.firstOrNull { it.app == null }?.let { return select(Selection.Target(it.id)) }
+        val present = CYCLED.filter { kind -> layout.texts.any { it.kind == kind } }
+        val target = TouchTarget(newTarget(layout), Box(spec.center - NEW_TARGET / 2, spec.center - NEW_TARGET / 2, NEW_TARGET, NEW_TARGET), app = null)
+        editLayout { l -> (if (present.size > 1) present else CYCLED).fold(l.copy(targets = l.targets + target)) { all, kind -> all.withStep(target.id, kind) }.withRoom(target.id) }
         select(Selection.Target(target.id))
     }
 
-    /** Takes a value out of a cycle, or adds it, also to the face when it isn't there. A new one looks like the first and takes its place. */
-    fun toggleStep(id: String, kind: ComplicationKind) {
-        val layout = state.value.layout
-        val target = layout.targets.firstOrNull { it.id == id } ?: return
-        val text = layout.texts.firstOrNull { it.kind == kind }
-        if (text != null && text.id in target.cycle) return updateTarget(id) { it.copy(cycle = it.cycle - text.id) }
-        val new = text ?: run {
-            val like = layout.steps(target).firstOrNull() ?: layout.texts.firstOrNull { it.kind == null } ?: layout.texts.firstOrNull()
-            val h = like?.takeIf { it.kind != null }?.box?.h ?: 26
-            val w = h * kind.sample.length * 2 / 3
-            val at = like?.takeIf { it.kind != null }?.box ?: target.box
-            TextElement(
-                idFor(kind), kind, clamp(Box(at.centerX - w / 2, at.centerY - h / 2, w, h)), like?.color ?: 0xFFFFFFFF.toInt(), like?.font ?: FontStyle.SANS,
-                typeface = like?.typeface, typefaces = like?.typefaces.orEmpty(), edited = true, fahrenheit = prefersFahrenheit(),
-            )
-        }
-        editLayout { l -> (if (text == null) l.copy(texts = l.texts + new) else l).cycled(id, new.id) }
-        mutable.update { it.copy(shown = it.shown + (id to new.id)) }
+    fun addStep(id: String, kind: ComplicationKind) {
+        editLayout { it.withStep(id, kind) }
+        showStep(id, idFor(kind))
     }
 
-    fun showNext(id: String) = mutable.update { s -> s.layout.targets.firstOrNull { it.id == id }?.let { s.copy(shown = s.layout.next(it, s.shown)) } ?: s }
-    fun cycleInOnePlace(id: String) = editLayout { l -> l.targets.firstOrNull { it.id == id }?.let(l::inOnePlace) ?: l }
+    fun removeStep(id: String, value: String) = editLayout { it.withoutStep(id, value) }
+
+    fun stepUp(id: String, value: String) = updateTarget(id) { t ->
+        val at = t.cycle.indexOf(value)
+        if (at < 1) t else t.copy(cycle = t.cycle.toMutableList().apply { add(at - 1, removeAt(at)) })
+    }
+
+    fun showStep(id: String, value: String) = mutable.update { it.copy(shown = it.shown + (id to value)) }
+
+    fun setSamePlace(id: String, on: Boolean) = editLayout { l ->
+        val target = l.targets.firstOrNull { it.id == id } ?: return@editLayout l
+        (if (on) l.inOnePlace(target) else l.apart(target)).let { it.copy(targets = it.targets.map { t -> if (t.id == id) t.copy(samePlace = on) else t }) }
+    }
+
+    /** What a tap on a value opens, or null for nothing. */
+    fun openFrom(value: String, app: WatchApp?) = editLayout { l ->
+        val text = l.texts.firstOrNull { it.id == value } ?: return@editLayout l
+        val old = l.targets.firstOrNull { it.app != null && it.showsWith == value }
+        val targets = when {
+            app == null -> l.targets.filterNot { it.app != null && it.showsWith == value }
+            old != null -> l.targets.map { if (it.id == old.id) it.copy(app = app) else it }
+            else -> {
+                val w = max(text.box.w, NEW_TARGET)
+                val h = max(text.box.h, TouchTarget.MIN_SIZE + 20)
+                l.targets + TouchTarget(newTarget(l), clamp(Box(text.box.centerX - w / 2, text.box.centerY - h / 2, w, h), TouchTarget.MIN_SIZE), app, showsWith = value)
+            }
+        }
+        val cycle = l.cycleOf(value)
+        l.copy(targets = targets).let { if (cycle != null && old == null && app != null) it.withRoom(cycle.id) else it }
+    }
+
+    /** Moves the area of a cycle off what opens an app, if that takes most of its taps. */
+    private fun WatchfaceLayout.withRoom(id: String): WatchfaceLayout {
+        val target = targets.firstOrNull { it.id == id } ?: return this
+        val near = steps(target).firstOrNull()?.box ?: return this
+        return copy(targets = targets.map { if (it.id == id) it.copy(box = roomFor(near, target.box.w.coerceAtMost(NEW_TARGET), spec.screenSize)) else it })
+    }
+
+    /** Adds a value to a cycle, and to the face when it isn't there. A new one looks like the first. */
+    private fun WatchfaceLayout.withStep(id: String, kind: ComplicationKind): WatchfaceLayout {
+        val target = targets.firstOrNull { it.id == id } ?: return this
+        val text = texts.firstOrNull { it.kind == kind }
+        val new = text ?: run {
+            val like = steps(target).firstOrNull() ?: texts.firstOrNull { it.kind != null && it.takesCaption }
+            val look = like ?: texts.firstOrNull()
+            val h = like?.box?.h ?: 30
+            val w = h * kind.sample.length * 2 / 3
+            val at = like?.box ?: Box(spec.center, 320, 0, 0)
+            TextElement(
+                idFor(kind), kind, clamp(Box(at.centerX - w / 2, at.centerY - h / 2, w, h)), look?.color ?: 0xFFFFFFFF.toInt(), look?.font ?: FontStyle.SANS,
+                typeface = look?.typeface, typefaces = look?.typefaces.orEmpty(), edited = true, fahrenheit = prefersFahrenheit(),
+            )
+        }
+        val all = (if (text == null) copy(texts = texts + new) else this).cycled(id, new.id)
+        return if (target.samePlace) all.inOnePlace(all.targets.first { it.id == id }) else all
+    }
+
     fun showImageWith(id: String, value: String?) = updateImage(id) { it.copy(showsWith = value) }
 
     fun updateTarget(id: String, change: (TouchTarget) -> TouchTarget) = editLayout { layout ->
@@ -727,7 +766,11 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             is Selection.Hand -> setHand(s.part, null)
             is Selection.Bar -> editLayout { l -> l.copy(meters = l.meters.filterNot { it.id == s.id }) }
             is Selection.Image -> editLayout { l -> l.copy(images = l.images.filterNot { it.id == s.id }) }
-            is Selection.Target -> editLayout { l -> l.copy(targets = l.targets.filterNot { it.id == s.id }) }
+            is Selection.Target -> editLayout { l ->
+                // All values show again, so they can't stay on top of each other.
+                val cycle = l.cycles.firstOrNull { it.id == s.id }
+                (if (cycle != null && cycle.samePlace) l.apart(cycle) else l).let { it.copy(targets = it.targets.filterNot { t -> t.id == s.id }) }
+            }
             null -> return
         }
         select(null)

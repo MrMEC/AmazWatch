@@ -3,12 +3,16 @@ package dev.faceforge.app
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -27,6 +31,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.faceforge.core.City
 import dev.faceforge.core.ComplicationKind
@@ -52,13 +58,23 @@ class LiveFace(private val layout: WatchfaceLayout, private val assets: FaceAsse
     private val clips = layout.images.map { it.clip }.distinct().associateWith { clip -> clip.frames.map { it.toBitmap().asImageBitmap() } }
     val moves = parts.motion != null || layout.images.any { it.clip.moves }
 
-    /** What shows after a tap at a point of the screen, from 0 to 1. Apps lie on top, and don't open here. */
-    fun tapped(x: Float, y: Float, shown: Map<String, String>): Map<String, String> {
+    val hasTargets = layout.targets.isNotEmpty()
+
+    /** What a tap leads to: the values that show then, and words that say what the watch does. */
+    class Tap(val shown: Map<String, String>, val says: String?)
+
+    /** At a point of the screen, from 0 to 1. As on the watch, what opens an app lies on top. */
+    fun tapped(x: Float, y: Float, shown: Map<String, String>): Tap {
         val size = assets.background.width
         val hit = layout.showing(shown).targets.filter { it.holds((x * size).toInt(), (y * size).toInt()) }
-        val cycle = hit.lastOrNull { it.app == null }?.takeIf { hit.none { target -> target.app != null } } ?: return shown
-        return layout.next(cycle, shown)
+        hit.lastOrNull { it.app != null }?.let { return Tap(shown, it.label) }
+        val cycle = hit.lastOrNull() ?: return Tap(shown, null)
+        val next = layout.next(cycle, shown)
+        return Tap(next, layout.current(cycle, next)?.let { "Shows ${it.label}" })
     }
+
+    fun outline(scope: DrawScope, shown: Map<String, String>, measurer: TextMeasurer) =
+        with(scope) { drawTargets(layout.showing(shown), null, size.width / assets.background.width, measurer) }
 
     /** The last picture made for each part, with what it says. */
     private val made = HashMap<String, Pair<Any, EditorParts.Piece?>>()
@@ -126,20 +142,32 @@ private fun rememberMoment(fast: Boolean, moves: Boolean): State<Moment> {
     }
 }
 
-/** A face in its watch at the current time, with a button that turns the hands quickly around the clock. */
+/** A face in its watch at the current time, with a button that turns the hands quickly around the clock. A tap does what it will on the watch; while [testing], the places for that are outlined. */
 @Composable
-fun ColumnScope.LivePicture(face: LiveFace, modifier: Modifier) {
+fun ColumnScope.LivePicture(face: LiveFace, modifier: Modifier, testing: Boolean = false) {
     var fast by remember(face) { mutableStateOf(false) }
     var shown by remember(face) { mutableStateOf(emptyMap<String, String>()) }
+    var says by remember(face) { mutableStateOf(if (testing && face.hasTargets) "Tap an outlined area" else null) }
+    var outlined by remember(face) { mutableStateOf(testing) }
+    val measurer = rememberTextMeasurer()
     val moment = rememberMoment(fast, face.moves)
     val twelveHours = !DateFormat.is24HourFormat(LocalContext.current)
     WatchPicture(null, modifier) {
-        Canvas(Modifier.fillMaxSize().pointerInput(face) { detectTapGestures { shown = face.tapped(it.x / size.width, it.y / size.height, shown) } }.semantics { contentDescription = "Preview of the watch face" }) {
+        Canvas(Modifier.fillMaxSize().pointerInput(face) { detectTapGestures { p ->
+            val tap = face.tapped(p.x / size.width, p.y / size.height, shown)
+            shown = tap.shown
+            tap.says?.let { says = it }
+        } }.semantics { contentDescription = "Preview of the watch face" }) {
             moment.value.let { face.draw(this, it.time, it.second, it.running, twelveHours, shown) }
+            if (outlined && face.hasTargets) face.outline(this, shown, measurer)
         }
     }
-    OutlinedButton(onClick = { fast = !fast }, modifier = Modifier.align(Alignment.CenterHorizontally), contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-        Icon(painterResource(if (fast) R.drawable.ic_stop else R.drawable.ic_fast_forward), null, Modifier.size(ButtonDefaults.IconSize))
-        Text(if (fast) "Stop" else "Fast forward", Modifier.padding(start = 8.dp))
+    says?.let { Text(it, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp), style = MaterialTheme.typography.titleMedium) }
+    Row(Modifier.align(Alignment.CenterHorizontally), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        OutlinedButton(onClick = { fast = !fast }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+            Icon(painterResource(if (fast) R.drawable.ic_stop else R.drawable.ic_fast_forward), null, Modifier.size(ButtonDefaults.IconSize))
+            Text(if (fast) "Stop" else "Fast forward", Modifier.padding(start = 8.dp))
+        }
+        if (face.hasTargets) FilterChip(outlined, { outlined = !outlined }, { Text("Tap areas") })
     }
 }

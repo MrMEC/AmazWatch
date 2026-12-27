@@ -66,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -89,13 +90,19 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.faceforge.core.Align
 import dev.faceforge.core.AnalogHands
@@ -387,6 +394,7 @@ private fun LayoutCanvas(whole: FaceState, model: FaceViewModel) {
     val shapes = HandPart.entries.mapNotNull { part -> state.layout.hands?.pose(part)?.cut?.let { part to it } }
     val cuts = remember(shapes) { shapes.map { (part, cut) -> part to cut.pixels.overlay() } }
     val current by rememberUpdatedState(state)
+    val measurer = rememberTextMeasurer()
     val screen = model.spec.screenSize
     val clips = remember { mutableMapOf<Clip, List<ImageBitmap>>() }
     val time = animationTime(state.layout.backdrop.let { it != null && it.frames.size > 1 } || state.layout.images.any { it.clip.moves })
@@ -461,7 +469,7 @@ private fun LayoutCanvas(whole: FaceState, model: FaceViewModel) {
         val scale = size.width / screen
         if (state.layout.isComposed) {
             state.parts?.let { drawParts(state.layout, it, time.value, scale) { clip -> clips.getOrPut(clip) { clip.frames.map { f -> f.toBitmap().asImageBitmap() } } } }
-            drawTargets(state.layout, state.selection, scale)
+            drawTargets(state.layout, state.selection, scale, measurer)
             drawSelected(state.layout, state.selection, scale)
             return@Canvas
         }
@@ -473,16 +481,28 @@ private fun LayoutCanvas(whole: FaceState, model: FaceViewModel) {
         }
         state.layout.hands?.let { drawHands(it, state.selection, scale) }
         state.layout.texts.forEach { drawBox(it.box, state.selection == Selection.Text(it.id), scale) }
-        drawTargets(state.layout, state.selection, scale)
+        drawTargets(state.layout, state.selection, scale, measurer)
     }
 }
 
 private fun dev.faceforge.core.Box.dragged(how: Grab, by: Offset) =
     if (how == Grab.RESIZE) copy(w = w + by.x.roundToInt(), h = h + by.y.roundToInt()) else copy(x = x + by.x.roundToInt(), y = y + by.y.roundToInt())
 
-/** Dashed, because the watch shows nothing there. */
-private fun DrawScope.drawTargets(layout: WatchfaceLayout, selection: Selection?, scale: Float) = layout.targets.forEach { target ->
-    drawBox(target.box, selection == Selection.Target(target.id), scale, dashed = true)
+/** Dashed, because the watch shows nothing there, with what a tap does. */
+fun DrawScope.drawTargets(layout: WatchfaceLayout, selection: Selection?, scale: Float, measurer: TextMeasurer) {
+    layout.targets.sortedBy { it.app != null }.forEach { target -> drawBox(target.box, selection == Selection.Target(target.id), scale, dashed = true) }
+    for (target in layout.targets) {
+        val words = measurer.measure(target.label, TextStyle(Color.White, 11.sp, FontWeight.Medium), maxLines = 1, softWrap = false)
+        val pad = 4.dp.toPx()
+        val area = Size(words.size.width + pad * 2, words.size.height.toFloat())
+        // On the upper edge, but never off the picture.
+        val at = Offset(
+            (target.box.centerX * scale - area.width / 2).coerceIn(0f, max(0f, size.width - area.width)),
+            (target.box.y * scale - area.height / 2).coerceIn(0f, max(0f, size.height - area.height)),
+        )
+        drawRoundRect(Color(0xE6202124), at, area, CornerRadius(pad))
+        drawText(words, topLeft = at + Offset(pad, 0f))
+    }
 }
 
 private val SELECTED = Color(0xFF7FD1C0)
@@ -757,18 +777,10 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
         is Selection.Target -> {
             val target = state.layout.targets.firstOrNull { it.id == selection.id } ?: return
             val box = target.box
-            PanelTitle(target.app?.let { "Opens ${it.label}" } ?: "Cycle values", "x ${box.x}, y ${box.y}, ${box.w} × ${box.h}", model)
+            PanelTitle(target.label, "x ${box.x}, y ${box.y}, ${box.w} × ${box.h}", model)
+            OutlinedButton(onClick = model::preview, modifier = Modifier.fillMaxWidth()) { Text("Try it in Preview") }
+            if (target.app == null) return CyclePanel(state, target, model)
             Nudges { dx, dy -> model.updateTarget(target.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
-            if (target.app == null) {
-                val steps = state.layout.steps(target)
-                val kinds = remember(target.id) { ComplicationKind.entries.filter { TextElement("", it, box, 0).takesCaption }.sortedByDescending { kind -> steps.any { it.kind == kind } } }
-                ChipRow { kinds.forEach { kind -> FilterChip(steps.any { it.kind == kind }, { model.toggleStep(target.id, kind) }, { Text(kind.label) }) } }
-                if (steps.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { model.showNext(target.id) }) { Text("Next") }
-                    if (steps.map { it.box.centerX to it.box.centerY }.distinct().size > 1) TextButton(onClick = { model.cycleInOnePlace(target.id) }) { Text("Same place") }
-                }
-                return
-            }
             ShowWith(state, target.showsWith) { with -> model.updateTarget(target.id) { it.copy(showsWith = with) } }
             // In a fixed order, with the app it had when it was selected first, so chips stay put while choosing.
             val apps = remember(target.id) { WatchApp.entries.sortedByDescending { it == target.app } }
@@ -934,7 +946,7 @@ private fun LayerSheet(state: FaceState, model: FaceViewModel, onClose: () -> Un
 @Composable
 private fun PreviewSheet(face: LiveFace, onClose: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        LivePicture(face, Modifier.padding(vertical = 16.dp).fillMaxWidth(0.8f).align(Alignment.CenterHorizontally))
+        LivePicture(face, Modifier.padding(vertical = 16.dp).fillMaxWidth(0.8f).align(Alignment.CenterHorizontally), testing = true)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -962,15 +974,15 @@ private fun Nudges(move: (Int, Int) -> Unit) {
 private fun AddRow(state: FaceState, model: FaceViewModel, addPicture: (Purpose) -> Unit) {
     val present = state.layout.texts.map { it.kind }.toSet()
     val (hands, others) = Purpose.entries.partition { it.hand != null }
+    Text("Add tap action", style = MaterialTheme.typography.titleMedium)
+    ChipRow {
+        FilterChip(false, model::addCycle, { Text("Cycle values") })
+        FilterChip(false, model::addTarget, { Text("Open an app") })
+    }
     Text("Add hand image", style = MaterialTheme.typography.titleMedium)
     ChipRow { hands.forEach { purpose -> FilterChip(false, { addPicture(purpose) }, { Text(purpose.label) }) } }
     Text("Add image", style = MaterialTheme.typography.titleMedium)
     ChipRow { others.forEach { purpose -> FilterChip(false, { addPicture(purpose) }, { Text(purpose.label) }) } }
-    Text("Add touch target", style = MaterialTheme.typography.titleMedium)
-    ChipRow {
-        FilterChip(false, model::addCycle, { Text("Cycle values") })
-        WatchApp.entries.forEach { app -> FilterChip(false, { model.addTarget(app) }, { Text(app.label) }) }
-    }
     Text("Add", style = MaterialTheme.typography.titleMedium)
     ChipRow {
         if (state.canSelectHands && state.layout.hands?.hour == null) FilterChip(false, { model.startPicking(HandPart.HOUR) }, { Text("Select hour hand") })
@@ -986,12 +998,43 @@ private fun AddRow(state: FaceState, model: FaceViewModel, addPicture: (Purpose)
     }
 }
 
+/** The values that a tap goes through. The selected one shows on the face, and below is what a tap on it opens. */
+@Composable
+private fun CyclePanel(state: FaceState, target: TouchTarget, model: FaceViewModel) {
+    val steps = state.layout.steps(target)
+    val current = state.layout.current(target, state.shown)
+    Column {
+        steps.forEachIndexed { i, step ->
+            LayerRow("${i + 1}. ${step.label}", step == current, { model.showStep(target.id, step.id) }) {
+                IconButton(onClick = { model.stepUp(target.id, step.id) }, enabled = i > 0) { Icon(painterResource(R.drawable.ic_up), "Move ${step.label} up") }
+                IconButton(onClick = { model.removeStep(target.id, step.id) }) { Icon(painterResource(R.drawable.ic_close), "Remove ${step.label}") }
+            }
+        }
+    }
+    Text("Add value")
+    ChipRow {
+        ComplicationKind.entries.filter { kind -> steps.none { it.kind == kind } && TextElement("", kind, target.box, 0).takesCaption }
+            .forEach { kind -> FilterChip(false, { model.addStep(target.id, kind) }, { Text(kind.label) }) }
+    }
+    if (current != null) {
+        val opens = state.layout.targets.firstOrNull { it.app != null && it.showsWith == current.id }?.app
+        Text("Tapping ${current.label} opens")
+        val apps = remember(current.id) { WatchApp.entries.sortedByDescending { if (it == opens) 2 else if (it.belongsTo(current.kind)) 1 else 0 } }
+        ChipRow {
+            FilterChip(opens == null, { model.openFrom(current.id, null) }, { Text("Nothing") })
+            apps.forEach { app -> FilterChip(opens == app, { model.openFrom(current.id, app) }, { Text(app.label) }) }
+        }
+    }
+    LabelledSwitch("Same place", target.samePlace) { model.setSamePlace(target.id, it) }
+    Nudges { dx, dy -> model.updateTarget(target.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
+}
+
 /** The value of a cycle that a part comes and goes with. */
 @Composable
 private fun ShowWith(state: FaceState, value: String?, onPick: (String?) -> Unit) {
     val values = state.layout.cycles.flatMap { state.layout.steps(it) }.ifEmpty { return }
     val chosen = values.firstOrNull { it.id == value }
-    Text("Show with")
+    Text("Shows with")
     ChipRow {
         FilterChip(chosen == null, { onPick(null) }, { Text("Always") })
         values.forEach { v -> FilterChip(chosen == v, { onPick(v.id) }, { Text(v.label) }) }

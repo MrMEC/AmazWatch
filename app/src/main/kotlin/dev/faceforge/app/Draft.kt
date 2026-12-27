@@ -63,7 +63,7 @@ private fun WatchfaceLayout.toJson(): JSONObject = JSONObject()
     .put("images", JSONArray(images.map { JSONObject().put("id", it.id).put("box", it.box.toJson()).put("clip", it.clip.toJson()).put("showsWith", it.showsWith) }))
     .put("backdrop", backdrop?.let { JSONObject().put("frames", frames(it.frames)).put("fps", it.fps).put("isSource", it.isSource) })
     .put("order", JSONArray(order))
-    .put("targets", JSONArray(targets.map { JSONObject().put("id", it.id).put("box", it.box.toJson()).put("app", it.app?.name).put("cycle", JSONArray(it.cycle)).put("showsWith", it.showsWith) }))
+    .put("targets", JSONArray(targets.map { JSONObject().put("id", it.id).put("box", it.box.toJson()).put("app", it.app?.name).put("cycle", JSONArray(it.cycle)).put("samePlace", it.samePlace).put("showsWith", it.showsWith) }))
     .put("texts", JSONArray(texts.map { it.toJson() })).put("meters", JSONArray(meters.map { it.toJson() }))
     .put("hands", hands?.let {
         JSONObject().put("x", it.centerX).put("y", it.centerY)
@@ -86,7 +86,7 @@ private fun layout(json: JSONObject) = WatchfaceLayout(
 
 private fun target(json: JSONObject) = TouchTarget(
     json.getString("id"), box(json.getJSONArray("box")), json.optString("app").ifEmpty { null }?.let(WatchApp::valueOf),
-    json.optJSONArray("cycle")?.all { getString(it) }.orEmpty(), json.optString("showsWith").ifEmpty { null },
+    json.optJSONArray("cycle")?.all { getString(it) }.orEmpty(), json.optString("showsWith").ifEmpty { null }, json.optBoolean("samePlace"),
 )
 
 private fun frames(list: List<RgbaImage>) = JSONArray(list.map { image ->

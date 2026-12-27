@@ -798,37 +798,40 @@ if PART in ("touch", "cycle"):
             import io
             w = (b[2] - b[0]) / 466
             return Image.open(io.BytesIO(sh("exec-out", "screencap", "-p"))).convert("L").crop((int(b[0] + x0 * w), int(b[1] + y0 * w), int(b[0] + x1 * w), int(b[1] + y1 * w)))
-        touch(180, 363); shot("steps"); check("Steps" in texts(), "steps are selected"); down(); chip("Add touch target", "Activity"); top_of_page(); check("Opens Activity" in texts(), "steps have a touch target")
-        touch(233, 60); chip("Add touch target", "Cycle values"); top_of_page(); time.sleep(3); shot("cycle"); t = texts(); check("Cycle values" in t and "Next" in t and "Same place" in t, "a cycle with the values of the face"); area = box(); say("area", area)
-        head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]; top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40; c = [54, top, 1026, top + 972]
-        views = [picture(c, 162, 286, 222, 312)]; tap("Next"); time.sleep(1); shot("next-steps"); views.append(picture(c, 162, 286, 222, 312)); tap("Next"); time.sleep(1); shot("next-weather"); tap("Next"); time.sleep(1); views.append(picture(c, 162, 286, 222, 312))
-        d = [ImageChops.difference(views[0], v).getextrema()[1] for v in views[1:]]; say("editor", d); check(d[0] > 60 and d[1] < 20, "the editor shows one value at a time")
-        tap("Same place"); time.sleep(3); shot("same-place"); check("Same place" not in texts(), "they share a place"); check(box() == area, "the area stays"); tap("Next"); time.sleep(1); shot("same-place-steps"); tap("Next"); tap("Next")
-        tap("Heart rate"); time.sleep(3); shot("four"); check("Same place" in texts(), "heart rate joins"); tap("Heart rate"); time.sleep(2); check("Same place" not in texts(), "and leaves"); shot("three")
-        tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); b = bounds("Preview of the watch face"); say("preview", b); shots = []
-        for i in range(4):
-            shot(f"preview-{i}"); shots.append(picture(b, 162, 286, 222, 312)); w = (b[2] - b[0]) / 466
-            sh("shell", "input", "tap", str(int(b[0] + (area[0] + area[2] / 2) * w)), str(int(b[1] + (area[1] + area[3] / 2) * w))); time.sleep(2)
-        differs = [ImageChops.difference(shots[0], s).getextrema()[1] for s in shots[1:]]; say("differences", differs); check(differs[0] > 60 and differs[1] > 60 and differs[2] < 20, "a tap in the preview shows the next value, and the fourth is the first again"); back()
-        to_build(); shot("install"); names, script = package("cycle"); check("const steps_target_2 = ['battery', 'steps', 'temperature']" in script and "target_1.setProperty(hmUI.prop.VISIBLE, showing.steps)" in script and "present()" in script, "the watch gets the cycle")
+        def has(*words): t = texts(); return all(w in t for w in words)
+        shot("start"); chip("Add tap action", "Cycle values"); top_of_page(); time.sleep(3); shot("cycle"); check(has("Tap to cycle", "Try it in Preview", "1. Battery", "2. Steps"), "a list of values")
+        on_value = box(); say("area", on_value); check(on_value[0] < 180 < on_value[0] + 90 and on_value[1] < 301 < on_value[1] + 90, "the area lies on the value")
+        tap("2. Steps"); shot("steps"); down(); shot("panel"); check(has("3. Temperature", "Tapping Steps opens", "Nothing", "Same place"), "the rest of the panel")
+        tap("Activity"); time.sleep(1); shot("opens"); top_of_page(); shot("with-app"); area = box(); say("area", area); check(area != on_value, "the area makes room for the app")
+        tap("Try it in Preview"); check(wait("Tap an outlined area", 60), "preview tells what to do"); time.sleep(1); b = bounds("Preview of the watch face"); w = (b[2] - b[0]) / 466; shot("preview"); shots = [picture(b, 162, 286, 222, 312)]
+        def press(x, y): sh("shell", "input", "tap", str(int(b[0] + x * w)), str(int(b[1] + y * w))); time.sleep(2)
+        for value in ("Steps", "Temperature", "Battery"):
+            press(area[0] + 45, area[1] + 45); shot("shows-" + value.lower()); check(has("Shows " + value), "a tap shows " + value)
+            if value == "Steps": press(192, 301); shot("opens-activity"); check(has("Opens Activity"), "the steps open their app")
+        tap("Tap areas"); time.sleep(1); shot("without-areas"); press(area[0] + 45, area[1] + 45); check(has("Shows Steps"), "taps work without outlines too"); back()
+        down(); tap("Same place"); time.sleep(3); top_of_page(); shot("apart"); down(); tap("Same place"); time.sleep(3)
+        tap("Heart rate"); time.sleep(3); top_of_page(); shot("four"); check(has("4. Heart rate"), "a value can be added"); tap("Remove Heart rate"); time.sleep(2); check(not has("4. Heart rate"), "and removed"); shot("three")
+        tap("Move Temperature up"); time.sleep(1); check(has("2. Temperature", "3. Steps"), "the order can be changed"); top_of_page(); area = box()
+        to_build(); shot("install"); names, script = package("cycle"); check("['battery', 'temperature', 'steps']" in script and "showing.steps" in script and "present()" in script, "the watch gets the cycle")
         time.sleep(6); back(); back(); check("Save changes?" not in texts(), "an installed face is saved already"); sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
-        touch(area[0] + area[2] / 2, area[1] + area[3] / 2); shot("reopened-cycle"); check("Cycle values" in texts() and "Next" in texts(), "the cycle is kept")
+        touch(area[0] + area[2] / 2, area[1] + area[3] / 2); shot("reopened-cycle"); check(has("Tap to cycle", "1. Battery", "2. Temperature"), "the cycle is kept")
+        tap("Delete"); time.sleep(3); shot("deleted"); check(not has("Tap to cycle"), "it can be deleted")
         check(P not in sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"), "no crash logged"); say("ALL PASSED"); sys.exit(0)
     shot("start"); touch(233, 281); check("Steps" in texts(), "steps are selected"); steps = box()
-    down(); shot("add-row"); chip("Add touch target", "Activity"); top_of_page(); shot("added"); check("Opens Activity" in texts(), "a target is added and selected")
+    down(); shot("add-row"); chip("Add tap action", "Open an app"); top_of_page(); shot("added"); check("Opens Activity" in texts(), "a target is added and selected")
     x, y, w, h = box(); check(abs(x + w / 2 - steps[0] - steps[2] / 2) < 3 and abs(y + h / 2 - steps[1] - steps[3] / 2) < 3 and w >= 90 and h >= 90, f"it covers the steps {steps} {box()}")
     drag(x + w - 1, y + h - 1, x + w + 40, y + h + 20); b = box(); check(b[:2] == [x, y] and 30 - 6 < b[2] - w <= 42 and 10 - 4 < b[3] - h <= 22, f"dragging the corner resizes it {b}")
     touch(233, 281); check("Steps" in texts() and "Opens Activity" not in texts(), "another tap reaches the steps under it")
     touch(233, 281); check("Opens Activity" in texts(), "and the next one the target again")
     touch(233, 30); check("Opens Activity" not in texts(), "a tap beside it selects nothing"); shot("unselected")
-    chip("Add touch target", "Flashlight"); top_of_page(); check("Opens Flashlight" in texts(), "a second target"); x, y, w, h = box()
+    chip("Add tap action", "Open an app"); top_of_page(); check("Opens Activity" in texts(), "a second target"); x, y, w, h = box()
     drag(x + w / 2, y + h / 2, 100, 100); b = box(); check(abs(b[0] + b[2] / 2 - 100) < 16 and abs(b[1] + b[3] / 2 - 100) < 16 and b[2:] == [w, h], f"dragging moves it {b}"); shot("moved")
     def pick(label):
         for _ in range(6):
             q = find(label)
             if q and q[0] < 1000: sh("shell", "input", "tap", str(q[0]), str(q[1])); time.sleep(2); return
             row = find("Flashlight"); at = str(row[1] if row else at_row); sh("shell", "input", "swipe", "900", at, "400", at, "400"); time.sleep(1)
-    at_row = find("Flashlight")[1]; pick("Workout"); shot("other-app"); check("Opens Workout" in texts(), "the app can be changed")
+    at_row = find("Heart rate")[1]; pick("Workout"); shot("other-app"); check("Opens Workout" in texts(), "the app can be changed")
     tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("preview"); back()
     to_build(); shot("install"); names, script = package("touch")
     check("type: hmUI.data_type.STEP" in script[script.index("widget.IMG_CLICK"):] and "url: 'SportListScreen', native: true" in script and "FlashLightScreen" not in script and "assets/target_2.png" in names, "the watch gets both targets")
