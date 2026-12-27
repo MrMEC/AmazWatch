@@ -1,0 +1,8 @@
+PASS app opens
+tapped Menu
+tapped Settings
+PASS Settings shows build 29
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+FAIL gallery loads
+failed ['Gallery', "Couldn't load the gallery. Check your connection.", 'Try again', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
