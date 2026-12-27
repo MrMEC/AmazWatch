@@ -94,6 +94,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.faceforge.core.Align
 import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.Clip
@@ -647,6 +648,9 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                     if (element.confidence < 0.6f) Text("Best guess", color = MaterialTheme.colorScheme.primary)
                 }
                 TextButton(onClick = model::deleteSelection) { Text("Delete") }
+            }
+            ChipRow {
+                Align.entries.forEach { side -> FilterChip(element.align == side, { model.updateText(element.id) { it.copy(align = side) } }, { Text(side.label) }) }
             }
             if (element.kind == null) LabelledSwitch("Leading zero", element.leadingZero) { on -> model.updateText(element.id) { it.copy(leadingZero = on) } }
             Nudges { dx, dy -> model.updateText(element.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }

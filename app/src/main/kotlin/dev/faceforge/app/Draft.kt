@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.Backdrop
+import dev.faceforge.core.Align
 import dev.faceforge.core.Box
 import dev.faceforge.core.Clip
 import dev.faceforge.core.ComplicationKind
@@ -96,12 +97,15 @@ private fun box(json: JSONArray) = Box(json.getInt(0), json.getInt(1), json.getI
 
 private fun TextElement.toJson() = JSONObject()
     .put("id", id).put("kind", kind?.name).put("box", box.toJson()).put("color", color).put("font", font.name).put("confidence", confidence.toDouble())
-    .put("typeface", typeface).put("typefaces", JSONArray(typefaces)).put("read", read).put("fromLeft", fromLeft).put("leadingZero", leadingZero)
+    .put("typeface", typeface).put("typefaces", JSONArray(typefaces)).put("read", read).put("align", align.name).put("leadingZero", leadingZero).put("found", found?.toJson()).put("edited", edited)
 
 private fun text(json: JSONObject) = TextElement(
     json.getString("id"), json.kind(), box(json.getJSONArray("box")), json.getInt("color"), FontStyle.valueOf(json.getString("font")),
     json.getDouble("confidence").toFloat(), json.optString("typeface").ifEmpty { null }, json.getJSONArray("typefaces").all { getString(it) },
-    json.getString("read"), json.getBoolean("fromLeft"), json.optBoolean("leadingZero", true),
+    json.getString("read"),
+    // Drafts of build 28 and earlier only know the left side.
+    if (json.has("align")) Align.valueOf(json.getString("align")) else if (json.optBoolean("fromLeft")) Align.LEFT else Align.CENTER,
+    json.optBoolean("leadingZero", true), json.optJSONArray("found")?.let(::box), json.optBoolean("edited"),
 )
 
 private fun HandPose.toJson(): JSONObject = JSONObject()
