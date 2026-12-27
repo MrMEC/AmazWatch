@@ -64,7 +64,7 @@ class LiveFace(private val layout: WatchfaceLayout, private val assets: FaceAsse
             val says: Any = when (text.kind) {
                 null -> hour * 60 + time.minute
                 ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY -> time.toLocalDate()
-                ComplicationKind.AM_PM -> time.hour / 12
+                ComplicationKind.AM_PM -> time.hour / 12 to (hour < 10)
                 ComplicationKind.SECOND_TIME -> time.hour * 60 + time.minute
                 else -> continue
             }
@@ -74,7 +74,7 @@ class LiveFace(private val layout: WatchfaceLayout, private val assets: FaceAsse
                     .let { "%02d:%02d".format(Locale.ROOT, if (twelveHours) (it.hour + 11) % 12 + 1 else it.hour, it.minute) }
                 else -> null
             }
-            put(text.id, says) { PreviewRenderer.text(text, assets, hour, time.minute, time.toLocalDate(), value)?.piece(text.box.x, text.box.y) }
+            put(text.id, says) { PreviewRenderer.text(text, assets, hour, time.minute, time.toLocalDate(), value, layout)?.piece(text.box.x, text.box.y) }
         }
         for (meter in layout.meters) if (meter.kind == null && meter.shape !is MeterShape.Arc) {
             put(meter.id, second.toInt()) { PreviewRenderer.meter(meter, assets, second.toInt())?.piece() }
