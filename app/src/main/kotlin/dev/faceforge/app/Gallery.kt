@@ -39,7 +39,7 @@ data class GalleryFace(
     val isLink get() = versions.isNotEmpty()
 
     /** The gallery holds the file itself. */
-    val isStored get() = license != null && !isMade
+    val isStored get() = sha256 != null
 
     /** The line under the name. */
     val credit get() = author.ifEmpty { if (isMade) "Made by you" else "From your phone" }
@@ -57,6 +57,7 @@ data class GalleryFace(
 
     companion object {
         const val MADE = "made-"
+        const val COPY = "copy-"
     }
 }
 

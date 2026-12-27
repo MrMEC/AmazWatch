@@ -25,7 +25,7 @@ import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.BitSet
 
-/** Everything the editor needs to open a made face again. Kept with the face in My Items. */
+/** Everything the editor needs to open a made face again. Kept with the face in My Faces. */
 class Draft(val picture: RgbaImage, val layout: WatchfaceLayout, val liftHands: Boolean, val handColor: Int) {
 
     fun toBytes(): ByteArray {
@@ -35,6 +35,9 @@ class Draft(val picture: RgbaImage, val layout: WatchfaceLayout, val liftHands: 
     }
 
     companion object {
+        fun renamed(bytes: ByteArray, name: String): ByteArray =
+            JSONObject(String(bytes)).apply { getJSONObject("layout").put("name", name) }.toString().toByteArray()
+
         fun of(bytes: ByteArray): Draft {
             val json = JSONObject(String(bytes))
             val png = bytes(json.getString("picture"))
