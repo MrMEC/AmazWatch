@@ -10,7 +10,7 @@ gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favor
 tapped 11 weeks
 PASS face opens
 tapped Add to My Faces
-page-added ['11 weeks', 'novvember · GPL-3.0', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Save and open Zepp', 'In Zepp: Profile &gt; your watch &gt; Developer Mode &gt; + &gt; Scan, then pick the newest picture.', 'Use online link', 'Remove from My Faces', 'More options']
+page-added ['11 weeks', 'novvember · GPL-3.0', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Save and open Zepp', 'In Zepp: Profile &gt; your watch &gt; Developer Mode &gt; + &gt; Scan, then pick the newest picture.', 'Use online link', 'Remove from My Faces', 'More options', 'Add to Favorites']
 PASS page says My Faces
 tapped My Faces
 one ['My Faces', 'Install a downloaded face', 'Add to Favorites', '11 weeks', 'novvember', 'Edit 11 weeks', 'Duplicate 11 weeks', 'Remove 11 weeks', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
@@ -19,6 +19,24 @@ tapped Duplicate 11 weeks
 gallery-copied ['My Faces', 'Install a downloaded face', 'Add to Favorites', '11 weeks', 'novvember', 'Edit 11 weeks', 'Duplicate 11 weeks', 'Remove 11 weeks', '11 weeks copy', 'novvember', 'Edit 11 weeks copy', 'Duplicate 11 weeks copy', 'Remove 11 weeks copy', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
 PASS gallery face is duplicated
 PASS the copy comes right after it
+tapped Sort and layout
+tapped 3
 tapped Duplicate 11 weeks copy
-FAIL a copy of a copy is numbered
-failed ['My Faces', 'Install a downloaded face', 'Add to Favorites', '11 weeks', 'novvember', 'Edit 11 weeks', 'Duplicate 11 weeks', 'Remove 11 weeks', '11 weeks copy', 'novvember', 'Edit 11 weeks copy', 'Duplicate 11 weeks copy', 'Remove 11 weeks copy', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+PASS a copy of a copy is numbered
+three-early ['My Faces', 'Install a downloaded face', '11 weeks', 'novvember', 'Edit 11 weeks', 'Duplicate 11 weeks', 'Remove 11 weeks', '11 weeks copy', 'novvember', 'Edit 11 weeks copy', 'Duplicate 11 weeks copy', 'Remove 11 weeks copy', '11 weeks copy 2', 'novvember', 'Edit 11 weeks copy 2', 'Duplicate 11 weeks copy 2', 'Remove 11 weeks copy 2', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+tapped Remove 11 weeks copy 2
+dialog ['Remove 11 weeks copy 2?', 'It stays on your watch.', 'Cancel', 'Remove']
+tapped Remove
+tapped Edit 11 weeks
+PASS opens as a picture
+tapped Detect parts
+PASS editor opens
+tapped Build watch face
+PASS own face builds
+tapped Duplicate Mine
+own-copied ['My Faces', 'Install a downloaded face', 'Mine', 'novvember', 'Edit Mine', 'Duplicate Mine', 'Remove Mine', 'Mine copy', 'novvember', 'Edit Mine copy', 'Duplicate Mine copy', 'Remove Mine copy', '11 weeks', 'novvember', 'Edit 11 weeks', 'Duplicate 11 weeks', 'Remove 11 weeks', '11 weeks copy', 'novvember', 'Edit 11 weeks copy', 'Duplicate 11 weeks copy', 'Remove 11 weeks copy', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+PASS own face is duplicated
+tapped Edit Mine copy
+PASS the copy opens in the editor
+FAIL the copy has its own name and parts
+failed ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Select hour hand', 'Select minute hand', 'Hands', 'Back', 'AmazWatch', 'Menu']
