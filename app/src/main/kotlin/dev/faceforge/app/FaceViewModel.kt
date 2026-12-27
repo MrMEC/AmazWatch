@@ -75,11 +75,7 @@ enum class HandPart(val label: String, val layer: String) {
 
 /** What a picture from the phone is for. */
 enum class Purpose(val label: String, val hand: HandPart? = null) {
-<<<<<<< HEAD
-    IMAGE("Image or GIF"), HOUR("Hour hand", HandPart.HOUR), MINUTE("Minute hand", HandPart.MINUTE), BACKGROUND("Background"), SECOND("Second hand", HandPart.SECOND)
-=======
     HOUR("Hour hand", HandPart.HOUR), MINUTE("Minute hand", HandPart.MINUTE), SECOND("Second hand", HandPart.SECOND), IMAGE("Image or GIF"), BACKGROUND("Background")
->>>>>>> origin/hand-from-image
 }
 
 data class FaceState(
@@ -300,34 +296,6 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         val film = load(uri, if (purpose == Purpose.BACKGROUND) 640 else spec.screenSize)
         if (purpose == Purpose.BACKGROUND) { mutable.update { it.copy(step = Step.CROP, fitting = film) }; return@work }
         val frames = withContext(Dispatchers.Default) { film.pictures.map { it.limited(spec.screenSize) } }
-<<<<<<< HEAD
-        if (purpose.hand != null) { useAsHand(purpose.hand, frames.first()); return@work }
-        val id = generateSequence(1) { it + 1 }.map { "image$it" }.first { name -> state.value.layout.images.none { it.id == name } }
-        val (w, h) = frames.first().let { it.width to it.height }
-        val scale = (spec.screenSize * 0.45 / maxOf(w, h))
-        val box = fitted(w, h, (w * scale).toInt(), spec.center, spec.center)
-        editLayout { it.copy(images = it.images + ImageLayer(id, box, Clip(frames, film.fps))) }
-        select(Selection.Image(id))
-        tellShortened(film)
-    }
-
-    private suspend fun useAsHand(part: HandPart, image: RgbaImage) {
-        val old = state.value.layout.hands?.pose(part)
-        val picture = withContext(Dispatchers.Default) {
-            val clip = Clip(listOf(image), cutOut = Cutout.edgeColor(image) != null)
-            val shape = clip.first.trimmed()
-            HandPicture(clip, turns = if (shape.width > shape.height) 3 else 0, replaces = if (old?.picture != null) old.picture?.replaces else old).also { it.upright }
-        }
-        val pose = old ?: when (part) {
-            HandPart.HOUR -> HandPose(304.5, 110, 7, 18)
-            HandPart.MINUTE -> HandPose(54.0, 165, 5, 18)
-            HandPart.SECOND -> HandPose(216.0, 180, 2, 36)
-        }
-        setHand(part, pose.copy(cut = null, size = 1.0, picture = picture))
-        select(Selection.Hand(part))
-    }
-
-=======
         if (purpose.hand != null) { useAsHand(purpose.hand, Clip(frames.take(1))); return@work }
         placeOnFace(Clip(frames, film.fps), (spec.screenSize * 0.45).toInt(), spec.center, spec.center)
         tellShortened(film)
@@ -390,7 +358,6 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         HandPart.SECOND -> HandPose(216.0, 180, 2, 36)
     }
 
->>>>>>> origin/hand-from-image
     /** A box [width] wide in the shape of a [w] x [h] picture, around a point that stays on the screen. */
     private fun fitted(w: Int, h: Int, width: Int, centerX: Int, centerY: Int): Box {
         val scale = (width.toDouble() / w).coerceIn(16.0 / maxOf(w, h), LARGEST_IMAGE.toDouble() / maxOf(w, h))

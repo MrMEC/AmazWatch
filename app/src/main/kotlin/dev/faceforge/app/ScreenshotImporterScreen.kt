@@ -128,11 +128,7 @@ fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings:
     // The buttons that add an image are below the face, and the result is on it.
     val images = state.layout.images.map { it.id } + state.layout.hands?.all.orEmpty().mapNotNull { it.picture?.clip?.original }
     LaunchedEffect(images, state.step) { scroll.animateScrollTo(0) }
-<<<<<<< HEAD
-    AppFrame(onBack = { model.back() }, actions = { ProfileMenu(listOf(MenuEntry("Settings", onSettings))) }) { space ->
-=======
     AppFrame(onBack = { model.back() }, actions = { ProfileMenu(listOf(MenuEntry("Settings", onSettings))) }, page = images) { space ->
->>>>>>> origin/hand-from-image
         Column(
             Modifier.fillMaxSize().imePadding().verticalScroll(scroll).padding(space).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -665,10 +661,7 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
             val layer = state.layout.images.firstOrNull { it.id == selection.id } ?: return
             val box = layer.box
             PanelTitle(layer.label, "x ${box.x}, y ${box.y}, ${box.w} × ${box.h}", model)
-<<<<<<< HEAD
-=======
             UseAs(null, { }) { model.imageToHand(layer.id, it) }
->>>>>>> origin/hand-from-image
             Nudges { dx, dy -> model.placeImage(layer.id, box.w, box.centerX + dx, box.centerY + dy) }
             Text("Size")
             Slider(box.w.toFloat(), { model.placeImage(layer.id, it.roundToInt(), box.centerX, box.centerY) }, valueRange = 16f..600f)
@@ -687,13 +680,10 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                 TextButton(onClick = model::deleteSelection) { Text("Delete") }
             }
             val picture = pose.picture
-<<<<<<< HEAD
-=======
             if (picture != null) UseAs(selection.part, { model.handToImage(selection.part) }) { model.swapHandPicture(selection.part, it) }
             OutlinedButton(onClick = { addPicture(Purpose.entries.first { it.hand == selection.part }) }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (picture != null) "Choose another image" else "Use an image")
             }
->>>>>>> origin/hand-from-image
             if (picture != null) {
                 fun change(new: HandPicture) = model.setHand(selection.part, pose.copy(picture = new))
                 Text("Length ${pose.length} px")
@@ -704,14 +694,7 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                 if (paper) LabelledSwitch("Remove background", picture.clip.cutOut) { change(picture.copy(clip = picture.clip.withCutOut(it))) }
                 Text("Center ${hands.centerX}, ${hands.centerY}")
                 Nudges(model::movePivot)
-<<<<<<< HEAD
-                Row {
-                    TextButton(onClick = { change(picture.copy(turns = picture.turns + 1)) }) { Text("Turn 90°") }
-                    HandImageButton(selection.part, addPicture)
-                }
-=======
                 TextButton(onClick = { change(picture.copy(turns = picture.turns + 1)) }) { Text("Turn 90°") }
->>>>>>> origin/hand-from-image
                 return
             }
             val cut = pose.cut
@@ -725,10 +708,6 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                 Swatches(cut.color) { model.setHand(selection.part, pose.copy(cut = cut.withArm(color = it))) }
                 Text("Center ${hands.centerX}, ${hands.centerY}")
                 Nudges(model::movePivot)
-<<<<<<< HEAD
-                HandImageButton(selection.part, addPicture)
-=======
->>>>>>> origin/hand-from-image
                 if (state.canSelectHands) TextButton(onClick = { model.startPicking(selection.part) }) { Text("Select in picture") }
                 return
             }
@@ -740,10 +719,6 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
             Slider(pose.tail.toFloat(), { model.setHand(selection.part, pose.copy(tail = it.roundToInt())) }, valueRange = 0f..90f)
             Text("Center ${hands.centerX}, ${hands.centerY}")
             Nudges(model::movePivot)
-<<<<<<< HEAD
-            HandImageButton(selection.part, addPicture)
-=======
->>>>>>> origin/hand-from-image
             if (state.canSelectHands) TextButton(onClick = { model.startPicking(selection.part) }) { Text("Select in picture") }
         }
     }
@@ -760,11 +735,6 @@ private fun PanelTitle(title: String, details: String, model: FaceViewModel) {
     }
 }
 
-<<<<<<< HEAD
-@Composable
-private fun HandImageButton(part: HandPart, addPicture: (Purpose) -> Unit) =
-    TextButton(onClick = { addPicture(Purpose.entries.first { it.hand == part }) }) { Text("Use an image") }
-=======
 /** What an image is on the face: a hand, or with null just an image. */
 @Composable
 private fun UseAs(now: HandPart?, onImage: () -> Unit, onHand: (HandPart) -> Unit) {
@@ -774,7 +744,6 @@ private fun UseAs(now: HandPart?, onImage: () -> Unit, onHand: (HandPart) -> Uni
         HandPart.entries.forEach { part -> FilterChip(now == part, { if (now != part) onHand(part) }, { Text(part.label) }) }
     }
 }
->>>>>>> origin/hand-from-image
 
 /** Hands can only be taken from a screenshot, where they stand still. */
 private val FaceState.canSelectHands get() = layout.backdrop?.isSource != true
@@ -842,18 +811,11 @@ private fun Nudges(move: (Int, Int) -> Unit) {
 @Composable
 private fun AddRow(state: FaceState, model: FaceViewModel, addPicture: (Purpose) -> Unit) {
     val present = state.layout.texts.map { it.kind }.toSet()
-<<<<<<< HEAD
-    Text("Add image", style = MaterialTheme.typography.titleMedium)
-    ChipRow {
-        Purpose.entries.filter { it != Purpose.SECOND }.forEach { purpose -> FilterChip(false, { addPicture(purpose) }, { Text(purpose.label) }) }
-    }
-=======
     val (hands, others) = Purpose.entries.partition { it.hand != null }
     Text("Add hand image", style = MaterialTheme.typography.titleMedium)
     ChipRow { hands.forEach { purpose -> FilterChip(false, { addPicture(purpose) }, { Text(purpose.label) }) } }
     Text("Add image", style = MaterialTheme.typography.titleMedium)
     ChipRow { others.forEach { purpose -> FilterChip(false, { addPicture(purpose) }, { Text(purpose.label) }) } }
->>>>>>> origin/hand-from-image
     Text("Add", style = MaterialTheme.typography.titleMedium)
     ChipRow {
         if (state.canSelectHands && state.layout.hands?.hour == null) FilterChip(false, { model.startPicking(HandPart.HOUR) }, { Text("Select hour hand") })
