@@ -408,7 +408,7 @@ if PART in ("make", "clock", "panel", "figure"):
         r = subprocess.run(["curl", "-sSL", "-o", "online.zpk", "-w", "%{http_code}", link.replace("zpkd1://", "https://")], capture_output=True, text=True); say(r.stdout, r.stderr)
         check(open("online.zpk", "rb").read() == open("local.zpk", "rb").read(), "online link returns the same face")
     check(ok, "online link is made")
-    tap("Remove from My Items"); tap("Add to My Items"); tap("More options"); shot("other")
+    tap("Remove from My Items"); tap("Remove"); tap("Add to My Items"); tap("More options"); shot("other")
     for _ in range(3): back()
     tap("My Items"); shot("made-item"); check("Made by you" in texts(), "made face is in My Items after Zepp fetched it")
     sh("shell", "am", "force-stop", P); sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity"); wait("My Items"); time.sleep(4); tap("My Items"); time.sleep(1)

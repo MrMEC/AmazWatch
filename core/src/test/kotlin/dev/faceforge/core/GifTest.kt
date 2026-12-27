@@ -165,6 +165,54 @@ class GifTest {
         assertEquals(0xFFFF0000.toInt(), face[330, 233])
     }
 
+    /** A bent black sleeve with a white glove, leaning as in a drawing, and where its shoulder ends. */
+    private fun arm(mirrored: Boolean) = BufferedImage(220, 160, BufferedImage.TYPE_INT_ARGB).also { it.createGraphics().apply {
+        if (mirrored) { translate(220, 0); scale(-1.0, 1.0) }
+        stroke = java.awt.BasicStroke(16f, java.awt.BasicStroke.CAP_BUTT, java.awt.BasicStroke.JOIN_ROUND)
+        color = Color.BLACK; draw(java.awt.geom.QuadCurve2D.Double(20.0, 130.0, 90.0, 130.0, 130.0, 80.0))
+        color = Color.WHITE; fillOval(115, 40, 55, 55); fillRect(150, 30, 50, 16)
+    } }.rgba()
+
+    @Test fun anArmTurnsOnItsShoulderInOnePlace() {
+        val body = solid(466, 466, 0).also { i -> // a round pink head on a narrow blue neck, and a wide blue body
+            for (y in 0 until 466) for (x in 0 until 466) {
+                if (x in 205..261 && y in 215..250 || x in 190..276 && y in 250..330) i[x, y] = 0xFF2040C0.toInt()
+                if ((x - 233) * (x - 233) + (y - 160) * (y - 160) < 65 * 65) i[x, y] = 0xFFFFB0B0.toInt()
+            }
+        }
+        val dial = solid(466, 466, 0xFF606060.toInt())
+        for (mirrored in listOf(false, true)) {
+            val shape = arm(mirrored)
+            val picture = HandPicture(Clip(listOf(shape)), turns = 3).gloveUp()
+            assertTrue(picture.isArm)
+            val hands = AnalogHands(233, 233, HandPose(0.0, 120, 7, picture = picture), HandPose(0.0, 170, 7, picture = picture), null)
+            val layout = WatchfaceLayout("Arms", hands = hands, images = listOf(ImageLayer("image1", Box(0, 0, 466, 466), Clip(listOf(body)))),
+                backdrop = Backdrop(listOf(dial), 0, false), order = listOf("image1", "hand_hour", "hand_minute"))
+            val assets = FaceBuilder(spec, glyphs).build(dial, layout, true, -1)
+            // The shoulder: everything close to where it turns is sleeve, and nothing of it sticks out on the other side.
+            val sprite = assets.hands!!.minute!!
+            assertTrue((-2..2).all { d -> sprite.image[sprite.pivotX + d, sprite.pivotY].let { it.a > 200 && it.r < 40 } })
+            assertTrue(sprite.image.height - sprite.pivotY < 14, "the arm ends at the centre: ${sprite.image.height - sprite.pivotY}")
+            assertTrue(sprite.pivotY in 166..174 && sprite.image.width % 2 == 1)
+            for (minute in 0 until 60 step 5) {
+                val face = PreviewRenderer.render(layout, assets, spec, 6, minute, 0)
+                assertTrue(face[233, 233].let { it.r < 40 && it.b < 40 }, "the shoulder is at the centre at $minute")
+            }
+            // At noon the minute hand is in front of the face and the hour hand behind it.
+            val noon = PreviewRenderer.render(layout, assets, spec, 12, 30, 0)
+            val before = PreviewRenderer.render(layout, assets, spec, 6, 0, 0)
+            fun face(p: RgbaImage) = (110..200).sumOf { y -> (180..286).count { x -> p[x, y] == 0xFFFFB0B0.toInt() } }
+            assertEquals(face(body), face(noon))
+            assertTrue(face(before) < face(body) - 500)
+            val files = WatchfaceProjectGenerator(spec).deviceFiles(layout, assets, 7_000_003, 1_798_236_461)
+            val script = files.getValue("watchface/index.js").decodeToString()
+            assertTrue("minute_centerX: 233" in script && "minute_posX: ${sprite.pivotX}," in script && "minute_posY: ${sprite.pivotY}," in script)
+            assertTrue(script.indexOf("hand_hour.png") < script.indexOf("src: 'head.png'") && script.indexOf("src: 'head.png'") < script.indexOf("hand_minute.png"))
+            assertEquals(null, FaceBuilder(spec, glyphs).build(dial, layout.copy(hourBehindHead = false), true, -1).head)
+        }
+        assertTrue(!HandPicture(Clip(listOf(solid(10, 100, -1)))).isArm)
+    }
+
     @Test fun removesThePlainPaperAroundAPicture() {
         val image = BufferedImage(100, 100, BufferedImage.TYPE_INT_RGB).also { it.createGraphics().apply {
             setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)

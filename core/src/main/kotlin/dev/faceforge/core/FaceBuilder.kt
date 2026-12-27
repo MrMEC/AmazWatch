@@ -79,8 +79,53 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         }
         val (background, motion) = background(clean, layout)
         val images = if (withImages) layout.images.mapNotNull { layer -> Motion.of(layer, spec.screenSize)?.let { layer.id to it } }.toMap() else emptyMap()
-        return FaceAssets(background, layout.texts.associate { it.id to glyphSet(it) }, sprites, painted, motion, images)
+        return FaceAssets(background, layout.texts.associate { it.id to glyphSet(it) }, sprites, painted, motion, images, head(background, motion, layout, lift))
     }
+
+    /** The head of the figure that the hour hand is an arm of: an image under the hands, or else the background. */
+    private fun head(background: RgbaImage, motion: Motion?, layout: WatchfaceLayout, lift: Boolean): Motion? {
+        val hands = layout.hands ?: return null
+        val order = layout.layers
+        val hour = hands.hour ?: return null
+        if (!layout.hourBehindHead || !hour.isArm || (hour.picture == null && !lift)) return null
+        for (layer in layout.images.filter { order.indexOf(it.id) < order.indexOf(WatchfaceLayout.HOUR) }.sortedByDescending { order.indexOf(it.id) }) {
+            val known = layerHeads.firstOrNull { it.layer == layer && it.cx == hands.centerX && it.cy == hands.centerY }
+                ?: LayerHead(layer, hands.centerX, hands.centerY, headOf(layer, hands.centerX, hands.centerY)).also { layerHeads = layerHeads.takeLast(3) + it }
+            if (known.motion != null) return known.motion
+        }
+        if (motion != null) return null // in a moving background nothing stays in its place
+        val known = backgroundHead?.takeIf { it.cx == hands.centerX && it.cy == hands.centerY && it.background.argb.contentEquals(background.argb) }
+            ?: BackgroundHead(background, hands.centerX, hands.centerY, HeadFinder.find(background, hands.centerX, hands.centerY)?.let { headOf(listOf(background), listOf(it), 0) }).also { backgroundHead = it }
+        return known.motion
+    }
+
+    private fun headOf(layer: ImageLayer, cx: Int, cy: Int): Motion? {
+        val placed = Motion.of(layer, spec.screenSize) ?: return null
+        val screens = inParallel(placed.frames.size) { i -> RgbaImage(spec.screenSize, spec.screenSize).also { screen ->
+            val frame = placed.frames[i]
+            for (y in 0 until frame.height) frame.argb.copyInto(screen.argb, (placed.y + y) * screen.width + placed.x, y * frame.width, (y + 1) * frame.width)
+        } }
+        val first = HeadFinder.find(screens.first(), cx, cy) ?: return null
+        val same = screens.all { s -> first.bits.indices.none { first.bits[it] && s.argb[it] != screens.first().argb[it] } }
+        if (same) return headOf(screens.take(1), listOf(first), 0)
+        // A head that moves is looked for in every picture. Where it cannot be told, the first one's place has to do.
+        return headOf(screens, inParallel(screens.size) { HeadFinder.find(screens[it], cx, cy) ?: first }, placed.fps)
+    }
+
+    private fun headOf(screens: List<RgbaImage>, heads: List<Mask>, fps: Int): Motion {
+        val w = spec.screenSize
+        val shown = (0 until w * w).filter { i -> heads.any { it.bits[i] } }
+        val left = shown.minOf { it % w }; val top = shown.minOf { it / w }
+        val width = shown.maxOf { it % w } - left + 1; val height = shown.maxOf { it / w } - top + 1
+        return Motion(screens.mapIndexed { n, screen ->
+            RgbaImage(w, w).also { out -> for (i in shown) if (heads[n].bits[i]) out.argb[i] = screen.argb[i] }.part(left, top, width, height)
+        }, left, top, fps)
+    }
+
+    private class LayerHead(val layer: ImageLayer, val cx: Int, val cy: Int, val motion: Motion?)
+    private class BackgroundHead(val background: RgbaImage, val cx: Int, val cy: Int, val motion: Motion?)
+    @Volatile private var layerHeads = emptyList<LayerHead>()
+    @Volatile private var backgroundHead: BackgroundHead? = null
 
     /** The background without the parts that the watch draws itself, first at rest and then in motion. */
     private fun background(clean: RgbaImage, layout: WatchfaceLayout): Pair<RgbaImage, Motion?> {

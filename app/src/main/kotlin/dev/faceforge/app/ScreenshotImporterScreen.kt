@@ -489,6 +489,7 @@ fun DrawScope.drawParts(
             val pose = HandPart.entries.firstOrNull { it.layer == id }?.let { hands?.pose(it) }
             if (hands != null && pose != null) {
                 rotate(pose.angle.toFloat(), Offset(hands.centerX * scale, hands.centerY * scale)) { put(piece.at(0f), hands.centerX + piece.x, hands.centerY + piece.y) }
+                if (id == WatchfaceLayout.HOUR) parts.head?.let { put(it.at(time), it.x, it.y) }
             } else if (text != null) put(piece.at(0f), text.box.x + piece.x, text.box.y + piece.y)
             else put(piece.at(0f), piece.x, piece.y)
         }
@@ -703,6 +704,7 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                 }
                 TextButton(onClick = model::deleteSelection) { Text("Delete") }
             }
+            if (selection.part == HandPart.HOUR && pose.isArm) LabelledSwitch("Behind the head", state.layout.hourBehindHead, model::setHourBehindHead)
             val picture = pose.picture
             if (picture != null) UseAs(selection.part, { model.handToImage(selection.part) }) { model.swapHandPicture(selection.part, it) }
             OutlinedButton(onClick = { addPicture(Purpose.entries.first { it.hand == selection.part }) }, modifier = Modifier.fillMaxWidth()) {
@@ -712,13 +714,13 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                 fun change(new: HandPicture) = model.setHand(selection.part, pose.copy(picture = new))
                 Text("Length ${pose.length} px")
                 Slider(pose.length.toFloat(), { model.setHand(selection.part, pose.copy(length = it.roundToInt())) }, valueRange = 20f..233f)
-                Text("Turning point ${(picture.pivot * 100).roundToInt()}%")
-                Slider(picture.pivot.toFloat(), { change(picture.copy(pivot = it.toDouble())) }, valueRange = 0.5f..1f)
+                Text("Turning point ${(picture.turningPoint * 100).roundToInt()}%")
+                Slider(picture.turningPoint.toFloat(), { change(picture.copy(pivot = it.toDouble())) }, valueRange = 0.5f..1f)
                 val paper = remember(picture.clip) { Cutout.edgeColor(picture.clip.original.first()) != null }
                 if (paper) LabelledSwitch("Remove background", picture.clip.cutOut) { change(picture.copy(clip = picture.clip.withCutOut(it))) }
                 Text("Center ${hands.centerX}, ${hands.centerY}")
                 Nudges(model::movePivot)
-                TextButton(onClick = { change(picture.copy(turns = picture.turns + 1)) }) { Text("Turn 90°") }
+                TextButton(onClick = { change(picture.copy(turns = picture.turns + if (picture.isArm) 2 else 1)) }) { Text(if (picture.isArm) "Turn around" else "Turn 90°") }
                 return
             }
             val cut = pose.cut
