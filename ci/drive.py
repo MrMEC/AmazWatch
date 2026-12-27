@@ -459,12 +459,38 @@ def top_of_page():
     for _ in range(4): sh("shell", "input", "swipe", "15", "900", "15", "1900", "200")  # beside the picture, which takes drags itself
     time.sleep(1)
 def layers(): return [t for t in texts() if t.startswith("Move ") and t.endswith(" up")]
+def add(label):
+    """Taps a chip under "Add hand image" or "Add image"; the panel above them can have the same words."""
+    for i in range(8):
+        nodes = re.findall(r"<node[^>]*>", dump()); at = [k for k, n in enumerate(nodes) if 'text="Add hand image"' in n]
+        for node in nodes[at[0]:] if at else []:
+            b = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups()))
+            if f'text="{label}"' in node and b[3] > b[1] and b[3] < 2250: sh("shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); time.sleep(2); say("added", label); return
+        sh("shell", "input", "swipe", "15", "1800", "15", "1200", "400"); time.sleep(1)
+    shot("missing"); say("FAIL: not found", label, texts()); sys.exit(1)
+def title(): t = texts(); return t[t.index("Use as") - 3:t.index("Use as")] if "Use as" in t else []
+if PART == "hands":
+    files = art(); tap("Create"); tap("Start empty"); time.sleep(2); shot("empty"); check("Add hand image" in texts(), "hand images have their own place")
+    add("Background"); choose(files, "dial.png"); tap("Use as background"); time.sleep(3)
+    add("Image or GIF"); choose(files, "hour.jpg"); shot("image"); check("Image 1" in texts() and "Use as" in texts(), "an image can be used as a hand")
+    tap("Hour hand"); time.sleep(4); shot("image-to-hour"); check("Hour hand" in title(), "image became the hour hand")
+    tap("Layers"); time.sleep(1); check(layers() == ["Move Hour hand up"], "the image itself is gone"); back()
+    tap("Minute hand"); time.sleep(3); shot("hour-to-minute"); check("Minute hand" in title(), "picture moved to the minute hand")
+    top_of_page(); tap("Layers"); time.sleep(1); check(layers() == ["Move Minute hand up"], "only the minute hand is left"); back()
+    top_of_page(); tap("Image"); time.sleep(3); shot("hand-to-image"); check("Image 1" in texts(), "hand became an image again")
+    tap("Minute hand"); time.sleep(4); top_of_page()
+    add("Hour hand"); choose(files, "minute.png"); shot("both"); check("Hour hand" in title(), "hand image is added directly"); top_of_page()
+    tap("Minute hand"); time.sleep(3); shot("swapped"); tap("Layers"); time.sleep(1); check(len(layers()) == 2, "both hands are still there after a swap"); back()
+    top_of_page(); add("Image or GIF"); choose(files, "ball.gif"); shot("gif"); tap("Second hand"); time.sleep(5); shot("gif-to-second"); check("Second hand" in title(), "a GIF can be a hand")
+    for _ in range(5): sh("shell", "input", "swipe", "15", "1900", "15", "900", "300")
+    time.sleep(1); shot("editor-end"); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install")
+    names, script = package("hands"); check(all(f"assets/hand_{h}.png" in names for h in ("hour", "minute", "second")), "face holds all three hands"); check("IMG_ANIM" not in script, "no image is left behind")
 if PART == "layers":
     files = art(); tap("Create"); shot("create"); tap("Start empty"); time.sleep(2); shot("empty"); check("Edit parts" in texts(), "starts without a screenshot")
-    tap("Background"); choose(files, "dial.png"); shot("fit-background"); tap("Use as background"); time.sleep(3); shot("background")
-    tap("Hour hand"); choose(files, "hour.jpg"); shot("hour"); down(); shot("hour-end"); check("Remove background" in texts(), "a photo of a hand can lose its background"); top_of_page()
-    tap("Minute hand"); choose(files, "minute.png"); shot("minute"); down(); check("Turn 90°" in texts(), "a hand can be turned"); top_of_page()
-    tap("Image or GIF"); choose(files, "ball.gif"); shot("gif"); check(any(t == "GIF 1" for t in texts()), "GIF is added"); moving("GIF moves in the editor")
+    add("Background"); choose(files, "dial.png"); shot("fit-background"); tap("Use as background"); time.sleep(3); shot("background")
+    add("Hour hand"); choose(files, "hour.jpg"); shot("hour"); down(); shot("hour-end"); check("Remove background" in texts(), "a photo of a hand can lose its background"); top_of_page()
+    add("Minute hand"); choose(files, "minute.png"); shot("minute"); down(); check("Turn 90°" in texts(), "a hand can be turned"); top_of_page()
+    add("Image or GIF"); choose(files, "ball.gif"); shot("gif"); check(any(t == "GIF 1" for t in texts()), "GIF is added"); moving("GIF moves in the editor")
     tap("Layers"); time.sleep(1); shot("layers"); check(layers()[0] == "Move GIF 1 up", "GIF is on top")
     tap("Move GIF 1 down"); tap("Move GIF 1 down"); time.sleep(1); shot("layers-moved"); check(layers()[-1] == "Move GIF 1 up", "GIF is under both hands"); back()
     top_of_page(); head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
