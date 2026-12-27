@@ -1,5 +1,6 @@
 package dev.faceforge.core
 
+import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -12,11 +13,15 @@ import kotlin.math.sin
 
 /** Draws the face the way the watch will, at Zepp's standard sample time of 10:09:36. */
 object PreviewRenderer {
+    /** A Friday in December, like the sample values of [ComplicationKind]. */
+    private val SAMPLE_DATE = LocalDate.of(2026, 12, 25)
+
     fun render(
         layout: WatchfaceLayout,
         assets: FaceAssets,
         spec: DeviceSpec,
-        hour: Int = 10,
+        /** Null means 10, or 9 where the digital time leaves out the zero, so that choice shows. */
+        hour: Int? = null,
         minute: Int = 9,
         second: Int = 36,
         /** Seconds since the animations started. */
@@ -26,7 +31,7 @@ object PreviewRenderer {
         assets.motion?.let { out.draw(it.at(time), it.x, it.y) }
         val m = minute + second / 60.0
         for (id in layout.layers) when (id) {
-            WatchfaceLayout.HOUR -> out.hand(assets.hands?.hour, layout.hands, (hour % 12 + m / 60) * 30)
+            WatchfaceLayout.HOUR -> out.hand(assets.hands?.hour, layout.hands, ((hour ?: 10) % 12 + m / 60) * 30)
             WatchfaceLayout.MINUTE -> out.hand(assets.hands?.minute, layout.hands, m * 6)
             WatchfaceLayout.SECOND -> out.hand(assets.hands?.second, layout.hands, second * 6.0)
             else -> {
@@ -42,8 +47,8 @@ object PreviewRenderer {
 
     private val Motion.first get() = frames.first()
 
-    /** A sample of a value, in its place. */
-    fun text(element: TextElement, assets: FaceAssets, hour: Int = 10, minute: Int = 9): Motion? {
+    /** The time or date, or a sample of any other value, in its place. */
+    fun text(element: TextElement, assets: FaceAssets, hour: Int? = null, minute: Int = 9, date: LocalDate = SAMPLE_DATE): Motion? {
         val set = assets.glyphs[element.id] ?: return null
         val box = element.box
         /** Side by side. */
@@ -56,16 +61,19 @@ object PreviewRenderer {
         return when (element.kind) {
             null -> {
                 val p = ClockPlacement.of(box, set)
-                // An hour of one digit, or the choice would not show.
-                if (!element.leadingZero) return Motion(listOf(row(listOf(set.digits[minOf(hour, 9)]) + listOfNotNull(set.colon) + listOf(set.digits[minute / 10], set.digits[minute % 10]))), p.hourX + set.digits.first().width, p.y, 0)
-                Motion(listOf(row(listOf(set.digits[hour / 10], set.digits[hour % 10]) + listOfNotNull(set.colon) + listOf(set.digits[minute / 10], set.digits[minute % 10]))), p.hourX, p.y, 0)
+                val shown = hour ?: if (element.leadingZero) 10 else 9
+                val single = !element.leadingZero && shown < 10
+                val hours = if (single) listOf(set.digits[shown]) else listOf(set.digits[shown / 10], set.digits[shown % 10])
+                val picture = row(hours + listOfNotNull(set.colon) + listOf(set.digits[minute / 10], set.digits[minute % 10]))
+                Motion(listOf(picture), if (single) p.hourX + set.digits.first().width else p.hourX, p.y, 0)
             }
             ComplicationKind.WEEKDAY, ComplicationKind.MONTH -> {
-                val word = set.words[if (element.kind == ComplicationKind.WEEKDAY) 4 else 11]
+                val word = set.words[if (element.kind == ComplicationKind.WEEKDAY) date.dayOfWeek.value - 1 else date.monthValue - 1]
                 Motion(listOf(word), box.centerX - word.width / 2, box.centerY - word.height / 2, 0)
             }
             else -> {
-                val value = row(element.kind.sample.mapNotNull { c -> if (c.isDigit()) set.digits[c - '0'] else set.unit })
+                val sample = if (element.kind == ComplicationKind.DAY) "%02d".format(java.util.Locale.ROOT, date.dayOfMonth) else element.kind.sample
+                val value = row(sample.mapNotNull { c -> if (c.isDigit()) set.digits[c - '0'] else set.unit })
                 Motion(listOf(value), if (element.fromLeft) box.x else box.centerX - value.width / 2, box.centerY - value.height / 2, 0)
             }
         }
@@ -82,17 +90,6 @@ object PreviewRenderer {
         val image = RgbaImage(area.w + 1, area.h + 1).apply { arc(shape.copy(centerX = shape.centerX - area.x, centerY = shape.centerY - area.y), meter.lit, level) }
         return Motion(listOf(image), area.x, area.y, 0)
     }
-
-    /** The pictures of a face that moves, and how many to show a second. Several animations go on for as long as the longest. */
-    fun moving(layout: WatchfaceLayout, assets: FaceAssets, spec: DeviceSpec): Pair<List<RgbaImage>, Int> {
-        val motions = (assets.images.values + listOfNotNull(assets.motion)).filter { it.moves }
-        if (motions.isEmpty()) return emptyList<RgbaImage>() to 0
-        val fps = motions.maxOf { it.fps }
-        val count = (motions.maxOf { it.frames.size.toDouble() / it.fps } * fps).toInt().coerceIn(2, MOST)
-        return inParallel(count) { render(layout, assets, spec, time = it.toDouble() / fps) } to fps
-    }
-
-    private const val MOST = 48
 
     private fun RgbaImage.arc(shape: MeterShape.Arc, color: Int, level: Double) {
         for (y in 0 until height) for (x in 0 until width) {

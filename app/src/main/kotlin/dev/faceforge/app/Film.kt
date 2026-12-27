@@ -57,6 +57,8 @@ fun animationTime(moves: Boolean): State<Float> = produceState(0f, moves) {
     while (moves) { value = (System.nanoTime() - start) / 1e9f; delay(1000L / GifReader.MAX_FPS) }
 }
 
+fun Motion.piece(fromX: Int = 0, fromY: Int = 0) = EditorParts.Piece(frames.map { it.toBitmap().asImageBitmap() }, fps, x - fromX, y - fromY)
+
 /** The parts of a face as the editor draws them. Images are not among them, because the layout holds those itself. */
 class EditorParts private constructor(val background: ImageBitmap, val motion: Piece?, val pieces: Map<String, Piece>) {
     /** Text is placed from the corner of its box, a hand from the center of the dial, everything else on the screen. */
@@ -66,7 +68,6 @@ class EditorParts private constructor(val background: ImageBitmap, val motion: P
 
     companion object {
         fun of(layout: WatchfaceLayout, assets: FaceAssets): EditorParts {
-            fun Motion.piece(fromX: Int = 0, fromY: Int = 0) = Piece(frames.map { it.toBitmap().asImageBitmap() }, fps, x - fromX, y - fromY)
             fun HandSprite.piece() = Piece(listOf(image.toBitmap().asImageBitmap()), 0, -pivotX, -pivotY)
             val pieces = buildMap {
                 for (text in layout.texts) PreviewRenderer.text(text, assets)?.let { put(text.id, it.piece(text.box.x, text.box.y)) }
