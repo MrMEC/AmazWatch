@@ -1,0 +1,31 @@
+PASS app opens
+tapped Menu
+tapped Settings
+PASS Settings shows build 31
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped Create
+tapped Start empty
+tapped Digital time
+with-zero ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Digital time', 'x 133, y 190, 200 × 70', 'Delete', 'Left', 'Center', 'Right', 'Leading zero', '←', '→', '↑', '↓', 'Back', 'AmazWatch', 'Menu']
+PASS the time has a leading zero switch
+tapped Leading zero
+without-zero ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Digital time', 'x 133, y 190, 200 × 70', 'Delete', 'Left', 'Center', 'Right', 'Leading zero', '←', '→', '↑', '↓', 'Back', 'AmazWatch', 'Menu']
+tapped Build watch face
+PASS watch face builds
+install ['Preview of the watch face', 'Fast forward', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
+zero 14715 ['assets/bg.png', 'assets/preview.png', 'assets/time_0.png', 'assets/time_1.png', 'assets/time_2.png', 'assets/time_3.png', 'assets/time_4.png', 'assets/time_5.png', 'assets/time_6.png', 'assets/time_7.png', 'assets/time_8.png', 'assets/time_9.png', 'assets/time_colon.png']
+PASS the watch leaves the zero out
+tapped Remove from My Items
+tapped My Items
+tapped Edit My face
+PASS face opens again
+reopened ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Hands', 'Battery', 'Steps', 'Heart rate', 'Calories', 'Back', 'AmazWatch', 'Menu']
+reopened-time ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Digital time', 'x 133, y 190, 200 × 70', 'Delete', 'Left', 'Center', 'Right', 'Leading zero', '←', '→', '↑', '↓', 'Back', 'AmazWatch', 'Menu']
+PASS the zero stays off after reopening
+PASS no crash logged
+PASS app never froze
+ALL PASSED
