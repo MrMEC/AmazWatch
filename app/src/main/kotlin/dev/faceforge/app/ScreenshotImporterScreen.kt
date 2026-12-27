@@ -128,7 +128,7 @@ fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings:
     // The buttons that add an image are below the face, and the result is on it.
     val images = state.layout.images.map { it.id } + state.layout.hands?.all.orEmpty().mapNotNull { it.picture?.clip?.original }
     LaunchedEffect(images, state.step) { scroll.animateScrollTo(0) }
-    AppFrame(onBack = { model.back() }, actions = { ProfileMenu(listOf(MenuEntry("Settings", onSettings))) }) { space ->
+    AppFrame(onBack = { model.back() }, actions = { ProfileMenu(listOf(MenuEntry("Settings", onSettings))) }, page = images) { space ->
         Column(
             Modifier.fillMaxSize().imePadding().verticalScroll(scroll).padding(space).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
