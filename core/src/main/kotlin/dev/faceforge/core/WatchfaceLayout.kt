@@ -101,7 +101,24 @@ data class WatchfaceLayout(
     val order: List<String> = emptyList(),
     /** An arm used as the hour hand goes behind the head of its figure. The minute hand stays in front. */
     val hourBehindHead: Boolean = true,
+    /** Mirror the images and hands for half of the day, so that a figure faces the other way. Read [flips] instead. */
+    val flipByTime: Boolean = false,
+    /** The background too, for a figure that is part of it. */
+    val flipBackground: Boolean = false,
 ) {
+    /** There is a picture that could face the other way. */
+    val canFlip: Boolean get() = images.isNotEmpty() || backdrop?.let { it.frames.size > 1 || !it.isSource } == true || hands?.all.orEmpty().any { it.isArm || it.picture != null }
+    val flips: Boolean get() = flipByTime && canFlip
+
+    /** Mirrored from 12:00 until 6:00, at night and in the afternoon. */
+    fun flippedAt(hour: Int): Boolean = flips && hour % 12 < FLIP_UNTIL
+
+    /** The figure is part of the background when arms turn on it, or when it moves, and no image lies on it. */
+    val figureInBackground: Boolean get() = images.isEmpty() && ((backdrop?.frames?.size ?: 0) > 1 || hands?.all.orEmpty().any { it.isArm })
+
+    /** Mirroring moves a pixel from x to this minus x. The hands stay on the same center. */
+    fun flipAxis(screen: Int): Int = hands?.let { it.centerX * 2 } ?: (screen - 1)
+
     /** Everything above the background, from the bottom to the top. New parts go under the hands, new images on top. */
     val layers: List<String> get() {
         val under = meters.map { it.id } + texts.map { it.id }
@@ -128,6 +145,7 @@ data class WatchfaceLayout(
     val isComposed: Boolean get() = backdrop != null || images.isNotEmpty() || order.isNotEmpty() || hands?.all.orEmpty().any { it.picture != null } || texts.any { it.edited }
 
     companion object {
+        const val FLIP_UNTIL = 6
         const val HOUR = "hand_hour"
         const val MINUTE = "hand_minute"
         const val SECOND = "hand_second"
@@ -136,7 +154,10 @@ data class WatchfaceLayout(
 }
 
 /** A hand image plus the point inside it that sits on the dial centre. */
-data class HandSprite(val image: RgbaImage, val pivotX: Int, val pivotY: Int)
+data class HandSprite(val image: RgbaImage, val pivotX: Int, val pivotY: Int) {
+    /** Turned over along its own length, so it still points at the same time. */
+    fun mirrored() = HandSprite(image.mirrored(), image.width - 1 - pivotX, pivotY)
+}
 
 data class HandSprites(val hour: HandSprite?, val minute: HandSprite?, val second: HandSprite?)
 

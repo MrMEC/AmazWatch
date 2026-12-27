@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -258,6 +259,10 @@ private fun EditStep(state: FaceState, model: FaceViewModel) {
         singleLine = true, modifier = Modifier.fillMaxWidth(),
     )
     LabelledSwitch("Always-on display", state.layout.alwaysOnDisplay, model::setAlwaysOn)
+    if (state.layout.canFlip) {
+        LabelledSwitch("Flip from 12:00 to 6:00", state.layout.flipByTime, model::setFlipByTime)
+        if (state.layout.flipByTime) LabelledSwitch("Flip background", state.layout.flipBackground, model::setFlipBackground)
+    }
     if (state.layout.hands?.all.orEmpty().any { it.picture == null }) {
         if (state.canSelectHands) LabelledSwitch("Original hands", state.liftHands, model::setLiftHands)
         if (!state.liftHands || !state.canSelectHands) Swatches(state.handColor, model::setHandColor)
@@ -454,10 +459,10 @@ private val NORMAL = Color(0xFFF2B872)
 
 /**
  * Draws the face as the watch will, from the bottom layer to the top. With a [second], rings that count the seconds
- * follow it.
+ * follow it. While [flipped], pictures and hands are mirrored, and text and bars are not.
  */
 fun DrawScope.drawParts(
-    layout: WatchfaceLayout, parts: EditorParts, time: Float, scale: Float, pieces: Map<String, EditorParts.Piece> = parts.pieces, second: Float? = null,
+    layout: WatchfaceLayout, parts: EditorParts, time: Float, scale: Float, pieces: Map<String, EditorParts.Piece> = parts.pieces, second: Float? = null, flipped: Boolean = false,
     pictures: (Clip) -> List<ImageBitmap>,
 ) {
     fun put(image: ImageBitmap, x: Int, y: Int, w: Int = image.width, h: Int = image.height) {
@@ -465,13 +470,18 @@ fun DrawScope.drawParts(
         val top = (y * scale).roundToInt()
         drawImage(image, dstOffset = IntOffset(left, top), dstSize = IntSize(((x + w) * scale).roundToInt() - left, ((y + h) * scale).roundToInt() - top))
     }
+    // Around the middle of the pixel that the hands turn on.
+    val axis = Offset((layout.flipAxis(parts.background.width) + 1) / 2f * scale, 0f)
+    fun facing(flip: Boolean, draw: DrawScope.() -> Unit) = if (flip) scale(-1f, 1f, axis, draw) else draw()
     clipPath(Path().apply { addOval(Rect(Offset.Zero, size)) }) {
-        put(parts.background, 0, 0)
-        parts.motion?.let { put(it.at(time), it.x, it.y) }
+        facing(flipped && layout.flipBackground) {
+            put(parts.background, 0, 0)
+            parts.motion?.let { put(it.at(time), it.x, it.y) }
+        }
         for (id in layout.layers) {
             layout.images.firstOrNull { it.id == id }?.let { layer ->
                 val frames = pictures(layer.clip)
-                put(frames[(time * layer.clip.fps).toInt() % frames.size], layer.box.x, layer.box.y, layer.box.w, layer.box.h)
+                facing(flipped) { put(frames[(time * layer.clip.fps).toInt() % frames.size], layer.box.x, layer.box.y, layer.box.w, layer.box.h) }
             }
             val ring = layout.meters.firstOrNull { it.id == id && it.kind == null }
             val arc = ring?.shape as? MeterShape.Arc
@@ -488,8 +498,10 @@ fun DrawScope.drawParts(
             val hands = layout.hands
             val pose = HandPart.entries.firstOrNull { it.layer == id }?.let { hands?.pose(it) }
             if (hands != null && pose != null) {
-                rotate(pose.angle.toFloat(), Offset(hands.centerX * scale, hands.centerY * scale)) { put(piece.at(0f), hands.centerX + piece.x, hands.centerY + piece.y) }
-                if (id == WatchfaceLayout.HOUR) parts.head?.let { put(it.at(time), it.x, it.y) }
+                rotate(pose.angle.toFloat(), Offset(hands.centerX * scale, hands.centerY * scale)) {
+                    facing(flipped) { put(piece.at(0f), hands.centerX + piece.x, hands.centerY + piece.y) }
+                }
+                if (id == WatchfaceLayout.HOUR) parts.head?.let { facing(flipped && (layout.flipBackground || !parts.headInBackground)) { put(it.at(time), it.x, it.y) } }
             } else if (text != null) put(piece.at(0f), text.box.x + piece.x, text.box.y + piece.y)
             else put(piece.at(0f), piece.x, piece.y)
         }

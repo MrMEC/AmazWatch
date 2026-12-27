@@ -96,6 +96,9 @@ class RgbaImage(val width: Int, val height: Int, val argb: IntArray = IntArray(w
         return if (right < 0) this else part(left, top, right - left + 1, bottom - top + 1)
     }
 
+    /** Left and right swapped. */
+    fun mirrored() = RgbaImage(width, height, IntArray(argb.size) { argb[it - it % width + width - 1 - it % width] })
+
     /** Turned clockwise by a number of quarter turns. */
     fun turned(quarters: Int): RgbaImage = when (quarters.mod(4)) {
         0 -> this
