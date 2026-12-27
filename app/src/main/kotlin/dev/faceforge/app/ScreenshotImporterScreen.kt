@@ -53,6 +53,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -123,9 +124,13 @@ fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings:
     }
     val pick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
+    val scroll = rememberScrollState()
+    // The buttons that add an image are below the face, and the result is on it.
+    val images = state.layout.images.map { it.id } + state.layout.hands?.all.orEmpty().mapNotNull { it.picture?.clip?.original }
+    LaunchedEffect(images, state.step) { scroll.animateScrollTo(0) }
     AppFrame(onBack = { model.back() }, actions = { ProfileMenu(listOf(MenuEntry("Settings", onSettings))) }) { space ->
         Column(
-            Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(space).padding(16.dp),
+            Modifier.fillMaxSize().imePadding().verticalScroll(scroll).padding(space).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (state.step) {
