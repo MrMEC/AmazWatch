@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -762,9 +763,9 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                 FilterChip(!forLabel, { forLabel = false }, { Text("Value") })
                 FilterChip(forLabel, { forLabel = true }, { Text("Label") })
             }
-            if (element.hasCaption && forLabel) CaptionStyles(element) { style -> model.updateText(element.id) { it.captioned(style(it.captionStyle)) } }
+            if (element.hasCaption && forLabel) CaptionStyles(element, model) { style -> model.updateText(element.id) { it.captioned(style(it.captionStyle)) } }
             else {
-                FontChips(element.typefaces, element.typeface, element.font) { name, font -> model.updateText(element.id) { it.copy(typeface = name, font = font ?: it.font) } }
+                FontChips(model, element.typefaces, element.typeface, element.font) { name, font -> model.updateText(element.id) { it.copy(typeface = name, font = font ?: it.font) } }
                 Swatches(element.color) { color -> model.updateText(element.id) { it.copy(color = color, shades = emptyList()) } }
                 TextButton(onClick = { model.matchPicture(element.id) }) { Text("Match color and font") }
             }
@@ -865,14 +866,27 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
 
 /** The closest downloaded fonts, then the phone's own. */
 @Composable
-private fun FontChips(typefaces: List<String>, typeface: String?, font: FontStyle, onPick: (String?, FontStyle?) -> Unit) = ChipRow {
-    typefaces.forEach { name -> FilterChip(typeface == name, { onPick(name, null) }, { Text(fontLabel(name)) }) }
-    FontStyle.entries.forEach { own -> FilterChip(typeface == null && font == own, { onPick(null, own) }, { Text(own.label) }) }
+private fun FontChips(model: FaceViewModel, typefaces: List<String>, typeface: String?, font: FontStyle, onPick: (String?, FontStyle?) -> Unit) {
+    val own by model.fonts.own.collectAsStateWithLifecycle()
+    val hidden by model.preferences.hiddenFonts.collectAsStateWithLifecycle()
+    val pick by rememberUpdatedState(onPick)
+    val add = rememberFontPicker(model) { names, problem ->
+        names.firstOrNull()?.let { pick(it, null) }
+        model.say(problem)
+    }
+    ChipRow {
+        // What looks like the picture comes first.
+        val offered = typefaces + (own + WATCH_FONTS).filter { it !in hidden }
+        (if (typeface == null || typeface in offered) offered else listOf(typeface) + offered).distinct()
+            .forEach { name -> FontChip(model.fonts, name, typeface == name) { onPick(name, null) } }
+        FontStyle.entries.forEach { phone -> FilterChip(typeface == null && font == phone, { onPick(null, phone) }, { Text(phone.label) }) }
+        AssistChip(add, { Text("Add font") }, leadingIcon = { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(18.dp)) })
+    }
 }
 
 /** Place, size, font and color of the words beside a value. */
 @Composable
-private fun CaptionStyles(element: TextElement, change: ((CaptionStyle) -> CaptionStyle) -> Unit) {
+private fun CaptionStyles(element: TextElement, model: FaceViewModel, change: ((CaptionStyle) -> CaptionStyle) -> Unit) {
     val style = element.captionStyle
     val drawn = element.captionElement
     ChipRow {
@@ -881,7 +895,7 @@ private fun CaptionStyles(element: TextElement, change: ((CaptionStyle) -> Capti
     }
     Text("Size ${(style.size * 100).roundToInt()}%")
     Slider(style.size, { size -> change { it.copy(size = size) } }, valueRange = 0.4f..1f)
-    FontChips(element.typefaces, drawn.typeface, drawn.font) { name, font -> change { it.copy(typeface = name, font = font) } }
+    FontChips(model, element.typefaces, drawn.typeface, drawn.font) { name, font -> change { it.copy(typeface = name, font = font) } }
     Swatches(drawn.color) { color -> change { it.copy(color = color) } }
 }
 

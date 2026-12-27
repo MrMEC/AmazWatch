@@ -151,7 +151,7 @@ data class Work(val layout: WatchfaceLayout, val liftHands: Boolean, val handCol
 
 class FaceViewModel(application: Application) : AndroidViewModel(application) {
     val spec = DeviceSpec.GTR_4
-    private val fonts = Fonts(application)
+    val fonts = Fonts(application)
     private val builder = FaceBuilder(spec, CanvasGlyphRenderer(fonts))
     private val generator = WatchfaceProjectGenerator(spec)
     private val packager = ZpkPackager(generator, spec)
@@ -875,7 +875,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             val packages = packager.build(layout, assets, id, System.currentTimeMillis() / 1000)
             val folder = File(getApplication<Application>().cacheDir, "project")
             generator.writeProject(layout, assets, id, folder)
-            File(folder, "fonts").apply { deleteRecursively(); mkdirs() }.let { to -> used.forEach { fonts.file(it).copyTo(File(to, "$it.ttf")) } }
+            File(folder, "fonts").apply { deleteRecursively(); mkdirs() }.let { to -> used.forEach { fonts.copy(it, File(to, "$it.ttf")) } }
             val face = GalleryFace(GalleryFace.MADE + projectKey, layout.name, now.origin?.author.orEmpty(), now.origin?.license, source = "", sha256 = null)
             Made(
                 face, packages, PreviewRenderer.render(layout, assets, spec).toBitmap(), LiveFace(layout, assets), zipFolder(folder),
@@ -954,6 +954,24 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             Step.EDIT -> if (it.photo != null) it.copy(step = Step.CROP) else fresh(it)
             else -> fresh(it)
         }
+    }
+
+    /** Gives [done] the names of the new fonts and, if some file had none, why. */
+    fun addFonts(files: List<Uri>, done: (List<String>, String?) -> Unit) {
+        viewModelScope.launch {
+            var problem: String? = null
+            val names = files.flatMap { file ->
+                try { fonts.add(file) } catch (e: IOException) { problem = e.message; emptyList() } catch (e: SecurityException) { problem = "Couldn't open the file."; emptyList() }
+            }
+            done(names, problem)
+        }
+    }
+
+    fun removeFont(name: String) {
+        if (preferences.appFont.value == name) preferences.setAppFont(null)
+        if (preferences.headingFont.value == name) preferences.setHeadingFont(null)
+        preferences.setFontHidden(name, false)
+        fonts.remove(name)
     }
 
     fun say(message: String?) = mutable.update { it.copy(message = message) }
