@@ -89,7 +89,7 @@ fun FaceGrid(
         itemsIndexed(faces, key = { _, face -> face.id }) { index, face ->
             // Cards beside each other stay equally tall when only one of the names needs a second line.
             val names = faces.subList(index - index % columns, min(faces.size, index - index % columns + columns)).map { it.name }
-            val lines = remember(names, nameWidth) {
+            val lines = remember(names, nameWidth, nameStyle) {
                 if (names.any { measurer.measure(it, nameStyle, maxLines = 1, softWrap = false).size.width > nameWidth }) 2 else 1
             }
             val picture by produceState(model.previews[face.id], face) { if (value == null) value = model.preview(face) }
@@ -147,7 +147,8 @@ private fun CardActions(face: GalleryFace, actions: ((GalleryFace) -> List<FaceA
 @Composable
 private fun MakerPicture(face: GalleryFace, model: FaceViewModel) {
     val picture by produceState(model.avatars[face.author], face) { if (value == null) value = model.avatar(face) }
-    Surface(Modifier.padding(end = 8.dp).size(20.dp), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+    val size = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() } + 4.dp // the letter has to fit
+    Surface(Modifier.padding(end = 8.dp).size(size), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
         val shown = picture
         if (shown != null) Image(shown.asImageBitmap(), null, Modifier.fillMaxSize())
         else Box(Modifier.clearAndSetSemantics { }, contentAlignment = Alignment.Center) { Text(face.author.take(1).uppercase(), style = MaterialTheme.typography.labelSmall) }

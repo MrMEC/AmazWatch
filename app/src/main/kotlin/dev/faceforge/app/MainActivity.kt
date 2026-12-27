@@ -63,7 +63,9 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(bars, bars)
             }
             val wallpaper by model.preferences.wallpaper.collectAsStateWithLifecycle()
-            AmazWatchTheme(dark, wallpaper) {
+            val headingSize by model.preferences.headingSize.collectAsStateWithLifecycle()
+            val textSize by model.preferences.textSize.collectAsStateWithLifecycle()
+            AmazWatchTheme(dark, wallpaper, headingSize, textSize) {
                 val state by model.state.collectAsStateWithLifecycle()
                 val tabs by model.tabs.collectAsStateWithLifecycle()
                 BackHandler(enabled = state.step != Step.HOME && state.busy == null) { model.back() }
