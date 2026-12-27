@@ -119,10 +119,25 @@ data class FaceState(
     val itemId: String? = null,
     /** The face from My Faces that is being edited. */
     val origin: GalleryFace? = null,
+    /** The face as it was found in the picture or last kept in My Faces. */
+    val kept: Work? = null,
+    /** It was built, but is not in My Faces. */
+    val built: Boolean = false,
+    /** Asks whether to save before leaving the editor. */
+    val leaving: Boolean = false,
 ) {
+    val hasFace get() = layout.layers.isNotEmpty() || layout.backdrop != null
+    val work get() = Work(layout, liftHands, handColor)
+
+    /** Leaving the editor now would lose something. */
+    val unsaved get() = hasFace && (built || work != kept)
+
     /** Whose face is on the install screen; null for a new one from a screenshot. */
     val maker get() = chosen ?: origin
 }
+
+/** What the user can change about a face. */
+data class Work(val layout: WatchfaceLayout, val liftHands: Boolean, val handColor: Int)
 
 class FaceViewModel(application: Application) : AndroidViewModel(application) {
     val spec = DeviceSpec.GTR_4
@@ -143,7 +158,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     val tabs: StateFlow<List<Tab>> = mutableTabs.asStateFlow()
 
     /** The face Zepp can fetch right now. It outlives the install screen. */
-    private class Offered(val item: Library.Item, val zpk: ByteArray, val picture: Bitmap?, val draft: ByteArray?)
+    private class Offered(val item: Library.Item, val zpk: ByteArray, val picture: Bitmap?, val draft: ByteArray?, val work: Work?)
     @Volatile private var offered: Offered? = null
 
     /** One id per imported screenshot: re-installing an edited face replaces the earlier version. */
@@ -184,9 +199,9 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---- my faces
 
-    private fun offer(face: GalleryFace, version: String?, packages: ZpkPackager.Packages, picture: Bitmap?, draft: ByteArray? = null): String {
+    private fun offer(face: GalleryFace, version: String?, packages: ZpkPackager.Packages, picture: Bitmap?, draft: ByteArray? = null, work: Work? = null): String {
         val link = LocalInstall.offer(packages.zpk)
-        offered = Offered(Library.Item(face, version), packages.zpk, picture, draft)
+        offered = Offered(Library.Item(face, version), packages.zpk, picture, draft, work)
         return link
     }
 
@@ -194,6 +209,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         val now = offered ?: return
         library.add(now.item, now.zpk, now.picture, now.draft)
         now.picture?.let { previews[now.item.face.id] = it }
+        if (now.work != null) mutable.update { if (it.itemId == now.item.face.id) it.copy(kept = now.work, built = false) else it }
     }
 
     /** By hand, for faces that reached the watch some other way. */
@@ -265,7 +281,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 fresh(it).copy(
                     step = Step.EDIT, cropped = draft.picture, croppedBitmap = draft.picture.toBitmap(), layout = draft.layout,
                     liftHands = draft.liftHands, handColor = draft.handColor, origin = face, busy = it.busy,
-                )
+                ).let { s -> s.copy(kept = s.work) }
             }
             return@work
         }
@@ -297,6 +313,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         val black = RgbaImage(spec.screenSize, spec.screenSize).circularMasked()
         mutable.update {
             fresh(it).copy(step = Step.EDIT, cropped = black, croppedBitmap = black.toBitmap(), layout = WatchfaceLayout("My face", backdrop = Backdrop(listOf(black), 0, isSource = true)))
+                .let { s -> s.copy(kept = s.work) }
         }
     }
 
@@ -431,9 +448,10 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 step = Step.EDIT, cropped = image, croppedBitmap = image.toBitmap(), selection = null,
                 busy = "Detecting parts",
                 layout = it.layout.copy(texts = emptyList(), hands = null, meters = emptyList(), backdrop = backdrop),
-            )
+            ).let { s -> s.copy(kept = s.work, built = false) }
         }
         runDetector(OnDeviceDetector(spec, fonts), image)
+        mutable.update { it.copy(kept = it.work) }
     }
 
     fun detectWithAi(apiKey: String) {
@@ -713,34 +731,65 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         LiveFace(layout, builder.build(image, layout, liftHands, handColor, withImages = false))
     }
 
+    private class Made(val face: GalleryFace, val packages: ZpkPackager.Packages, val preview: Bitmap, val live: LiveFace, val project: ByteArray, val draft: ByteArray)
+
+    private suspend fun make(now: FaceState, image: RgbaImage): Made {
+        val used = now.layout.texts.mapNotNull { it.typeface }.distinct()
+        used.forEach { fonts.load(it) }
+        return withContext(Dispatchers.Default) {
+            val layout = now.layout.copy(name = now.layout.name.ifBlank { "My face" })
+            val assets = builder.build(image, layout, now.liftHands, now.handColor)
+            val id = WatchfaceProjectGenerator.appIdFor(projectKey)
+            val packages = packager.build(layout, assets, id, System.currentTimeMillis() / 1000)
+            val folder = File(getApplication<Application>().cacheDir, "project")
+            generator.writeProject(layout, assets, id, folder)
+            File(folder, "fonts").apply { deleteRecursively(); mkdirs() }.let { to -> used.forEach { fonts.file(it).copyTo(File(to, "$it.ttf")) } }
+            val face = GalleryFace(GalleryFace.MADE + projectKey, layout.name, now.origin?.author.orEmpty(), now.origin?.license, source = "", sha256 = null)
+            Made(
+                face, packages, PreviewRenderer.render(layout, assets, spec).toBitmap(), LiveFace(layout, assets), zipFolder(folder),
+                Draft(image, layout, now.liftHands, now.handColor).toBytes(),
+            )
+        }
+    }
+
     fun build() {
         val now = state.value
         val image = now.cropped ?: return
         work("Building the watch face") {
-            val used = now.layout.texts.mapNotNull { it.typeface }.distinct()
-            used.forEach { fonts.load(it) }
-            withContext(Dispatchers.Default) {
-                val layout = now.layout.copy(name = now.layout.name.ifBlank { "My face" })
-                val assets = builder.build(image, layout, now.liftHands, now.handColor)
-                val id = WatchfaceProjectGenerator.appIdFor(projectKey)
-                val packages = packager.build(layout, assets, id, System.currentTimeMillis() / 1000)
-                val folder = File(getApplication<Application>().cacheDir, "project")
-                generator.writeProject(layout, assets, id, folder)
-                File(folder, "fonts").apply { deleteRecursively(); mkdirs() }.let { to -> used.forEach { fonts.file(it).copyTo(File(to, "$it.ttf")) } }
-                val preview = PreviewRenderer.render(layout, assets, spec).toBitmap()
-                val live = LiveFace(layout, assets)
-                val zip = zipFolder(folder)
-                val face = GalleryFace(GalleryFace.MADE + projectKey, layout.name, now.origin?.author.orEmpty(), now.origin?.license, source = "", sha256 = null)
-                val link = offer(face, null, packages, preview, Draft(image, layout, now.liftHands, now.handColor).toBytes())
-                mutable.update {
-                    it.copy(
-                        step = Step.INSTALL, preview = preview, live = live, packages = packages, projectZip = zip, qrText = link, online = false, itemId = face.id,
-                    )
-                }
+            val made = make(now, image)
+            val link = offer(made.face, null, made.packages, made.preview, made.draft, now.work)
+            mutable.update {
+                it.copy(
+                    step = Step.INSTALL, preview = made.preview, live = made.live, packages = made.packages, projectZip = made.project, qrText = link, online = false,
+                    itemId = made.face.id, built = library.items.value.none { item -> item.face.id == made.face.id },
+                )
             }
             if (now.origin != null) keepOffered() // it came from My Faces, so that is where the result belongs
         }
     }
+
+    /** Keeps the face in My Faces and leaves the editor. If that fails, the editor stays open. */
+    fun saveAndLeave() {
+        val now = state.value
+        val image = now.cropped ?: return
+        stay()
+        work("Saving the face") {
+            val made = make(now, image)
+            library.add(Library.Item(made.face, null), made.packages.zpk, made.preview, made.draft)
+            previews[made.face.id] = made.preview
+            // An earlier version that Zepp may still fetch must not replace this one.
+            if (offered?.item?.face?.id == made.face.id) offered = null
+            show(Tab.ITEMS)
+            mutable.update { fresh(it).copy(busy = it.busy) }
+        }
+    }
+
+    fun leaveWithoutSaving() {
+        mutable.update { s -> s.kept?.let { s.copy(layout = it.layout, liftHands = it.liftHands, handColor = it.handColor, built = false, leaving = false) } ?: s.copy(leaving = false) }
+        leave()
+    }
+
+    fun stay() = mutable.update { it.copy(leaving = false) }
 
     fun installOverBluetooth() {
         val file = state.value.packages?.deviceZip ?: return
@@ -759,7 +808,14 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun back() = if (state.value.picking != null) endPicking() else mutable.update {
+    fun back() {
+        val now = state.value
+        if (now.picking != null) endPicking()
+        else if (now.step == Step.EDIT && now.unsaved) mutable.update { it.copy(leaving = true) }
+        else leave()
+    }
+
+    private fun leave() = mutable.update {
         when (it.step) {
             Step.INSTALL -> if (it.chosen != null) fresh(it) else it.copy(step = Step.EDIT, live = null)
             Step.CROP -> if (it.fitting != null) it.copy(step = Step.EDIT, fitting = null) else fresh(it)

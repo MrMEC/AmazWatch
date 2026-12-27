@@ -277,8 +277,23 @@ private fun EditStep(state: FaceState, model: FaceViewModel) {
     ) { Text("Build watch face") }
     TextButton(onClick = { askAi = true }) { Text("Detect with AI") }
 
+    if (state.leaving) SaveDialog(model)
     if (askAi) AiDialog(onDismiss = { askAi = false }) { key -> askAi = false; model.detectWithAi(key) }
 }
+
+@Composable
+private fun SaveDialog(model: FaceViewModel) = AlertDialog(
+    onDismissRequest = model::stay,
+    title = { Text("Save changes?") },
+    text = { Text("The face will be in My Faces.") },
+    confirmButton = { TextButton(onClick = model::saveAndLeave) { Text("Save") } },
+    dismissButton = {
+        Row {
+            TextButton(onClick = model::stay) { Text("Cancel") }
+            TextButton(onClick = model::leaveWithoutSaving) { Text("Discard") }
+        }
+    },
+)
 
 @Composable
 private fun AiDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
@@ -793,8 +808,6 @@ private fun UseAs(now: HandPart?, onImage: () -> Unit, onHand: (HandPart) -> Uni
         HandPart.entries.forEach { part -> FilterChip(now == part, { if (now != part) onHand(part) }, { Text(part.label) }) }
     }
 }
-
-private val FaceState.hasFace get() = layout.layers.isNotEmpty() || layout.backdrop != null
 
 /** Hands can only be taken from a screenshot, where they stand still. */
 private val FaceState.canSelectHands get() = layout.backdrop?.isSource != true
