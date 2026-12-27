@@ -1,5 +1,35 @@
 PASS app opens
 tapped Menu
 tapped Settings
-FAIL Settings shows build 45
-failed ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'App font', 'Roboto', 'Inter', 'Open Sans', 'Atkinson Hyperlegible', 'Text size 100%', 'Text size', 'Heading font', 'Same as app', 'Roboto', 'Inter', 'Open Sans', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Orbitron Bold', 'Oswald Bold', 'Bebas Neue', 'Back', 'AmazWatch']
+PASS Settings shows build 45
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+tapped Menu
+tapped Settings
+tapped Add font file
+tapped Show roots
+tapped sdk_gphone64_x86_64
+tapped Download
+tapped lobster.ttf
+PASS a font file is added
+picked Watch face fonts Oswald Bold
+oswald-off ['Light', 'Dark', 'System', 'Faces per row', '3', '2', 'App font', 'Roboto', 'Inter', 'Open Sans', 'Atkinson Hyperlegible', 'Text size 100%', 'Text size', 'Heading font', 'Same as app', 'Roboto', 'Inter', 'Open Sans', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Lobster', 'Orbitron Bold', 'Oswald Bold', 'Your fonts', 'Lobster', 'Remove Lobster', 'Add font file', 'Wallpaper colors', 'Rotate when pinching']
+tapped Create
+tapped Choose image or GIF
+picker ['Photo taken on Dec 27, 2026, 11:36:38\u202fPM']
+PASS opens in crop
+tapped Detect parts
+PASS editor opens
+clock ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Digital time', 'x 106, y 165, 279 × 83', 'Delete', 'Left', 'Center', 'Right', 'Leading zero', '←', '→', '↑', '↓', 'Back', 'AmazWatch', 'Menu']
+clock-fonts ['Tap to select, drag to move', 'Digital time', 'x 106, y 165, 279 × 83', 'Delete', 'Left', 'Center', 'Right', 'Leading zero', '←', '→', '↑', '↓', 'Chakra Petch Bold', 'Bai Jamjuree Bold', 'Rajdhani Bold', 'Match color and font', 'Add tap action']
+PASS a font switched off isn't offered
+picked Lobster
+lobster-chip ['Tap to select, drag to move', 'Digital time', 'x 106, y 165, 279 × 83', 'Delete', 'Left', 'Center', 'Right', 'Leading zero', '←', '→', '↑', '↓', 'Barlow Bold', 'Lobster', 'Orbitron Bold', 'Bebas Neue', 'Match color and font', 'Add tap action']
+lobster-clock ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Digital time', 'x 106, y 165, 279 × 83', 'Delete', 'Left', 'Center', 'Right', 'Leading zero', '←', '→', '↑', '↓', 'Back', 'AmazWatch', 'Menu']
+picked Press Start 2P
+pixel-clock ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Digital time', 'x 106, y 165, 279 × 83', 'Delete', 'Left', 'Center', 'Right', 'Leading zero', '←', '→', '↑', '↓', 'Back', 'AmazWatch', 'Menu']
+missing ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Digital time', 'x 106, y 165, 279 × 83', 'Delete', 'Left', 'Center', 'Right', 'Leading zero', '←', '→', '↑', '↓', 'Condensed', 'Mono', 'Serif', 'Add font', 'Match color and font']
+FAIL: no chip Orbitron Bold ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Digital time', 'x 106, y 165, 279 × 83', 'Delete', 'Left', 'Center', 'Right', 'Leading zero', '←', '→', '↑', '↓', 'Condensed', 'Mono', 'Serif', 'Add font', 'Match color and font']
