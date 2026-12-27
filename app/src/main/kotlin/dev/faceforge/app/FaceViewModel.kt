@@ -223,6 +223,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         mutable.update {
             it.copy(
                 step = Step.EDIT, cropped = image, croppedBitmap = image.toBitmap(), selection = null,
+                busy = "Detecting parts",
                 layout = it.layout.copy(texts = emptyList(), hands = null, meters = emptyList()),
             )
         }
