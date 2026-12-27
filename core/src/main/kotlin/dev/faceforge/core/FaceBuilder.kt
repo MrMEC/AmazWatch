@@ -193,10 +193,10 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
     /** A screenshot only shows a few digits, so all glyphs are redrawn in a matching colour, size and style. */
     private fun glyphSet(element: TextElement): GlyphSet {
         val height = element.box.h.coerceIn(10, 220)
-        fun draw(text: String, cell: Int? = null) = glyphs.render(text, height, element, cell).also { glyph ->
+        fun draw(text: String, cell: Int? = null, like: TextElement = element, tall: Int = height) = glyphs.render(text, tall, like, cell).also { glyph ->
             // The same run of colours from top to bottom as in the picture.
-            if (element.shades.isNotEmpty()) for (i in glyph.argb.indices) {
-                val shade = element.shades[i / glyph.width * element.shades.size / glyph.height]
+            if (like.shades.isNotEmpty()) for (i in glyph.argb.indices) {
+                val shade = like.shades[i / glyph.width * like.shades.size / glyph.height]
                 glyph.argb[i] = argbOf(glyph.argb[i].a, shade.r, shade.g, shade.b)
             }
         }
@@ -225,9 +225,18 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             ComplicationKind.TEMPERATURE -> GlyphSet(digits(), unit = draw("°"), minus = draw("-"), noData = draw("--"))
             else -> GlyphSet(digits(), noData = draw("--"))
         }
-        if (!element.takesCaption || element.caption.isBlank()) return set
-        // The watch puts one picture behind the number, so the words share it with the sign.
-        val sign = if (element.kind == ComplicationKind.BATTERY) "%" else if (element.kind == ComplicationKind.TEMPERATURE) "°" else ""
-        return set.copy(unit = draw("$sign ${element.caption.trim()}"))
+        if (!element.hasCaption) return set
+        val words = draw(element.caption.trim(), like = element.captionElement, tall = max(6, (height * element.captionStyle.size.coerceIn(0.1f, 1f)).roundToInt()))
+        val gap = max(3, height / 4)
+        /** On the line of the digits, with room to their side. */
+        fun beside(sign: RgbaImage?): RgbaImage {
+            val start = sign?.width ?: 0
+            return RgbaImage(start + gap + words.width, height).apply {
+                sign?.let { draw(it, 0, 0) }
+                draw(words, if (element.captionStyle.before) 0 else start + gap, height - words.height)
+            }
+        }
+        // The watch puts one picture behind the number, so the words there share it with the sign.
+        return if (element.captionStyle.before) set.copy(front = beside(null)) else set.copy(unit = beside(set.unit))
     }
 }

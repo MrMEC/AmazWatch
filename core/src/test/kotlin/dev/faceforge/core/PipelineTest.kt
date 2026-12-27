@@ -754,6 +754,32 @@ class PipelineTest {
         assertTrue("unit_en: 'battery_unit.png'" in script && "unit_en: 'miles_unit.png'" in script)
     }
 
+    @Test fun keepsALabelBeforeItsValue() {
+        val red = argbOf(255, 230, 30, 30)
+        val style = CaptionStyle(before = true, size = 0.5f, color = red)
+        val kinds = ComplicationKind.entries.filter { TextElement("x", it, Box(0, 0, 9, 9), -1).takesCaption }
+        for (align in Align.entries) {
+            val texts = kinds.mapIndexed { i, kind -> TextElement("text$i", kind, Box(180, 20 + i * 36, 60, 24), -1, align = align).captioned("LABEL").captioned(style) }
+            val layout = WatchfaceLayout("Front", texts = texts)
+            val assets = FaceBuilder(spec, awt).build(dial(10, 9, 36), layout, true, -1)
+            for (text in texts) {
+                val set = assets.glyphs.getValue(text.id)
+                val front = set.front!!
+                assertEquals(set.digits.first().height, front.height)
+                val inked = (0 until front.height).filter { y -> (0 until front.width).any { x -> front[x, y].a > 100 } }
+                assertTrue(inked.first() >= front.height / 2 - 1 && inked.last() >= front.height - 3, "half as high, on the line of the digits")
+                assertTrue(front.argb.filter { it.a > 200 }.all { colorDistance(it, red) < 10 })
+                val shown = PreviewRenderer.text(text, assets)!!
+                assertTrue(text.startOf(shown.frames[0].width) == shown.x)
+            }
+            val dir = File(out, "front-$align")
+            WatchfaceProjectGenerator(spec).writeProject(layout, assets, 7_000_000, dir)
+            val script = dir.walk().first { it.name == "index.js" && it.parentFile.name == "watchface" }.readText()
+            assertEquals(if (align == Align.LEFT) 0 else 6, Regex("Place = ").findAll(script).count())
+            assertTrue("+ 'u'" !in script && script.lines().none { it.trim().startsWith("[") || it.trim().startsWith("(") })
+        }
+    }
+
     @Test fun findsALabelBehindAValue() {
         val value = Box(127, 390, 62, 24)
         fun line(word: String, at: Box) = listOf(TextHit("86% $word", Box(127, 388, 200, 28), listOf(TextHit("86%", value), TextHit(word, at))))

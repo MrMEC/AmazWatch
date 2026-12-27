@@ -6,6 +6,7 @@ import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.Backdrop
 import dev.faceforge.core.Align
 import dev.faceforge.core.Box
+import dev.faceforge.core.CaptionStyle
 import dev.faceforge.core.Clip
 import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.FontStyle
@@ -108,6 +109,7 @@ private fun TextElement.toJson() = JSONObject()
     .put("id", id).put("kind", kind?.name).put("box", box.toJson()).put("color", color).put("font", font.name).put("confidence", confidence.toDouble())
     .put("typeface", typeface).put("typefaces", JSONArray(typefaces)).put("read", read).put("align", align.name).put("leadingZero", leadingZero).put("found", found?.toJson()).put("edited", edited)
     .put("shades", JSONArray(shades)).put("zone", zone).put("caption", caption)
+    .put("captionStyle", captionStyle.let { JSONObject().put("before", it.before).put("size", it.size.toDouble()).put("color", it.color).put("font", it.font?.name).put("typeface", it.typeface) })
 
 private fun text(json: JSONObject) = TextElement(
     json.getString("id"), json.kind(), box(json.getJSONArray("box")), json.getInt("color"), FontStyle.valueOf(json.getString("font")),
@@ -117,6 +119,12 @@ private fun text(json: JSONObject) = TextElement(
     if (json.has("align")) Align.valueOf(json.getString("align")) else if (json.optBoolean("fromLeft")) Align.LEFT else Align.CENTER,
     json.optBoolean("leadingZero", true), json.optJSONArray("found")?.let(::box), json.optBoolean("edited"),
     json.optJSONArray("shades")?.all { getInt(it) }.orEmpty(), json.optString("zone").ifEmpty { null }, json.optString("caption"),
+    json.optJSONObject("captionStyle")?.let {
+        CaptionStyle(
+            it.getBoolean("before"), it.getDouble("size").toFloat(), if (it.has("color")) it.getInt("color") else null,
+            it.optString("font").ifEmpty { null }?.let(FontStyle::valueOf), it.optString("typeface").ifEmpty { null },
+        )
+    } ?: CaptionStyle(),
 )
 
 private fun HandPose.toJson(): JSONObject = JSONObject()

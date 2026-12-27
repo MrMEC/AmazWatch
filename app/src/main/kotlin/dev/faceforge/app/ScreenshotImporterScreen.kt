@@ -98,6 +98,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.faceforge.core.Align
 import dev.faceforge.core.AnalogHands
+import dev.faceforge.core.CaptionStyle
 import dev.faceforge.core.City
 import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.Clip
@@ -698,19 +699,18 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                 }
             }
             Nudges { dx, dy -> model.updateText(element.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
-            ChipRow {
-                element.typefaces.forEach { name ->
-                    FilterChip(element.typeface == name, { model.updateText(element.id) { it.copy(typeface = name) } }, { Text(fontLabel(name)) })
-                }
-                FontStyle.entries.forEach { font ->
-                    FilterChip(
-                        element.typeface == null && element.font == font,
-                        { model.updateText(element.id) { it.copy(font = font, typeface = null) } }, { Text(font.label) },
-                    )
-                }
+            // The fonts and colors below are for one of the two.
+            var forLabel by remember(element.id) { mutableStateOf(false) }
+            if (element.hasCaption) ChipRow {
+                FilterChip(!forLabel, { forLabel = false }, { Text("Value") })
+                FilterChip(forLabel, { forLabel = true }, { Text("Label") })
             }
-            Swatches(element.color) { color -> model.updateText(element.id) { it.copy(color = color, shades = emptyList()) } }
-            TextButton(onClick = { model.matchPicture(element.id) }) { Text("Match color and font") }
+            if (element.hasCaption && forLabel) CaptionStyles(element) { style -> model.updateText(element.id) { it.captioned(style(it.captionStyle)) } }
+            else {
+                FontChips(element.typefaces, element.typeface, element.font) { name, font -> model.updateText(element.id) { it.copy(typeface = name, font = font ?: it.font) } }
+                Swatches(element.color) { color -> model.updateText(element.id) { it.copy(color = color, shades = emptyList()) } }
+                TextButton(onClick = { model.matchPicture(element.id) }) { Text("Match color and font") }
+            }
         }
         is Selection.Bar -> {
             val meter = state.layout.meters.firstOrNull { it.id == selection.id } ?: return
@@ -791,6 +791,28 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
             if (state.canSelectHands) TextButton(onClick = { model.startPicking(selection.part) }) { Text("Select in picture") }
         }
     }
+}
+
+/** The closest downloaded fonts, then the phone's own. */
+@Composable
+private fun FontChips(typefaces: List<String>, typeface: String?, font: FontStyle, onPick: (String?, FontStyle?) -> Unit) = ChipRow {
+    typefaces.forEach { name -> FilterChip(typeface == name, { onPick(name, null) }, { Text(fontLabel(name)) }) }
+    FontStyle.entries.forEach { own -> FilterChip(typeface == null && font == own, { onPick(null, own) }, { Text(own.label) }) }
+}
+
+/** Place, size, font and color of the words beside a value. */
+@Composable
+private fun CaptionStyles(element: TextElement, change: ((CaptionStyle) -> CaptionStyle) -> Unit) {
+    val style = element.captionStyle
+    val drawn = element.captionElement
+    ChipRow {
+        FilterChip(style.before, { change { it.copy(before = true) } }, { Text("Before value") })
+        FilterChip(!style.before, { change { it.copy(before = false) } }, { Text("After value") })
+    }
+    Text("Size ${(style.size * 100).roundToInt()}%")
+    Slider(style.size, { size -> change { it.copy(size = size) } }, valueRange = 0.4f..1f)
+    FontChips(element.typefaces, drawn.typeface, drawn.font) { name, font -> change { it.copy(typeface = name, font = font) } }
+    Swatches(drawn.color) { color -> change { it.copy(color = color) } }
 }
 
 @Composable
