@@ -224,7 +224,7 @@ def panel_face(path):
     """A panel face like the ones people pick: small values with labels, icons and three kinds of progress bar, slightly blurred."""
     import urllib.request, math
     from PIL import Image, ImageDraw, ImageFont, ImageFilter
-    if not os.path.exists("cp.ttf"): urllib.request.urlretrieve("https://raw.githubusercontent.com/google/fonts/main/ofl/chakrapetch/ChakraPetch-Bold.ttf", "cp.ttf")
+    if not os.path.exists("cp.ttf"): subprocess.run(["curl", "-fsSL", "--retry", "8", "--retry-all-errors", "-o", "cp.ttf", "https://raw.githubusercontent.com/google/fonts/main/ofl/chakrapetch/ChakraPetch-Bold.ttf"], check=True)
     S = 972; im = Image.new("RGB", (S, S), "black"); d = ImageDraw.Draw(im)
     ink, line, pale, hot = (38, 34, 30), (196, 198, 202), (221, 222, 225), (250, 92, 18)
     F = lambda size: ImageFont.truetype("cp.ttf", size)
