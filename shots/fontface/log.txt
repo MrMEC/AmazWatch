@@ -1,0 +1,5 @@
+PASS app opens
+tapped Menu
+tapped Settings
+FAIL Settings shows build 45
+failed ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'App font', 'Roboto', 'Inter', 'Open Sans', 'Atkinson Hyperlegible', 'Text size 100%', 'Text size', 'Heading font', 'Same as app', 'Roboto', 'Inter', 'Open Sans', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Orbitron Bold', 'Oswald Bold', 'Bebas Neue', 'Back', 'AmazWatch']
