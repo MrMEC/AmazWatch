@@ -545,14 +545,15 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
                 }
                 TextButton(onClick = model::deleteSelection) { Text("Delete") }
             }
-            if (pose.cut != null) {
+            val cut = pose.cut
+            if (cut != null) {
                 Text("Size ${(pose.size * 100).roundToInt()}%")
                 Slider(pose.size.toFloat(), { model.setHand(selection.part, pose.copy(size = it.toDouble())) }, valueRange = 0.5f..1.2f)
-                Text("Arm ${pose.cut.width} px")
+                Text("Arm ${cut.width} px")
                 Slider(
-                    pose.cut.width.toFloat(), { model.setHand(selection.part, pose.copy(cut = pose.cut.withArm(width = it.roundToInt()))) }, valueRange = 0f..40f,
+                    cut.width.toFloat(), { model.setHand(selection.part, pose.copy(cut = cut.withArm(width = it.roundToInt()))) }, valueRange = 0f..40f,
                 )
-                Swatches(pose.cut.color) { model.setHand(selection.part, pose.copy(cut = pose.cut.withArm(color = it))) }
+                Swatches(cut.color) { model.setHand(selection.part, pose.copy(cut = cut.withArm(color = it))) }
                 Text("Center ${hands.centerX}, ${hands.centerY}")
                 Nudges(model::movePivot)
                 TextButton(onClick = { model.startTrace(selection.part) }) { Text("Trace in picture") }
