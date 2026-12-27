@@ -294,6 +294,24 @@ if PART in ("make", "clock", "panel", "figure"):
             sh("shell", "input", "tap", str(int(54 + x * 972 / 466)), str(int(top + 187 * 972 / 466))); time.sleep(2); shot(name.replace(" ", "-"))
             t = texts(); check(name in t and any(x.startswith("Size ") for x in t), name + " is cut out")
         sh("shell", "input", "tap", str(int(54 + 293 * 972 / 466)), str(int(top + 211 * 972 / 466))); time.sleep(2); check("Progress bar" not in texts(), "the sleeve is no progress bar")
+        def draw(points):
+            """One finger along points given in watch pixels."""
+            at = [(int(54 + x * 972 / 466), int(edge + y * 972 / 466)) for x, y in points]
+            sh("shell", "; ".join(f"input motionevent {k} {x} {y}" for k, (x, y) in zip(["DOWN"] + ["MOVE"] * (len(at) - 1), at)) + f"; input motionevent UP {at[-1][0]} {at[-1][1]}"); time.sleep(3)
+        for part, x in (("Hour hand", 135), ("Minute hand", 331)):
+            sh("shell", "input", "tap", str(int(54 + x * 972 / 466)), str(int(top + 187 * 972 / 466))); time.sleep(1); tap("Delete")
+        shot("no-hands"); check("Hands" in texts(), "both hands are deleted")
+        for part, flip in (("minute hand", 0), ("hour hand", 1)):
+            tap("Trace " + part); time.sleep(4)
+            head = [n for n in re.findall(r"<node[^>]*>", dump()) if "Pinch to zoom" in n][0]
+            edge = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
+            draw([(466 - x if flip else x, y) for x, y in ((272, 208), (300, 160), (350, 138), (378, 150), (360, 215), (285, 240), (272, 235))]); shot("traced-" + part[:4])
+            if not flip:
+                tap("Undo"); sh("shell", "input", "tap", str(int(54 + 331 * 972 / 466)), str(int(edge + 187 * 972 / 466))); time.sleep(3); shot("tapped-piece"); tap("Undo")
+                twist(540, edge + 480, 150, 45, 0, 2.0); shot("zoomed"); twist(540, edge + 480, 400, 45, 0, 0.2); shot("zoomed-out")
+                draw([(x, y) for x, y in ((272, 208), (300, 160), (350, 138), (378, 150), (360, 215), (285, 240), (272, 235))])
+            tap("Use as " + part); time.sleep(3); shot("used-" + part[:4]); t = texts(); check(part.capitalize() in t and any(x.startswith("Arm ") for x in t), "traced " + part + " is cut out")
+        up(); up(); up()
         tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); shot("install")
         crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"); check(P not in crash, "no crash logged"); say("ALL PASSED"); sys.exit(0)
     t = texts(); check("Digital time" not in t, "the clock was found, so it is not offered under Add")
