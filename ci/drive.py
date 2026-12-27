@@ -801,7 +801,7 @@ if PART in ("touch", "cycle"):
         def has(*words): t = texts(); return all(w in t for w in words)
         shot("start"); chip("Add tap action", "Cycle values"); top_of_page(); time.sleep(3); shot("cycle"); check(has("Tap to cycle", "Try it in Preview", "1. Battery", "2. Steps"), "a list of values")
         on_value = box(); say("area", on_value); check(on_value[0] < 180 < on_value[0] + 90 and on_value[1] < 301 < on_value[1] + 90, "the area lies on the value")
-        tap("2. Steps"); shot("steps"); down(); shot("panel"); check(has("3. Temperature", "Tapping Steps opens", "Nothing", "Same place"), "the rest of the panel")
+        tap("2. Steps"); shot("steps"); down(); down(); shot("panel"); check(has("3. Temperature", "Tapping Steps opens", "Nothing", "Same place"), "the rest of the panel")
         tap("Activity"); time.sleep(1); shot("opens"); top_of_page(); shot("with-app"); area = box(); say("area", area); check(area != on_value, "the area makes room for the app")
         tap("Try it in Preview"); check(wait("Tap an outlined area", 60), "preview tells what to do"); time.sleep(1); b = bounds("Preview of the watch face"); w = (b[2] - b[0]) / 466; shot("preview"); shots = [picture(b, 162, 286, 222, 312)]
         def press(x, y): sh("shell", "input", "tap", str(int(b[0] + x * w)), str(int(b[1] + y * w))); time.sleep(2)
