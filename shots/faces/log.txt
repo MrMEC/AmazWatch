@@ -38,5 +38,41 @@ own-copied ['My Faces', 'Install a downloaded face', 'Mine', 'novvember', 'Edit 
 PASS own face is duplicated
 tapped Edit Mine copy
 PASS the copy opens in the editor
-FAIL the copy has its own name and parts
-failed ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Select hour hand', 'Select minute hand', 'Hands', 'Back', 'AmazWatch', 'Menu']
+PASS no cropping
+copy-edit ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Select hour hand', 'Select minute hand', 'Hands', 'Back', 'AmazWatch', 'Menu']
+PASS the copy has its own name
+tapped Build watch face
+PASS the copy builds
+copy-changed ['My Faces', 'Install a downloaded face', 'Other', 'novvember', 'Edit Other', 'Duplicate Other', 'Remove Other', 'Mine', 'novvember', 'Edit Mine', 'Duplicate Mine', 'Remove Mine', '11 weeks', 'novvember', 'Edit 11 weeks', 'Duplicate 11 weeks', 'Remove 11 weeks', '11 weeks copy', 'novvember', 'Edit 11 weeks copy', 'Duplicate 11 weeks copy', 'Remove 11 weeks copy', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+PASS editing the copy leaves the original
+PASS parts agree in saved/copy-1798349777278.zpk
+PASS parts agree in saved/made-1798349826044.zpk
+PASS parts agree in saved/made-1798349941198.zpk
+PASS parts agree in saved/novvember-11-weeks.zpk
+{'saved/copy-1798349777278.zpk': (8017391, '11 weeks copy'), 'saved/made-1798349826044.zpk': (7997127, 'Mine'), 'saved/made-1798349941198.zpk': (8325485, 'Other'), 'saved/novvember-11-weeks.zpk': (1081931, '11 weeks')}
+PASS every face has an id of its own
+PASS every face carries its own name
+tapped Remove Mine
+tapped Remove
+tapped Edit Other
+PASS the copy still opens without the original
+tapped My Faces
+PASS copies are remembered
+tapped 11 weeks copy
+PASS gallery copy opens
+copy-page ['Preview of the watch face', '11 weeks copy', 'novvember', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
+PASS copy has no page
+three ['My Faces', 'Install a downloaded face', 'Other', 'novvember', 'Edit Other', 'Duplicate Other', 'Remove Other', '11 weeks', 'novvember', 'Edit 11 weeks', 'Duplicate 11 weeks', 'Remove 11 weeks', '11 weeks copy', 'novvember', 'Edit 11 weeks copy', 'Duplicate 11 weeks copy', 'Remove 11 weeks copy', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+PASS three icons with three per row
+tapped Duplicate 11 weeks copy
+tapped Remove 11 weeks copy 2
+tapped Cancel
+PASS small icons can be tapped
+tapped Menu
+tapped Settings
+tapped Dark
+tapped Back
+three-dark ['My Faces', 'Install a downloaded face', 'Other', 'novvember', 'Edit Other', 'Duplicate Other', 'Remove Other', '11 weeks', 'novvember', 'Edit 11 weeks', 'Duplicate 11 weeks', 'Remove 11 weeks', '11 weeks copy', 'novvember', 'Edit 11 weeks copy', 'Duplicate 11 weeks copy', 'Remove 11 weeks copy', '11 weeks copy 2', 'novvember', 'Edit 11 weeks copy 2', 'Duplicate 11 weeks copy 2', 'Remove 11 weeks copy 2', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+PASS no crash logged
+PASS app never froze
+ALL PASSED
