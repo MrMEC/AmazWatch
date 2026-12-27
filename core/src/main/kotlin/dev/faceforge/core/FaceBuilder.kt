@@ -43,7 +43,8 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             clean = Inpainter.fillSmooth(clean, mask, Leftovers.beside(clean, mask))
         }
 
-        val painted = layout.meters.associate { it.id to MeterPainter.paint(source, clean, it) }
+        // A bar that comes and goes takes its empty part along, so that stays off the background.
+        val painted = layout.meters.associate { it.id to MeterPainter.paint(source, if (layout.ownerOf(it.id) == null || it.shape is MeterShape.Arc) clean else clean.copy(), it) }
 
         // 2. Hand sprites. Text right beside a hand must not be lifted along with it.
         val liftable = source.copy()

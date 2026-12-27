@@ -380,7 +380,8 @@ private fun PickStep(state: FaceState, picking: Picking, model: FaceViewModel) {
 private enum class Grab { MOVE, RESIZE, HAND_TIP }
 
 @Composable
-private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
+private fun LayoutCanvas(whole: FaceState, model: FaceViewModel) {
+    val state = remember(whole) { whole.copy(layout = whole.visible) }
     val picture = state.croppedBitmap ?: return
     val image = remember(picture) { picture.asImageBitmap() }
     val shapes = HandPart.entries.mapNotNull { part -> state.layout.hands?.pose(part)?.cut?.let { part to it } }
@@ -756,8 +757,19 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
         is Selection.Target -> {
             val target = state.layout.targets.firstOrNull { it.id == selection.id } ?: return
             val box = target.box
-            PanelTitle("Opens ${target.app.label}", "x ${box.x}, y ${box.y}, ${box.w} × ${box.h}", model)
+            PanelTitle(target.app?.let { "Opens ${it.label}" } ?: "Cycle values", "x ${box.x}, y ${box.y}, ${box.w} × ${box.h}", model)
             Nudges { dx, dy -> model.updateTarget(target.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
+            if (target.app == null) {
+                val steps = state.layout.steps(target)
+                val kinds = remember(target.id) { ComplicationKind.entries.filter { TextElement("", it, box, 0).takesCaption }.sortedByDescending { kind -> steps.any { it.kind == kind } } }
+                ChipRow { kinds.forEach { kind -> FilterChip(steps.any { it.kind == kind }, { model.toggleStep(target.id, kind) }, { Text(kind.label) }) } }
+                if (steps.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { model.showNext(target.id) }) { Text("Next") }
+                    if (steps.map { it.box.centerX to it.box.centerY }.distinct().size > 1) TextButton(onClick = { model.cycleInOnePlace(target.id) }) { Text("Same place") }
+                }
+                return
+            }
+            ShowWith(state, target.showsWith) { with -> model.updateTarget(target.id) { it.copy(showsWith = with) } }
             // In a fixed order, with the app it had when it was selected first, so chips stay put while choosing.
             val apps = remember(target.id) { WatchApp.entries.sortedByDescending { it == target.app } }
             ChipRow { apps.forEach { app -> FilterChip(target.app == app, { model.updateTarget(target.id) { it.copy(app = app) } }, { Text(app.label) }) } }
@@ -767,6 +779,7 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
             val box = layer.box
             PanelTitle(layer.label, "x ${box.x}, y ${box.y}, ${box.w} × ${box.h}", model)
             UseAs(null, { }) { model.imageToHand(layer.id, it) }
+            ShowWith(state, layer.showsWith) { model.showImageWith(layer.id, it) }
             Nudges { dx, dy -> model.placeImage(layer.id, box.w, box.centerX + dx, box.centerY + dy) }
             Text("Size")
             Slider(box.w.toFloat(), { model.placeImage(layer.id, it.roundToInt(), box.centerX, box.centerY) }, valueRange = 16f..600f)
@@ -954,7 +967,10 @@ private fun AddRow(state: FaceState, model: FaceViewModel, addPicture: (Purpose)
     Text("Add image", style = MaterialTheme.typography.titleMedium)
     ChipRow { others.forEach { purpose -> FilterChip(false, { addPicture(purpose) }, { Text(purpose.label) }) } }
     Text("Add touch target", style = MaterialTheme.typography.titleMedium)
-    ChipRow { WatchApp.entries.forEach { app -> FilterChip(false, { model.addTarget(app) }, { Text(app.label) }) } }
+    ChipRow {
+        FilterChip(false, model::addCycle, { Text("Cycle values") })
+        WatchApp.entries.forEach { app -> FilterChip(false, { model.addTarget(app) }, { Text(app.label) }) }
+    }
     Text("Add", style = MaterialTheme.typography.titleMedium)
     ChipRow {
         if (state.canSelectHands && state.layout.hands?.hour == null) FilterChip(false, { model.startPicking(HandPart.HOUR) }, { Text("Select hour hand") })
@@ -967,6 +983,18 @@ private fun AddRow(state: FaceState, model: FaceViewModel, addPicture: (Purpose)
         ComplicationKind.entries.filter { it !in present }.forEach { kind ->
             FilterChip(false, { model.addText(kind) }, { Text(kind.label) })
         }
+    }
+}
+
+/** The value of a cycle that a part comes and goes with. */
+@Composable
+private fun ShowWith(state: FaceState, value: String?, onPick: (String?) -> Unit) {
+    val values = state.layout.cycles.flatMap { state.layout.steps(it) }.ifEmpty { return }
+    val chosen = values.firstOrNull { it.id == value }
+    Text("Show with")
+    ChipRow {
+        FilterChip(chosen == null, { onPick(null) }, { Text("Always") })
+        values.forEach { v -> FilterChip(chosen == v, { onPick(v.id) }, { Text(v.label) }) }
     }
 }
 
