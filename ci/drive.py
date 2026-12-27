@@ -904,7 +904,7 @@ if PART == "fontset":
     pick("App font", "Lora"); shot("app-lora"); pick("Heading font", "Orbitron"); shot("heading-orbitron"); top_of_page(); shot("both"); back(); time.sleep(2); shot("gallery"); tap("Menu"); shot("menu"); tap("Settings"); time.sleep(1)
     pick("Heading font", "Same as app"); top_of_page(); shot("same"); 
     add("lobster.ttf"); shot("added"); check(nodes("Lobster"), "a font file is added"); add("fontpack.zip"); shot("added-zip"); check(nodes("Pacifico"), "a zip works too")
-    add("notafont.ttf"); shot("not-a-font"); check("No TTF or OTF font found." in texts(), "a wrong file is explained")
+    add("notafont.ttf"); shot("not-a-font"); check("No TTF or OTF font found." in texts(), "a wrong file is explained"); tap("OK")
     pick("App font", "Lobster"); shot("app-own"); pick("Heading font", "Pacifico"); top_of_page(); shot("own-both"); back(); time.sleep(2); shot("gallery-own")
     sh("shell", "am", "force-stop", P); start(); time.sleep(5); shot("restarted"); settings(); shot("restarted-settings")
     pick("Watch face fonts", "Orbitron Bold"); shot("orbitron-off")
@@ -926,6 +926,8 @@ if PART == "fontface":
             if b: break
             sh("shell", "input", "swipe", "15", "1500", "15", "1000", "400"); time.sleep(1)
         y = b[0][1] - 330
+        for _ in range(12): sh("shell", "input", "swipe", "200", str(y), "1000", str(y), "120")
+        time.sleep(1)
         for _ in range(40):
             for n in nodes(label):
                 if n[0] < 960: sh("shell", "input", "tap", str((n[0] + min(n[2], 1060)) // 2), str((n[1] + n[3]) // 2)); time.sleep(3); say("picked", label); return

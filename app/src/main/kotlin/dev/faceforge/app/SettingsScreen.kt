@@ -147,7 +147,9 @@ private fun OwnFonts(model: FaceViewModel, own: List<String>) {
             }
         }
         OutlinedButton(onClick = add, modifier = Modifier.fillMaxWidth()) { Text("Add font file") }
-        problem?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+    }
+    problem?.let {
+        AlertDialog(onDismissRequest = { problem = null }, text = { Text(it) }, confirmButton = { TextButton(onClick = { problem = null }) { Text("OK") } })
     }
     removing?.let { name ->
         AlertDialog(
