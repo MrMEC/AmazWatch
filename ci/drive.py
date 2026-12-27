@@ -548,13 +548,14 @@ def try_preview(tag):
 def add_value(label):
     """The chips for values run off the right edge."""
     for _ in range(12):
-        p = find("Steps") or find("Heart rate") or find("Calories") or find("Digital time")
-        if p and p[1] < 2200: break
+        p = find("Add")
+        if p and p[1] < 1900: break
         sh("shell", "input", "swipe", "15", "1800", "15", "1200", "400"); time.sleep(1)
-    for _ in range(5):
+    row = p[1] + 133  # the chips under that title
+    for _ in range(6):
         q = find(label)
-        if q and q[0] < 1000: sh("shell", "input", "tap", str(q[0]), str(q[1])); time.sleep(3); say("added", label); return
-        sh("shell", "input", "swipe", "900", str(p[1]), "400", str(p[1]), "400"); time.sleep(1)
+        if q and abs(q[1] - row) < 60 and q[0] < 1000: sh("shell", "input", "tap", str(q[0]), str(q[1])); time.sleep(3); say("added", label); return
+        sh("shell", "input", "swipe", "900", str(row), "400", str(row), "400"); time.sleep(1)
     shot("missing"); say("FAIL: not found", label, texts()); sys.exit(1)
 def to_build():
     for _ in range(6): sh("shell", "input", "swipe", "15", "1900", "15", "900", "300")
