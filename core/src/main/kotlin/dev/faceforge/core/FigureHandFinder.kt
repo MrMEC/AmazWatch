@@ -4,7 +4,6 @@ import java.util.PriorityQueue
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
-import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -19,78 +18,11 @@ class HandCut(
     val rootY: Int,
     val width: Int,
     val color: Int,
+    /** Places where something else lies over the hand in the picture. They are painted in [hiddenColor]. */
+    val hidden: Mask? = null,
+    val hiddenColor: Int = 0,
 ) {
-    fun withArm(width: Int = this.width, color: Int = this.color) = HandCut(pixels, rootX, rootY, width, color)
-}
-
-/** Cuts out hands that the user points at, for pictures in which [FigureHandFinder] sees none. */
-class HandTracer(private val image: RgbaImage, private val cx: Int, private val cy: Int, ignore: List<Box> = emptyList()) {
-    private val shapes = FigureHandFinder.Shapes(image, cx, cy, ignore)
-    private val w = image.width
-
-    /** What lies inside a line drawn around it. The dial that shows between is left out. */
-    fun loop(points: List<Pair<Float, Float>>): Mask {
-        val inside = Mask(w, image.height)
-        for (y in 0 until image.height) {
-            // Where the line crosses this row, and in which direction.
-            val crossings = points.indices.mapNotNull { i ->
-                val (x0, y0) = points[i]
-                val (x1, y1) = points[(i + 1) % points.size]
-                if ((y0 <= y) == (y1 <= y)) null else x0 + (y - y0) / (y1 - y0) * (x1 - x0) to if (y1 > y0) 1 else -1
-            }.sortedBy { it.first }
-            var turns = 0
-            for ((from, to) in crossings.zipWithNext()) {
-                turns += from.second
-                if (turns != 0) for (x in ceil(from.first).toInt().coerceAtLeast(0)..to.first.toInt().coerceAtMost(w - 1)) inside.bits[y * w + x] = true
-            }
-        }
-        val solid = inside.bits.indices.filter { inside.bits[it] && shapes.solid[it] }
-        // On a busy dial everything or nothing stands out. Then the line itself is the shape.
-        if (solid.size < inside.bits.count { it } / 10) return inside
-        return Mask(w, image.height).also { m -> solid.forEach { m.bits[it] = true } }
-    }
-
-    /** The evenly coloured piece at a point, such as one finger. Null on the empty dial. */
-    fun piece(x: Int, y: Int): Mask? {
-        val start = y * w + x
-        if (!image.contains(x, y) || !shapes.solid[start]) return null
-        val found = Mask(w, image.height)
-        val queue = ArrayDeque(listOf(start))
-        found.bits[start] = true
-        while (queue.isNotEmpty()) {
-            val i = queue.removeFirst()
-            for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
-                val j = i + dy * w + dx
-                if (!image.contains(i % w + dx, i / w + dy) || found.bits[j] || !shapes.solid[j] || colorDistance(image.argb[j], image.argb[start]) > 60) continue
-                found.bits[j] = true
-                queue += j
-            }
-        }
-        return found
-    }
-
-    /** Turns the chosen pixels into a hand. An arm that is not in the picture is drawn like the one of the [other] hand. */
-    fun hand(chosen: Mask, other: HandCut?): HandPose? {
-        fun radius(i: Int) = hypot((i % w - cx).toDouble(), (i / w - cy).toDouble())
-        val pixels = chosen.bits.indices.filter { chosen.bits[it] }
-        if (pixels.size < 60) return null
-        val tip = pixels.maxBy { radius(it) }
-        if (radius(tip) < 20) return null
-        val near = pixels.minOf { radius(it) }
-        val root = pixels.filter { radius(it) < near + 6 }
-        val end = pixels.filter { radius(it) in near + 4..near + 12 }
-        val measured = (end.size / 9.0).roundToInt()
-        val shown = near < w * 0.13 && measured in 3..(w * 0.07).toInt()
-        val outline = pixels.sortedBy { image.argb[it].let { c -> c.r + c.g + c.b } }.take(pixels.size / 12 + 1)
-        return HandPose(
-            (atan2((tip % w - cx).toDouble(), (cy - tip / w).toDouble()) * 180 / PI).mod(360.0), radius(tip).roundToInt(), 7, 0,
-            HandCut(
-                shapes.withOutline(pixels), root.sumOf { it % w } / root.size, root.sumOf { it / w } / root.size,
-                if (shown) measured else other?.width ?: (w * 0.032).roundToInt(),
-                if (shown) shapes.middle(end) else other?.color ?: shapes.middle(outline),
-            ),
-        )
-    }
+    fun withArm(width: Int = this.width, color: Int = this.color) = HandCut(pixels, rootX, rootY, width, color, hidden, hiddenColor)
 }
 
 /**
@@ -200,10 +132,10 @@ object FigureHandFinder {
         fun without(hand: Mask): RgbaImage {
             val others = Mask(w, image.height).also { m -> for (i in 0 until size) m.bits[i] = solid[i] && !hand.bits[i] }
             // Soft edges and shadows of the hand are not the dial either.
-            val far = hand.grown(10)
+            val far = hand.grown(18)
             val empty = Inpainter.fillSmooth(image, Mask(w, image.height).also { m -> for (i in 0 until size) m.bits[i] = !smooth[i] || far.bits[i] })
             val hole = hand.grown(2)
-            for (i in 0 until size) if (far.bits[i] && smooth[i]) hole.bits[i] = true
+            val away = hand.away()
             val close = hand.grown(4)
             val parts = parts(others)
             val body = parts.filter { part -> part.any { radius(it) < w * 0.065 } }
@@ -211,11 +143,14 @@ object FigureHandFinder {
             // Bits of the hand's own outline that were not cut out with it.
             for (part in parts) if (part.all { close.bits[it] }) part.forEach { others.bits[it] = false; hole.bits[it] = true }
             val out = image.copy()
+            // A shadow fades out, and so does what replaces it.
+            for (i in 0 until size) if (far.bits[i] && smooth[i]) out.argb[i] = blend(image.argb[i], empty.argb[i], ((18 - away[i]) / 8).coerceIn(0.0, 1.0))
             val stump = Mask(w, image.height)
+            // A line that no longer has anything beside it is not an outline.
+            val firm = Mask(w, image.height).also { m -> for (i in 0 until size) m.bits[i] = others.bits[i] || (outline.bits[i] && hand.bits[i] && light(i) < DARK) }.closed(1).wide(1.5)
             for (i in 0 until size) {
-                val c = image.argb[i]
                 // Where the hand met the body, the body keeps its own outline.
-                val kept = others.bits[i] || (outline.bits[i] && hand.bits[i] && maxOf(c.r, c.g, c.b) < DARK)
+                val kept = others.bits[i] || (firm.bits[i] && outline.bits[i] && light(i) < DARK)
                 if (kept) { hole.bits[i] = false; stump.bits[i] = !others.bits[i] }
                 if (hole.bits[i]) out.argb[i] = empty.argb[i]
             }
@@ -225,11 +160,17 @@ object FigureHandFinder {
                 val touching = intArrayOf(i - 1, i + 1, i - w, i + w).filter { it in 0 until size && stump.bits[it] }
                 if (touching.isEmpty()) continue
                 val share = touching.size / 4.0
-                fun mix(channel: (Int) -> Int) = (channel(empty.argb[i]) * (1 - share) + channel(image.argb[touching.first()]) * share).roundToInt()
-                out.argb[i] = argbOf(255, mix { it.r }, mix { it.g }, mix { it.b })
+                out.argb[i] = blend(empty.argb[i], image.argb[touching.first()], share)
             }
             complete(out, hand, parts)
             return out
+        }
+
+        private fun light(i: Int) = image.argb[i].let { maxOf(it.r, it.g, it.b) }
+
+        private fun blend(from: Int, to: Int, share: Double): Int {
+            fun mix(channel: (Int) -> Int) = (channel(from) * (1 - share) + channel(to) * share).roundToInt()
+            return argbOf(255, mix { it.r }, mix { it.g }, mix { it.b })
         }
 
         /** A numeral that looks the same mirrored, like 0 or 8, gets the part behind the hand back from its other side. */
@@ -238,7 +179,7 @@ object FigureHandFinder {
             for (part in parts) {
                 val x0 = part.minOf { it % w }; val x1 = part.maxOf { it % w }
                 val y0 = part.minOf { it / w }; val y1 = part.maxOf { it / w }
-                if (part.size < 40 || x1 - x0 > w * 0.2 || y1 - y0 > w * 0.2 || part.none { near.bits[it] }) continue
+                if (part.size < 40 || y1 - y0 < w * 0.045 || x1 - x0 > w * 0.2 || y1 - y0 > w * 0.2 || part.none { near.bits[it] }) continue
                 val shape = Mask(w, image.height).also { m -> part.forEach { m.bits[it] = true } }
                 // The hand may cover one side entirely, so the numeral can be wider or taller than what shows of it.
                 val spareX = (x1 - x0) / 2
@@ -262,7 +203,7 @@ object FigureHandFinder {
         }
 
         /** The connected pieces of [area]. */
-        private fun parts(area: Mask): List<List<Int>> {
+        fun parts(area: Mask): List<List<Int>> {
             val seen = BooleanArray(size)
             return (0 until size).mapNotNull { first ->
                 if (!area.bits[first] || seen[first]) return@mapNotNull null
