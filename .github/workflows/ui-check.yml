@@ -34,7 +34,7 @@ jobs:
             for i in $(seq 40); do curl -fsSIL -o /dev/null "https://github.com/$GITHUB_REPOSITORY/releases/download/build-$(cat ci/release)/AmazWatch.apk" && break; sleep 10; done
             curl -fsSL -o app.apk "https://github.com/$GITHUB_REPOSITORY/releases/download/build-$(cat ci/release)/AmazWatch.apk"
           else
-            GALLERY_BRANCH=$(cat ci/gallery) VERSION_CODE=$(cat ci/build) ./gradlew --no-daemon -q :core:test :app:assembleRelease
+            GALLERY_BRANCH=$(cat ci/gallery) VERSION_CODE=$(cat ci/build) ./gradlew --no-daemon -q :core:test :app:assembleRelease || { grep -h -A6 "<failure" core/build/test-results/test/*.xml; exit 1; }
             cp app/build/outputs/apk/release/app-release.apk app.apk
           fi
           sha256sum app.apk
