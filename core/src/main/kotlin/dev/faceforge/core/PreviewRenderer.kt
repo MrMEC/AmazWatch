@@ -27,6 +27,7 @@ object PreviewRenderer {
         /** Seconds since the animations started. */
         time: Double = 0.0,
     ): RgbaImage {
+        if (layout.cycles.isNotEmpty()) return render(layout.showing().let { it.copy(targets = emptyList()) }, assets, spec, hour, minute, second, time)
         if (layout.flippedAt(hour ?: 10)) return render(layout.copy(flipByTime = false), assets.mirrored(layout, spec.screenSize), spec, hour, minute, second, time)
         val out = assets.background.copy()
         assets.motion?.let { out.draw(it.at(time), it.x, it.y) }

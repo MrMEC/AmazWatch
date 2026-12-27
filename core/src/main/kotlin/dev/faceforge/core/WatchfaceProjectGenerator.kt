@@ -105,7 +105,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
           "vender": "AmazWatch",
           "description": "Made with AmazWatch"
         },
-        "permissions": [${((layout.texts.map { it.kind } + layout.meters.map { it.kind }).map { it?.permission } + layout.targets.map { it.app.permission }).filterNotNull().distinct().joinToString { quote(it) }}],
+        "permissions": [${((layout.texts.map { it.kind } + layout.meters.map { it.kind }).map { it?.permission } + layout.targets.map { it.app?.permission }).filterNotNull().distinct().joinToString { quote(it) }}],
         "runtime": {
           "apiVersion": { "compatible": "${spec.apiCompatible}", "target": "${spec.apiTarget}", "minVersion": "${spec.apiMin}" }
         },
@@ -162,7 +162,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             set.minus?.let { out["${element.id}_minus.png"] = it }
             set.noData?.let { out["${element.id}_none.png"] = it }
         }
-        for (target in layout.targets) if (target.app.screen != null) out["${target.id}.png"] = RgbaImage(target.box.w, target.box.h)
+        for (target in layout.targets) if (target.app?.screen != null || target.app == null) out["${target.id}.png"] = RgbaImage(target.box.w, target.box.h)
         return out
     }
 
@@ -185,6 +185,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         js.line("  const NORMAL = hmUI.show_level.ONLY_NORMAL")
         // Zepp's docs spell this ONAL_AOD; other working faces use ONLY_AOD. Accept either.
         js.line("  const AOD = hmUI.show_level.ONAL_AOD || hmUI.show_level.ONLY_AOD")
+        js.steps(layout)
         val other = flipped(layout, assets)
         /** Names of the widgets as made, and of their mirrored twins. */
         val made = mutableListOf<String>()
@@ -193,7 +194,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             js.widget("IMG", "x: 0", "y: 0", "w: ${spec.screenSize}", "h: ${spec.screenSize}", "src: '$file.png'", "show_level: NORMAL", name = name)
         /** Makes a widget, and a second one when it looks different while the face is flipped. */
         fun both(id: String, twin: Boolean, make: (suffix: String, name: String?) -> Unit) {
-            if (!twin) return make("", null)
+            if (!twin) return make("", "made_$id".takeIf { layout.ownerOf(id) != null })
             made += "made_$id"; twins += "flipped_$id"
             make("", made.last()); make(FLIPPED, twins.last())
         }
@@ -227,29 +228,33 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             }
             if (id == WatchfaceLayout.HOUR) assets.head?.let { image(HEAD, it) }
         }
-        layout.targets.forEach { js.target(it) }
-        js.flip(made, twins)
+        // What opens an app lies on top, so it can be inside an area that goes through values.
+        layout.targets.sortedBy { it.app != null }.forEach { js.target(it) }
+        js.flip(made, twins, layout)
         js.fit(layout, assets)
         js.distances(layout.texts)
-        js.temperatures(layout.texts)
+        js.temperatures(layout)
         js.fronts(layout.texts, assets)
         js.secondTimes(layout.texts)
         js.seconds(layout.meters.filter { it.kind == null }, assets)
+        js.present(layout, assets, made)
         js.line("},")
         js.append("onDestroy() {}")
         return js.toString()
     }
 
     /** Shows the pictures as made or their mirrored twins. Both are on the watch, because it cannot mirror a picture itself. */
-    private fun StringBuilder.flip(made: List<String>, twins: List<String>) {
+    private fun StringBuilder.flip(made: List<String>, twins: List<String>, layout: WatchfaceLayout) {
         if (made.isEmpty()) return
         line("  const today = hmSensor.createSensor(hmSensor.id.TIME)")
-        line("  const made = ${made.joinToString(", ", "[", "]")}")
-        line("  const flipped = ${twins.joinToString(", ", "[", "]")}")
+        fun ownerOf(name: String) = layout.ownerOf(name.substringAfter('_'))
+        line("  const made = ${made.filter { ownerOf(it) == null }.joinToString(", ", "[", "]")}")
+        line("  const flipped = ${twins.filter { ownerOf(it) == null }.joinToString(", ", "[", "]")}")
         line("  const flip = () => {")
         line("    const on = today.hour % 12 < ${WatchfaceLayout.FLIP_UNTIL}")
         line("    made.forEach(w => w.setProperty(hmUI.prop.VISIBLE, !on))")
         line("    flipped.forEach(w => w.setProperty(hmUI.prop.VISIBLE, on))")
+        for (name in made + twins) ownerOf(name)?.let { line("    $name.setProperty(hmUI.prop.VISIBLE, ${if (name in made) "!on" else "on"} && showing.${it.id})") }
         line("  }")
         line("  flip()")
         // Also while the screen is dimmed, where the hands stay visible.
@@ -269,12 +274,58 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
 
     private fun StringBuilder.target(target: TouchTarget) {
         val place = target.box.let { arrayOf("x: ${it.x}", "y: ${it.y}", "w: ${it.w}", "h: ${it.h}") }
-        val screen = target.app.screen ?: return widget("IMG_CLICK", *place, "type: hmUI.data_type.${target.app.dataType}", "show_level: NORMAL")
+        if (target.app != null && target.app.screen == null) {
+            return widget("IMG_CLICK", *place, "type: hmUI.data_type.${target.app.dataType}", "show_level: NORMAL", name = target.id)
+        }
+        val action = if (target.app == null) "next_${target.id} && next_${target.id}()" else "hmApp.startApp({ url: '${target.app.screen}', native: true })"
         // A button needs pictures. These are empty, so the face looks the same with it.
         widget(
             "BUTTON", *place, "text: ''", "normal_src: '${target.id}.png'", "press_src: '${target.id}.png'",
-            "click_func: () => { hmApp.startApp({ url: '$screen', native: true }) }", "show_level: NORMAL",
+            "click_func: () => { $action }", "show_level: NORMAL", name = target.id,
         )
+    }
+
+    /** Which value of each cycle shows. The watch makes the face anew after an app closes, so it is kept outside of the face. */
+    private fun StringBuilder.steps(layout: WatchfaceLayout) {
+        val cycles = layout.targets.filter { it.app == null }
+        if (cycles.isEmpty()) return
+        line("  const showing = {}")
+        line("  const saved = typeof hmFS !== 'undefined' && hmFS.SysProGetInt && hmFS.SysProSetInt ? hmFS : null")
+        for (target in cycles) {
+            val id = target.id
+            val steps = layout.steps(target)
+            if (steps.size < 2) { line("  const next_$id = null"); continue }
+            line("  const steps_$id = ${steps.joinToString(", ", "[", "]") { "'${it.id}'" }}")
+            line("  let at_$id = Math.abs(saved && saved.SysProGetInt('amazwatch_$id') || 0) % ${steps.size}")
+            line("  const mark_$id = () => steps_$id.forEach((step, i) => { showing[step] = i === at_$id })")
+            line("  const next_$id = () => {")
+            line("    at_$id = (at_$id + 1) % ${steps.size}")
+            line("    saved && saved.SysProSetInt('amazwatch_$id', at_$id)")
+            line("    mark_$id()")
+            line("    present()")
+            line("  }")
+            line("  mark_$id()")
+        }
+    }
+
+    /** Shows the parts of the values that are on, and hides those of the others. */
+    private fun StringBuilder.present(layout: WatchfaceLayout, assets: FaceAssets, made: List<String>) {
+        if (layout.cycles.isEmpty()) return
+        line("  const present = () => {")
+        fun show(name: String, owner: TextElement?) { if (owner != null) line("    $name.setProperty(hmUI.prop.VISIBLE, showing.${owner.id})") }
+        for (text in layout.texts) {
+            val owner = layout.ownerOf(text.id)
+            if (text.kind != ComplicationKind.TEMPERATURE) show(text.id, owner)
+            if (text.hasCaption && text.captionStyle.before) show("${text.id}Front", owner)
+        }
+        layout.meters.filter { it.id in assets.meters }.forEach { show(it.id, layout.ownerOf(it.id)) }
+        layout.images.forEach { if ("made_${it.id}" !in made) show("made_${it.id}", layout.ownerOf(it.id)) }
+        layout.targets.forEach { show(it.id, layout.ownerOf(it.id)) }
+        if (layout.texts.any { it.kind == ComplicationKind.TEMPERATURE }) line("    degrees()")
+        if (made.isNotEmpty()) line("    flip()")
+        line("  }")
+        line("  present()")
+        widget("WIDGET_DELEGATE", "resume_call: present")
     }
 
     private fun StringBuilder.text(element: TextElement, set: GlyphSet, always: Boolean, shift: Int): Unit = when (element.kind) {
@@ -411,7 +462,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         if (kind == ComplicationKind.SUNRISE || kind == ComplicationKind.SUNSET) options += "padding: true"
         if (set.noData != null) options += "invalid_image: '${element.id}_none.png'"
         options += "show_level: NORMAL"
-        widget("TEXT_IMG", *options.toTypedArray(), name = element.id.takeIf { kind.dataType == null || kind == ComplicationKind.TEMPERATURE })
+        widget("TEXT_IMG", *options.toTypedArray(), name = element.id)
         // The watch only shows the unit of its own settings. This one takes over when the face has the other unit.
         if (kind == ComplicationKind.TEMPERATURE) widget("TEXT_IMG", *options.map { if (it.startsWith("type: ")) "text: ''" else it }.toTypedArray(), name = "${element.id}Converted")
     }
@@ -475,8 +526,8 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
     }
 
     /** In the unit chosen for the face. Without a temperature or a unit from the watch, the watch's own text stays. */
-    private fun StringBuilder.temperatures(texts: List<TextElement>) {
-        val shown = texts.filter { it.kind == ComplicationKind.TEMPERATURE }
+    private fun StringBuilder.temperatures(layout: WatchfaceLayout) {
+        val shown = layout.texts.filter { it.kind == ComplicationKind.TEMPERATURE }
         if (shown.isEmpty()) return
         line("  const sky = hmSensor.createSensor(hmSensor.id.WEATHER)")
         line("  const degrees = () => {")
@@ -487,8 +538,9 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             val converted = if (text.fahrenheit) "now * 9 / 5 + 32" else "(now - 32) * 5 / 9"
             line("    const swap_${text.id} = known && unit ${if (text.fahrenheit) "!==" else "==="} 1")
             line("    if (swap_${text.id}) ${text.id}Converted.setProperty(hmUI.prop.TEXT, Math.round($converted) + 'u')")
-            line("    ${text.id}Converted.setProperty(hmUI.prop.VISIBLE, swap_${text.id})")
-            line("    ${text.id}.setProperty(hmUI.prop.VISIBLE, !swap_${text.id})")
+            val on = if (layout.ownerOf(text.id) != null) " && showing.${text.id}" else ""
+            line("    ${text.id}Converted.setProperty(hmUI.prop.VISIBLE, swap_${text.id}$on)")
+            line("    ${text.id}.setProperty(hmUI.prop.VISIBLE, !swap_${text.id}$on)")
         }
         line("  }")
         line("  degrees()")

@@ -768,6 +768,43 @@ class PipelineTest {
         }
     }
 
+    @Test fun cyclesThroughValues() {
+        val kinds = listOf(ComplicationKind.BATTERY, ComplicationKind.STEPS, ComplicationKind.TEMPERATURE)
+        val texts = kinds.mapIndexed { i, kind -> TextElement(kind.name.lowercase(), kind, Box(100 + i * 90, 300, 80, 30), -1).captioned(if (i == 1) "STEPS" else "").captioned(CaptionStyle(before = true)) }
+        val bar = Meter("meter0", ComplicationKind.BATTERY, MeterShape.Bar(Box(100, 340, 80, 8), false), -1, -0x1000000, 0.5)
+        val icon = ImageLayer("image1", Box(60, 60, 20, 20), Clip(listOf(RgbaImage(20, 20, IntArray(400) { argbOf(255, 200, 30, 30) })), 0, false), showsWith = "steps")
+        val start = WatchfaceLayout(
+            "Cycle", texts = texts, meters = listOf(bar), images = listOf(icon), hands = AnalogHands(233, 233, HandPose(300.0, 100, 6), HandPose(60.0, 150, 4), null),
+            targets = listOf(
+                TouchTarget("target_1", Box(200, 100, 90, 90), null), TouchTarget("target_2", Box(10, 200, 50, 50), WatchApp.BATTERY),
+                TouchTarget("target_3", Box(190, 290, 80, 50), WatchApp.WORKOUT), TouchTarget("target_4", Box(400, 200, 50, 50), WatchApp.ALARM),
+            ),
+        )
+        assertEquals(start, start.showing())
+        val layout = texts.fold(start) { all, text -> all.cycled("target_1", text.id) }
+        assertEquals(listOf(null, "battery", "steps", null), layout.targets.map { it.showsWith })
+        fun ids(shown: Map<String, String>) = layout.showing(shown).let { l -> (l.texts.map { it.id } + l.meters.map { it.id } + l.images.map { it.id } + l.targets.map { it.id }) }
+        val first = ids(emptyMap())
+        assertEquals(listOf("battery", "meter0", "target_1", "target_2", "target_4"), first)
+        var shown = layout.next(layout.targets[0], emptyMap())
+        assertEquals(listOf("steps", "image1", "target_1", "target_3", "target_4"), ids(shown))
+        shown = layout.next(layout.targets[0], shown)
+        assertEquals(listOf("temperature", "target_1", "target_4"), ids(shown))
+        assertEquals(first, ids(layout.next(layout.targets[0], shown)))
+        val together = layout.inOnePlace(layout.targets[0])
+        assertEquals(1, together.texts.map { it.box.centerX }.distinct().size)
+        assertEquals(together.texts[1].box.x - layout.texts[1].box.x, together.targets[2].box.x - 190)
+        for (flip in listOf(false, true)) {
+            val face = together.copy(flipByTime = flip)
+            val assets = FaceBuilder(spec, awt).build(dial(10, 9, 36), face, true, -1)
+            assertTrue(PreviewRenderer.render(face, assets, spec).argb.contentEquals(PreviewRenderer.render(face.showing().copy(targets = emptyList()), assets, spec).argb))
+            val dir = File(out, "cycle-$flip")
+            WatchfaceProjectGenerator(spec).writeProject(face, assets, 7_000_000, dir)
+            val script = dir.walk().first { it.name == "index.js" && it.parentFile.name == "watchface" }.readText()
+            assertTrue(script.lines().none { it.trim().startsWith("[") || it.trim().startsWith("(") })
+        }
+    }
+
     @Test fun opensAppsFromTouchTargets() {
         val targets = WatchApp.entries.mapIndexed { i, app -> TouchTarget("target_$i", Box(i * 10, 60 + i, 90, 50 + i), app) }
         val text = TextElement("steps", ComplicationKind.STEPS, Box(180, 200, 90, 30), -1)
@@ -781,7 +818,7 @@ class PipelineTest {
         for (app in WatchApp.entries) assertTrue((app.dataType == null) != (app.screen == null) && (app.screen?.let { "url: '$it'" } ?: "type: hmUI.data_type.${app.dataType}") in script, app.label)
         assertTrue(script.lastIndexOf("widget.TEXT_IMG") < script.indexOf("widget.IMG_CLICK"), "above the values")
         for ((target, picture) in targets.map { it to WatchfaceProjectGenerator(spec).imageFiles(layout, assets)["${it.id}.png"] }) {
-            assertEquals(target.app.screen != null, picture != null)
+            assertEquals(target.app?.screen != null, picture != null)
             if (picture != null) assertTrue(picture.width == target.box.w && picture.height == target.box.h && picture.argb.all { it == 0 })
         }
         assertEquals(1, Regex("data:user.hd.step").findAll(dir.walk().first { it.name == "app.json" }.readText()).count())
