@@ -49,6 +49,22 @@ class ZpkPackager(private val generator: WatchfaceProjectGenerator, private val 
             return out.toByteArray()
         }
 
+        /** The picture a face shows in the watch's own list of faces. */
+        fun picture(packages: Packages): RgbaImage? = runCatching {
+            val images = HashMap<String, ByteArray>()
+            var about = ""
+            ZipInputStream(packages.deviceZip.inputStream()).use { input ->
+                while (true) {
+                    val entry = input.nextEntry ?: break
+                    if (entry.name == "app.json") about = String(input.readBytes())
+                    else if (entry.name.startsWith("assets/") && entry.name.endsWith(".png")) images[entry.name] = input.readBytes()
+                }
+            }
+            val icon = Regex("\"icon\"\\s*:\\s*\"([^\"]+)\"").find(about)?.groupValues?.get(1) ?: return null
+            // Some packages keep the pictures for each watch in a folder of its own.
+            images["assets/$icon"]?.let(TgaDecoder::decode) ?: images.entries.firstOrNull { it.key.endsWith("/$icon") }?.let { TgaDecoder.decode(it.value) }
+        }.getOrNull()
+
         /**
          * Sorts out a face file from elsewhere. Makers share the whole .zpk, only the device part, or a zip
          * around either of them.

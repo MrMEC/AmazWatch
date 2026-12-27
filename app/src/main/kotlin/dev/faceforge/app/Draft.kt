@@ -1,0 +1,122 @@
+package dev.faceforge.app
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import dev.faceforge.core.AnalogHands
+import dev.faceforge.core.Box
+import dev.faceforge.core.ComplicationKind
+import dev.faceforge.core.FontStyle
+import dev.faceforge.core.HandCut
+import dev.faceforge.core.HandPose
+import dev.faceforge.core.Mask
+import dev.faceforge.core.Meter
+import dev.faceforge.core.MeterShape
+import dev.faceforge.core.RgbaImage
+import dev.faceforge.core.TextElement
+import dev.faceforge.core.WatchfaceLayout
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.util.Base64
+import java.util.BitSet
+
+/** Everything the editor needs to open a made face again. Kept with the face in My Items. */
+class Draft(val picture: RgbaImage, val layout: WatchfaceLayout, val liftHands: Boolean, val handColor: Int) {
+
+    fun toBytes(): ByteArray {
+        val png = ByteArrayOutputStream().also { picture.toBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        return JSONObject().put("picture", base64(png)).put("layout", layout.toJson()).put("liftHands", liftHands).put("handColor", handColor)
+            .toString().toByteArray()
+    }
+
+    companion object {
+        fun of(bytes: ByteArray): Draft {
+            val json = JSONObject(String(bytes))
+            val png = bytes(json.getString("picture"))
+            val options = BitmapFactory.Options().apply { inScaled = false }
+            val picture = requireNotNull(BitmapFactory.decodeByteArray(png, 0, png.size, options)) { "The saved picture is damaged." }
+            return Draft(picture.toRgba(), layout(json.getJSONObject("layout")), json.getBoolean("liftHands"), json.getInt("handColor"))
+        }
+    }
+}
+
+private fun base64(bytes: ByteArray) = Base64.getEncoder().encodeToString(bytes)
+private fun bytes(text: String): ByteArray = Base64.getDecoder().decode(text)
+
+private fun <T> JSONArray.all(item: JSONArray.(Int) -> T): List<T> = (0 until length()).map { item(it) }
+private fun JSONObject.kind() = if (isNull("kind")) null else ComplicationKind.valueOf(getString("kind"))
+
+private fun WatchfaceLayout.toJson(): JSONObject = JSONObject()
+    .put("name", name).put("alwaysOn", alwaysOnDisplay)
+    .put("texts", JSONArray(texts.map { it.toJson() })).put("meters", JSONArray(meters.map { it.toJson() }))
+    .put("hands", hands?.let {
+        JSONObject().put("x", it.centerX).put("y", it.centerY)
+            .put("hour", it.hour?.toJson()).put("minute", it.minute?.toJson()).put("second", it.second?.toJson())
+    })
+
+private fun layout(json: JSONObject) = WatchfaceLayout(
+    json.getString("name"), json.getJSONArray("texts").all { text(getJSONObject(it)) },
+    json.optJSONObject("hands")?.let {
+        AnalogHands(it.getInt("x"), it.getInt("y"), it.optJSONObject("hour")?.let(::pose), it.optJSONObject("minute")?.let(::pose), it.optJSONObject("second")?.let(::pose))
+    },
+    json.getJSONArray("meters").all { meter(getJSONObject(it)) }, json.getBoolean("alwaysOn"),
+)
+
+private fun Box.toJson() = JSONArray(listOf(x, y, w, h))
+private fun box(json: JSONArray) = Box(json.getInt(0), json.getInt(1), json.getInt(2), json.getInt(3))
+
+private fun TextElement.toJson() = JSONObject()
+    .put("id", id).put("kind", kind?.name).put("box", box.toJson()).put("color", color).put("font", font.name).put("confidence", confidence.toDouble())
+    .put("typeface", typeface).put("typefaces", JSONArray(typefaces)).put("read", read).put("fromLeft", fromLeft)
+
+private fun text(json: JSONObject) = TextElement(
+    json.getString("id"), json.kind(), box(json.getJSONArray("box")), json.getInt("color"), FontStyle.valueOf(json.getString("font")),
+    json.getDouble("confidence").toFloat(), json.optString("typeface").ifEmpty { null }, json.getJSONArray("typefaces").all { getString(it) },
+    json.getString("read"), json.getBoolean("fromLeft"),
+)
+
+private fun HandPose.toJson() = JSONObject()
+    .put("angle", angle).put("length", length).put("halfWidth", halfWidth).put("tail", tail).put("cut", cut?.toJson()).put("size", size)
+
+private fun pose(json: JSONObject) = HandPose(
+    json.getDouble("angle"), json.getInt("length"), json.getInt("halfWidth"), json.getInt("tail"), json.optJSONObject("cut")?.let(::cut), json.getDouble("size"),
+)
+
+private fun HandCut.toJson() = JSONObject()
+    .put("pixels", pixels.toJson()).put("x", rootX).put("y", rootY).put("width", width).put("color", color)
+    .put("hidden", hidden?.toJson()).put("hiddenColor", hiddenColor)
+
+private fun cut(json: JSONObject) = HandCut(
+    mask(json.getJSONObject("pixels")), json.getInt("x"), json.getInt("y"), json.getInt("width"), json.getInt("color"),
+    json.optJSONObject("hidden")?.let(::mask), json.getInt("hiddenColor"),
+)
+
+private fun Mask.toJson(): JSONObject {
+    val set = BitSet(bits.size)
+    bits.forEachIndexed { i, on -> if (on) set.set(i) }
+    return JSONObject().put("width", width).put("height", height).put("bits", base64(set.toByteArray()))
+}
+
+private fun mask(json: JSONObject) = Mask(json.getInt("width"), json.getInt("height")).also { mask ->
+    val set = BitSet.valueOf(bytes(json.getString("bits")))
+    for (i in mask.bits.indices) mask.bits[i] = set[i]
+}
+
+private fun Meter.toJson() = JSONObject()
+    .put("id", id).put("kind", kind?.name).put("lit", lit).put("unlit", unlit).put("filled", filled).put("confidence", confidence.toDouble())
+    .apply {
+        when (val s = shape) {
+            is MeterShape.Blocks -> put("blocks", JSONArray(s.cells.map { it.toJson() }))
+            is MeterShape.Bar -> put("bar", s.box.toJson()).put("vertical", s.vertical)
+            is MeterShape.Arc -> put("arc", JSONArray(listOf(s.centerX, s.centerY, s.radius, s.start, s.sweep, s.width)))
+        }
+    }
+
+private fun meter(json: JSONObject): Meter {
+    val shape = json.optJSONArray("blocks")?.let { MeterShape.Blocks(it.all { i -> box(getJSONArray(i)) }) }
+        ?: json.optJSONArray("bar")?.let { MeterShape.Bar(box(it), json.getBoolean("vertical")) }
+        ?: json.getJSONArray("arc").all { getInt(it) }.let { MeterShape.Arc(it[0], it[1], it[2], it[3], it[4], it[5]) }
+    return Meter(
+        json.getString("id"), json.kind(), shape, json.getInt("lit"), json.getInt("unlit"), json.getDouble("filled"), json.getDouble("confidence").toFloat(),
+    )
+}

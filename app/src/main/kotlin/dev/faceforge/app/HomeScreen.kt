@@ -71,6 +71,16 @@ fun HomeScreen(state: FaceState, model: FaceViewModel, tab: Tab, grids: Map<Tab,
             dismissButton = { TextButton(onClick = { askSource = false; faceFolder.launch(null) }) { Text("Folder") } },
         )
     }
+    var removing by remember { mutableStateOf<GalleryFace?>(null) }
+    removing?.let { face ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text("Remove ${face.name}?") },
+            text = { Text("It stays on your watch.") },
+            confirmButton = { TextButton(onClick = { removing = null; model.removeFromItems(face.id) }) { Text("Remove") } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
+        )
+    }
     val columns by model.preferences.columns.collectAsStateWithLifecycle()
     val favorites by model.library.favorites.collectAsStateWithLifecycle()
     val items by model.library.items.collectAsStateWithLifecycle()
@@ -115,6 +125,10 @@ fun HomeScreen(state: FaceState, model: FaceViewModel, tab: Tab, grids: Map<Tab,
             Tab.CREATE -> CreatePage(space, model)
             Tab.ITEMS -> FaceGrid(
                 shown(items.map { it.face }), favorites, columns, grids.getValue(tab), space, model, { face -> model.reopen(items.first { it.face.id == face.id }) },
+                actions = { face ->
+                    IconButton(onClick = { model.edit(face) }) { Icon(painterResource(R.drawable.ic_edit), "Edit ${face.name}") }
+                    IconButton(onClick = { removing = face }) { Icon(painterResource(R.drawable.ic_delete), "Remove ${face.name}") }
+                },
             ) {
                 ListHeader("My Items", "No faces yet".takeIf { items.isEmpty() }) {
                     OutlinedButton(onClick = { askSource = true }, modifier = Modifier.fillMaxWidth()) { Text("Install a downloaded face") }

@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -92,7 +93,12 @@ data class FaceState(
     val showLinks: Boolean = false,
     /** What the face on the install screen is called in My Items. */
     val itemId: String? = null,
-)
+    /** The face from My Items that is being edited. */
+    val origin: GalleryFace? = null,
+) {
+    /** Whose face is on the install screen; null for a new one from a screenshot. */
+    val maker get() = chosen ?: origin
+}
 
 class FaceViewModel(application: Application) : AndroidViewModel(application) {
     val spec = DeviceSpec.GTR_4
@@ -113,7 +119,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     val tabs: StateFlow<List<Tab>> = mutableTabs.asStateFlow()
 
     /** The face Zepp can fetch right now. It outlives the install screen. */
-    private class Offered(val item: Library.Item, val zpk: ByteArray, val picture: Bitmap?)
+    private class Offered(val item: Library.Item, val zpk: ByteArray, val picture: Bitmap?, val draft: ByteArray?)
     @Volatile private var offered: Offered? = null
 
     /** One id per imported screenshot: re-installing an edited face replaces the earlier version. */
@@ -139,15 +145,15 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---- my items
 
-    private fun offer(face: GalleryFace, version: String?, packages: ZpkPackager.Packages, picture: Bitmap?): String {
+    private fun offer(face: GalleryFace, version: String?, packages: ZpkPackager.Packages, picture: Bitmap?, draft: ByteArray? = null): String {
         val link = LocalInstall.offer(packages.zpk)
-        offered = Offered(Library.Item(face, version), packages.zpk, picture)
+        offered = Offered(Library.Item(face, version), packages.zpk, picture, draft)
         return link
     }
 
     private suspend fun keepOffered() {
         val now = offered ?: return
-        library.add(now.item, now.zpk, now.picture)
+        library.add(now.item, now.zpk, now.picture, now.draft)
         now.picture?.let { previews[now.item.face.id] = it }
     }
 
@@ -160,7 +166,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         val face = item.face
         val packages = ZpkPackager.open(library.zpk(face.id))
         val picture = previews[face.id] ?: preview(face)
-        val link = offer(face, item.version, packages, picture)
+        val link = offer(face, item.version, packages, picture, library.draft(face.id))
         mutable.update {
             it.copy(
                 step = Step.INSTALL, chosen = face, version = face.versions.firstOrNull { v -> v.name == item.version }, preview = picture,
@@ -168,6 +174,36 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
     }
+
+    /**
+     * A face made here opens as it was left. Any other face is finished code, so its picture becomes the start of a
+     * new face, and the original stays as it is.
+     */
+    fun edit(face: GalleryFace) = work("Opening ${face.name}") {
+        val draft = library.draft(face.id)?.let { saved -> withContext(Dispatchers.Default) { Draft.of(saved) } }
+        if (draft != null) {
+            projectKey = face.id.removePrefix(GalleryFace.MADE)
+            mutable.update {
+                fresh(it).copy(
+                    step = Step.EDIT, cropped = draft.picture, croppedBitmap = draft.picture.toBitmap(), layout = draft.layout,
+                    liftHands = draft.liftHands, handColor = draft.handColor, origin = face, busy = it.busy,
+                )
+            }
+            return@work
+        }
+        val picture = previews[face.id] ?: preview(face) ?: pictureInside(ZpkPackager.open(library.zpk(face.id)))
+            ?: throw IOException("This face has no picture to edit.")
+        projectKey = if (face.isMade) face.id.removePrefix(GalleryFace.MADE) else System.currentTimeMillis().toString()
+        mutable.update { fresh(it).copy(layout = WatchfaceLayout(face.name.take(30)), origin = face, busy = it.busy) }
+        if (face.isMade) {
+            // Made before drafts were kept. The picture is already cropped, so only its parts have to be found again.
+            detect(withContext(Dispatchers.Default) { cropToWatch(picture, CropTransform(), spec.screenSize.toFloat(), spec.screenSize) })
+        } else {
+            mutable.update { it.copy(step = Step.CROP, photo = picture) }
+        }
+    }
+
+    private suspend fun pictureInside(packages: ZpkPackager.Packages): Bitmap? = withContext(Dispatchers.Default) { ZpkPackager.picture(packages)?.toBitmap() }
 
     fun open(uri: Uri) = work("Opening image") {
         val photo = withContext(Dispatchers.IO) { loadScreenshot(getApplication<Application>().contentResolver, uri) }
@@ -179,14 +215,19 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         val photo = state.value.photo ?: return
         work("Detecting parts") {
             val image = withContext(Dispatchers.Default) { cropToWatch(photo, crop, window, spec.screenSize) }
-            mutable.update {
-                it.copy(
-                    step = Step.EDIT, cropped = image, croppedBitmap = image.toBitmap(), selection = null,
-                    layout = it.layout.copy(texts = emptyList(), hands = null, meters = emptyList()),
-                )
-            }
-            runDetector(OnDeviceDetector(spec), image)
+            detect(image)
         }
+    }
+
+    private suspend fun detect(image: RgbaImage) {
+        mutable.update {
+            it.copy(
+                step = Step.EDIT, cropped = image, croppedBitmap = image.toBitmap(), selection = null,
+                busy = "Detecting parts",
+                layout = it.layout.copy(texts = emptyList(), hands = null, meters = emptyList()),
+            )
+        }
+        runDetector(OnDeviceDetector(spec), image)
     }
 
     fun detectWithAi(apiKey: String) {
@@ -423,11 +464,12 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun openFaceFile(uri: Uri) = work("Opening the watch face") { showOwn(faceFiles.file(uri)) }
     fun openFaceFolder(tree: Uri) = work("Opening the watch face") { showOwn(faceFiles.folder(tree)) }
 
-    private fun showOwn(opened: FaceFiles.Opened) {
+    private suspend fun showOwn(opened: FaceFiles.Opened) {
         val face = GalleryFace("file-" + opened.sha256.take(16), opened.name, author = "", license = null, source = "", sha256 = null)
-        val link = offer(face, null, opened.packages, null)
+        val picture = pictureInside(opened.packages)
+        val link = offer(face, null, opened.packages, picture)
         mutable.update {
-            fresh(it).copy(step = Step.INSTALL, chosen = face, packages = opened.packages, qrText = link, busy = it.busy, itemId = face.id)
+            fresh(it).copy(step = Step.INSTALL, chosen = face, preview = picture, packages = opened.packages, qrText = link, busy = it.busy, itemId = face.id)
         }
     }
 
@@ -449,14 +491,15 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 File(folder, "fonts").apply { deleteRecursively(); mkdirs() }.let { to -> used.forEach { fonts.file(it).copyTo(File(to, "$it.ttf")) } }
                 val preview = PreviewRenderer.render(layout, assets, spec).toBitmap()
                 val zip = zipFolder(folder)
-                val face = GalleryFace(GalleryFace.MADE + projectKey, layout.name, author = "", license = null, source = "", sha256 = null)
-                val link = offer(face, null, packages, preview)
+                val face = GalleryFace(GalleryFace.MADE + projectKey, layout.name, now.origin?.author.orEmpty(), now.origin?.license, source = "", sha256 = null)
+                val link = offer(face, null, packages, preview, Draft(image, layout, now.liftHands, now.handColor).toBytes())
                 mutable.update {
                     it.copy(
                         step = Step.INSTALL, preview = preview, packages = packages, projectZip = zip, qrText = link, online = false, itemId = face.id,
                     )
                 }
             }
+            if (now.origin != null) keepOffered() // it came from My Items, so that is where the result belongs
         }
     }
 
@@ -472,7 +515,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun useOnlineLink() {
         val zpk = state.value.packages?.zpk ?: return
         work("Making an online link") {
-            val link = state.value.chosen?.takeIf { it.license != null }?.let(Gallery::onlineLink) ?: uploadTemporarily(zpk)
+            val link = state.value.chosen?.takeIf { it.isStored }?.let(Gallery::onlineLink) ?: uploadTemporarily(zpk)
             mutable.update { it.copy(qrText = link, online = true) }
         }
     }
@@ -480,7 +523,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun back() = if (state.value.picking != null) endPicking() else mutable.update {
         when (it.step) {
             Step.INSTALL -> if (it.chosen != null) fresh(it) else it.copy(step = Step.EDIT)
-            Step.EDIT -> it.copy(step = Step.CROP)
+            Step.EDIT -> if (it.photo != null) it.copy(step = Step.CROP) else fresh(it)
             else -> fresh(it)
         }
     }

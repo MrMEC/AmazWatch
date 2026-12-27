@@ -38,11 +38,17 @@ data class GalleryFace(
 
     val isLink get() = versions.isNotEmpty()
 
+    /** The gallery holds the file itself. */
+    val isStored get() = license != null && !isMade
+
     /** The line under the name. */
     val credit get() = author.ifEmpty { if (isMade) "Made by you" else "From your phone" }
 
     /** Made in this app from a screenshot. */
     val isMade get() = id.startsWith(MADE)
+
+    /** Other makers' faces are not uploaded anywhere: putting copies online is up to them. An edited copy names its maker too. */
+    val mayGoOnline get() = license != null || isMade && author.isEmpty()
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("author", author).put("license", license)
         .put("source", source).put("sha256", sha256).apply {
