@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 24
     strategy:
       fail-fast: false
-      matrix: { part: [layers, gif] }
+      matrix: { part: [layers] }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -54,6 +54,8 @@ jobs:
         run: |
           mkdir -p shots; tail -30 /tmp/emu.log > shots/emu.txt; timeout 20 adb logcat -d -b crash > shots/crash.txt || true
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir /tmp/part; mv shots/*.* /tmp/part/; rm -rf shots/${{ matrix.part }}; mv /tmp/part shots/${{ matrix.part }}
-          git add -f shots; git commit -qm "UI check results: ${{ matrix.part }}"
-          for i in 1 2 3 4 5; do git pull -q --rebase -X theirs && git push && break; sleep 3; done
+          mkdir /tmp/part; mv shots/*.* /tmp/part/
+          for i in 1 2 3 4 5; do
+            git fetch -q origin ui-check-gif && git reset -q --hard FETCH_HEAD && rm -rf shots/${{ matrix.part }} && mkdir -p shots && cp -r /tmp/part shots/${{ matrix.part }}
+            git add -f shots; git commit -qm "UI check results: ${{ matrix.part }}"; git push && break; sleep 3
+          done

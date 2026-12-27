@@ -456,14 +456,15 @@ def package(tag):
     z = zipfile.ZipFile(io.BytesIO(zipfile.ZipFile(io.BytesIO(data)).read("device.zip"))); say(tag, len(data), [n for n in z.namelist() if "assets" in n])
     return z.namelist(), z.read("watchface/index.js").decode()
 def top_of_page():
-    for _ in range(4): up()
+    for _ in range(4): sh("shell", "input", "swipe", "15", "900", "15", "1900", "200")  # beside the picture, which takes drags itself
+    time.sleep(1)
 def layers(): return [t for t in texts() if t.startswith("Move ") and t.endswith(" up")]
 if PART == "layers":
     files = art(); tap("Create"); shot("create"); tap("Start empty"); time.sleep(2); shot("empty"); check("Edit parts" in texts(), "starts without a screenshot")
     tap("Background"); choose(files, "dial.png"); shot("fit-background"); tap("Use as background"); time.sleep(3); shot("background")
     tap("Hour hand"); choose(files, "hour.jpg"); shot("hour"); down(); shot("hour-end"); check("Remove background" in texts(), "a photo of a hand can lose its background"); top_of_page()
     tap("Minute hand"); choose(files, "minute.png"); shot("minute"); down(); check("Turn 90°" in texts(), "a hand can be turned"); top_of_page()
-    tap("Image or GIF"); choose(files, "ball.gif"); top_of_page(); shot("gif"); check(any(t == "GIF 1" for t in texts()), "GIF is added"); moving("GIF moves in the editor")
+    tap("Image or GIF"); choose(files, "ball.gif"); shot("gif"); check(any(t == "GIF 1" for t in texts()), "GIF is added"); moving("GIF moves in the editor")
     tap("Layers"); time.sleep(1); shot("layers"); check(layers()[0] == "Move GIF 1 up", "GIF is on top")
     tap("Move GIF 1 down"); tap("Move GIF 1 down"); time.sleep(1); shot("layers-moved"); check(layers()[-1] == "Move GIF 1 up", "GIF is under both hands"); back()
     top_of_page(); head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
