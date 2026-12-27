@@ -37,10 +37,10 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         }
         if (fromPhoto && layout.texts.isNotEmpty()) {
             val mask = Mask(spec.screenSize, spec.screenSize)
-            layout.texts.forEach { mask.addText(it.box) }
+            layout.texts.forEach { mask.addText(source, it) }
             // Keeps the colour of a bar from running into the place of the text above it. Its blocks are drawn again below.
             layout.meters.forEach { if (it.shape !is MeterShape.Arc) mask.addBox(it.shape.bounds, grow = 2) }
-            clean = Inpainter.fillSmooth(clean, mask)
+            clean = Inpainter.fillSmooth(clean, mask, Leftovers.beside(clean, mask))
         }
 
         val painted = layout.meters.associate { it.id to MeterPainter.paint(source, clean, it) }
@@ -79,30 +79,80 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         }
         val (background, motion) = background(clean, layout)
         val images = if (withImages) layout.images.mapNotNull { layer -> Motion.of(layer, spec.screenSize)?.let { layer.id to it } }.toMap() else emptyMap()
-        return FaceAssets(background, layout.texts.associate { it.id to glyphSet(it) }, sprites, painted, motion, images)
+        return FaceAssets(background, layout.texts.associate { it.id to glyphSet(it) }, sprites, painted, motion, images, head(background, motion, layout, lift))
     }
+
+    /** The head of the figure that the hour hand is an arm of: an image under the hands, or else the background. */
+    private fun head(background: RgbaImage, motion: Motion?, layout: WatchfaceLayout, lift: Boolean): Motion? {
+        val hands = layout.hands ?: return null
+        val order = layout.layers
+        val hour = hands.hour ?: return null
+        if (!layout.hourBehindHead || !hour.isArm || (hour.picture == null && !lift)) return null
+        for (layer in layout.images.filter { order.indexOf(it.id) < order.indexOf(WatchfaceLayout.HOUR) }.sortedByDescending { order.indexOf(it.id) }) {
+            val known = layerHeads.firstOrNull { it.layer == layer && it.cx == hands.centerX && it.cy == hands.centerY }
+                ?: LayerHead(layer, hands.centerX, hands.centerY, headOf(layer, hands.centerX, hands.centerY)).also { layerHeads = layerHeads.takeLast(3) + it }
+            if (known.motion != null) return known.motion
+        }
+        if (motion != null) return null // in a moving background nothing stays in its place
+        val known = backgroundHead?.takeIf { it.cx == hands.centerX && it.cy == hands.centerY && it.background.argb.contentEquals(background.argb) }
+            ?: BackgroundHead(background, hands.centerX, hands.centerY, HeadFinder.find(background, hands.centerX, hands.centerY)?.let { headOf(listOf(background), listOf(it), 0) }).also { backgroundHead = it }
+        return known.motion
+    }
+
+    private fun headOf(layer: ImageLayer, cx: Int, cy: Int): Motion? {
+        val placed = Motion.of(layer, spec.screenSize) ?: return null
+        val screens = inParallel(placed.frames.size) { i -> RgbaImage(spec.screenSize, spec.screenSize).also { screen ->
+            val frame = placed.frames[i]
+            for (y in 0 until frame.height) frame.argb.copyInto(screen.argb, (placed.y + y) * screen.width + placed.x, y * frame.width, (y + 1) * frame.width)
+        } }
+        val first = HeadFinder.find(screens.first(), cx, cy) ?: return null
+        val same = screens.all { s -> first.bits.indices.none { first.bits[it] && s.argb[it] != screens.first().argb[it] } }
+        if (same) return headOf(screens.take(1), listOf(first), 0)
+        // A head that moves is looked for in every picture. Where it cannot be told, the first one's place has to do.
+        return headOf(screens, inParallel(screens.size) { HeadFinder.find(screens[it], cx, cy) ?: first }, placed.fps)
+    }
+
+    private fun headOf(screens: List<RgbaImage>, heads: List<Mask>, fps: Int): Motion {
+        val w = spec.screenSize
+        val shown = (0 until w * w).filter { i -> heads.any { it.bits[i] } }
+        val left = shown.minOf { it % w }; val top = shown.minOf { it / w }
+        val width = shown.maxOf { it % w } - left + 1; val height = shown.maxOf { it / w } - top + 1
+        return Motion(screens.mapIndexed { n, screen ->
+            RgbaImage(w, w).also { out -> for (i in shown) if (heads[n].bits[i]) out.argb[i] = screen.argb[i] }.part(left, top, width, height)
+        }, left, top, fps)
+    }
+
+    private class LayerHead(val layer: ImageLayer, val cx: Int, val cy: Int, val motion: Motion?)
+    private class BackgroundHead(val background: RgbaImage, val cx: Int, val cy: Int, val motion: Motion?)
+    @Volatile private var layerHeads = emptyList<LayerHead>()
+    @Volatile private var backgroundHead: BackgroundHead? = null
 
     /** The background without the parts that the watch draws itself, first at rest and then in motion. */
     private fun background(clean: RgbaImage, layout: WatchfaceLayout): Pair<RgbaImage, Motion?> {
         val backdrop = layout.backdrop ?: return clean.circularMasked() to null
-        val found = if (backdrop.isSource) layout.texts.filter { it.read.isNotEmpty() }.map { it.box } else emptyList()
-        last?.let { if (it.backdrop === backdrop && it.erased == found) return it.background to it.motion }
+        val found = if (backdrop.isSource) layout.texts.filter { it.read.isNotEmpty() } else emptyList()
+        last?.let { if (it.backdrop === backdrop && it.erased == found.map(::placeOf)) return it.background to it.motion }
         val mask = Mask(spec.screenSize, spec.screenSize)
-        found.forEach { mask.addText(it) }
+        found.forEach { mask.addText(backdrop.frames.first(), it) }
         val pictures = inParallel(backdrop.frames.size) { i ->
             backdrop.frames[i].circularMasked().let { if (found.isEmpty()) it else Inpainter.fillSmooth(it, mask).circularMasked() }
         }
         val motion = Motion.of(pictures, backdrop.fps)
         // With the same rounding of colours as the animation, or places that the animation uncovers would stand out.
         val still = pictures.first().let { if (motion == null) it else RgbaImage(it.width, it.height, IntArray(it.argb.size) { i -> Motion.onScreen(it.argb[i]) }) }
-        return Cleaned(backdrop, found, still, motion).also { last = it }.let { it.background to it.motion }
+        return Cleaned(backdrop, found.map(::placeOf), still, motion).also { last = it }.let { it.background to it.motion }
     }
 
-    private class Cleaned(val backdrop: Backdrop, val erased: List<Box>, val background: RgbaImage, val motion: Motion?)
+    private class Cleaned(val backdrop: Backdrop, val erased: List<Any?>, val background: RgbaImage, val motion: Motion?)
     /** The editor builds after every change, which seldom touches the background. */
     @Volatile private var last: Cleaned? = null
 
-    private fun Mask.addText(box: Box) = addBox(box, grow = (box.h * 3 / 10).coerceIn(4, 6)) // commas hang below the digits
+    private fun placeOf(text: TextElement) = listOf(text.box, text.found, text.kind)
+
+    private fun Mask.addText(source: RgbaImage, text: TextElement) = listOfNotNull(text.box, text.found).distinct().forEach { box ->
+        addBox(box, grow = (box.h * 3 / 10).coerceIn(4, 6)) // commas hang below the digits
+        Leftovers.around(source, box, text.kind).forEachIndexed { i, on -> if (on) bits[i] = true }
+    }
 
     /** The hand's usual colour, read along its middle where no text is in the way. */
     private fun handColor(source: RgbaImage, hands: AnalogHands, pose: HandPose, text: Mask): Int? {
@@ -126,8 +176,9 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             return (0..9).map { draw(it.toString(), cell) }
         }
         fun words(list: List<String>): List<RgbaImage> {
-            val cell = max(list.maxOf { draw(it).width }, 1)
-            return list.map { draw(it, cell) }
+            val drawn = list.map { draw(it) }
+            val cell = max(drawn.maxOf { it.width }, 1)
+            return drawn.map { word -> RgbaImage(cell, word.height).also { it.draw(word, element.copy(box = Box(0, 0, cell, word.height)).startOf(word.width), 0) } }
         }
         return when (element.kind) {
             null -> GlyphSet(digits(), colon = draw(":"))

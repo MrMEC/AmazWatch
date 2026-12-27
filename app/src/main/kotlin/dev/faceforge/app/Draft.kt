@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.Backdrop
+import dev.faceforge.core.Align
 import dev.faceforge.core.Box
 import dev.faceforge.core.Clip
 import dev.faceforge.core.ComplicationKind
@@ -24,7 +25,7 @@ import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.BitSet
 
-/** Everything the editor needs to open a made face again. Kept with the face in My Items. */
+/** Everything the editor needs to open a made face again. Kept with the face in My Faces. */
 class Draft(val picture: RgbaImage, val layout: WatchfaceLayout, val liftHands: Boolean, val handColor: Int) {
 
     fun toBytes(): ByteArray {
@@ -34,6 +35,9 @@ class Draft(val picture: RgbaImage, val layout: WatchfaceLayout, val liftHands: 
     }
 
     companion object {
+        fun renamed(bytes: ByteArray, name: String): ByteArray =
+            JSONObject(String(bytes)).apply { getJSONObject("layout").put("name", name) }.toString().toByteArray()
+
         fun of(bytes: ByteArray): Draft {
             val json = JSONObject(String(bytes))
             val png = bytes(json.getString("picture"))
@@ -51,7 +55,7 @@ private fun <T> JSONArray.all(item: JSONArray.(Int) -> T): List<T> = (0 until le
 private fun JSONObject.kind() = if (isNull("kind")) null else ComplicationKind.valueOf(getString("kind"))
 
 private fun WatchfaceLayout.toJson(): JSONObject = JSONObject()
-    .put("name", name).put("alwaysOn", alwaysOnDisplay)
+    .put("name", name).put("alwaysOn", alwaysOnDisplay).put("hourBehindHead", hourBehindHead)
     .put("images", JSONArray(images.map { JSONObject().put("id", it.id).put("box", it.box.toJson()).put("clip", it.clip.toJson()) }))
     .put("backdrop", backdrop?.let { JSONObject().put("frames", frames(it.frames)).put("fps", it.fps).put("isSource", it.isSource) })
     .put("order", JSONArray(order))
@@ -71,6 +75,7 @@ private fun layout(json: JSONObject) = WatchfaceLayout(
     json.optJSONArray("images")?.all { getJSONObject(it).let { i -> ImageLayer(i.getString("id"), box(i.getJSONArray("box")), clip(i.getJSONObject("clip"))) } }.orEmpty(),
     json.optJSONObject("backdrop")?.let { Backdrop(frames(it.getJSONArray("frames")), it.getInt("fps"), it.getBoolean("isSource")) },
     json.optJSONArray("order")?.all { getString(it) }.orEmpty(),
+    json.optBoolean("hourBehindHead", true),
 )
 
 private fun frames(list: List<RgbaImage>) = JSONArray(list.map { image ->
@@ -87,21 +92,28 @@ private fun frames(json: JSONArray): List<RgbaImage> = json.all { i ->
 private fun Clip.toJson() = JSONObject().put("frames", frames(original)).put("fps", fps).put("cutOut", cutOut)
 private fun clip(json: JSONObject) = Clip(frames(json.getJSONArray("frames")), json.getInt("fps"), json.getBoolean("cutOut"))
 
-private fun HandPicture.toJson(): JSONObject = JSONObject().put("clip", clip.toJson()).put("turns", turns).put("pivot", pivot).put("replaces", replaces?.toJson())
+private fun HandPicture.toJson(): JSONObject = JSONObject().put("clip", clip.toJson()).put("turns", turns).put("turningPoint", pivot).put("replaces", replaces?.toJson())
 private fun handPicture(json: JSONObject): HandPicture =
-    HandPicture(clip(json.getJSONObject("clip")), json.getInt("turns"), json.getDouble("pivot"), json.optJSONObject("replaces")?.let(::pose))
+    HandPicture(clip(json.getJSONObject("clip")), json.getInt("turns"), json.optDouble("turningPoint").takeUnless { it.isNaN() }, json.optJSONObject("replaces")?.let(::pose)).let { hand ->
+        // Older drafts counted along the edge of the picture, so an arm never turned on its own end.
+        val old = json.optDouble("pivot")
+        if (old.isNaN() || old == 0.85 || hand.isArm) hand else hand.copy(pivot = old)
+    }
 
 private fun Box.toJson() = JSONArray(listOf(x, y, w, h))
 private fun box(json: JSONArray) = Box(json.getInt(0), json.getInt(1), json.getInt(2), json.getInt(3))
 
 private fun TextElement.toJson() = JSONObject()
     .put("id", id).put("kind", kind?.name).put("box", box.toJson()).put("color", color).put("font", font.name).put("confidence", confidence.toDouble())
-    .put("typeface", typeface).put("typefaces", JSONArray(typefaces)).put("read", read).put("fromLeft", fromLeft).put("leadingZero", leadingZero)
+    .put("typeface", typeface).put("typefaces", JSONArray(typefaces)).put("read", read).put("align", align.name).put("leadingZero", leadingZero).put("found", found?.toJson()).put("edited", edited)
 
 private fun text(json: JSONObject) = TextElement(
     json.getString("id"), json.kind(), box(json.getJSONArray("box")), json.getInt("color"), FontStyle.valueOf(json.getString("font")),
     json.getDouble("confidence").toFloat(), json.optString("typeface").ifEmpty { null }, json.getJSONArray("typefaces").all { getString(it) },
-    json.getString("read"), json.getBoolean("fromLeft"), json.optBoolean("leadingZero", true),
+    json.getString("read"),
+    // Drafts of build 28 and earlier only know the left side.
+    if (json.has("align")) Align.valueOf(json.getString("align")) else if (json.optBoolean("fromLeft")) Align.LEFT else Align.CENTER,
+    json.optBoolean("leadingZero", true), json.optJSONArray("found")?.let(::box), json.optBoolean("edited"),
 )
 
 private fun HandPose.toJson(): JSONObject = JSONObject()

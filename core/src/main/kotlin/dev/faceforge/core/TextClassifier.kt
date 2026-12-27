@@ -185,6 +185,21 @@ fun sameDateLine(texts: List<TextElement>): List<TextElement> {
     }
 }
 
+/**
+ * In "FRI 18 DEC" the outer words keep to the side of the day, so that a longer one grows away from it.
+ * On its own, a text keeps its place.
+ */
+fun alignedDate(texts: List<TextElement>): List<TextElement> {
+    val date = texts.filter { it.kind == ComplicationKind.WEEKDAY || it.kind == ComplicationKind.MONTH || it.kind == ComplicationKind.DAY }
+    return texts.map { text ->
+        if (text !in date || text.align != Align.CENTER) return@map text
+        val line = date.filter { it !== text && abs(it.box.centerY - text.box.centerY) <= text.box.h / 3 }
+        val before = line.any { text.box.x - it.box.x - it.box.w in -2..text.box.h * 3 / 2 }
+        val behind = line.any { it.box.x - text.box.x - text.box.w in -2..text.box.h * 3 / 2 }
+        if (before == behind) text else text.copy(align = if (behind) Align.RIGHT else Align.LEFT)
+    }
+}
+
 object ColorPicker {
     /** Text colour inside a box: the average of the pixels furthest from the colour just above and below it. */
     fun textColor(image: RgbaImage, box: Box): Int {

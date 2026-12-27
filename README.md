@@ -4,7 +4,7 @@ Turns a screenshot into an installable watch face for the **Amazfit GTR 4**.
 
 Choose a screenshot or an animated GIF, fit it to the circle, correct the detected parts, build, install.
 Or start empty and add your own images: a background, hour and minute hands, and still or moving pictures.
-Or install a ready-made face from the gallery on the home screen. My Items keeps the faces installed with the app and
+Or install a ready-made face from the gallery on the home screen. My Faces keeps the faces installed with the app and
 Favorites those marked with a heart. Settings has light, dark and system themes and two or three faces per row.
 
 ## What has and has not been tested
@@ -99,12 +99,15 @@ flowchart LR
   second, down to 8, and then loses its end. Zepp states no limits; its own animated sample shows 23 full-screen pictures.
 - An animated background stores only what differs from its first picture. Animations stop on the always-on display.
 - A GIF chosen in Create is searched for text only: a hand or bar found in one picture would keep moving in the others.
+- Text keeps to the left, center or right of its box. The watch can hold only one end of a time without a leading zero in
+  place, so such a face has two clocks and shows the one that fits the hour. Old text is wiped out where it was found, also
+  after its box was moved (`Leftovers`).
 - An image for a hand should point up (or be turned with **Turn 90°**). A plain background around it is removed (`Cutout`).
 - Once a face has its own images or layer order, the editor draws the face as the watch will show it (`EditorParts`).
 
 ### Preview
 
-`LiveFace` shows a made face at the phone's time, in the editor, after building and from My Items. Fast forward goes once
+`LiveFace` shows a made face at the phone's time, in the editor, after building and from My Faces. Fast forward goes once
 around the dial in 24 seconds. Values such as steps are samples. Gallery and downloaded faces are compiled code, so they
 have only a still picture.
 
@@ -164,7 +167,7 @@ at a time. Nothing from that site is stored here.
 
 ## Downloaded faces
 
-**Install a downloaded face** (under **More** in the gallery, in My Items and in the menu) takes a zip from any site, or the folder it was extracted to (the one with `app.json`),
+**Install a downloaded face** (under **More** in the gallery, in My Faces and in the menu) takes a zip from any site, or the folder it was extracted to (the one with `app.json`),
 and opens the usual install screen. A zip can also be opened or shared to AmazWatch from a file manager.
 
 ## Check when firmware changes

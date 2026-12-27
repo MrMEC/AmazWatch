@@ -49,6 +49,40 @@ class ZpkPackager(private val generator: WatchfaceProjectGenerator, private val 
             return out.toByteArray()
         }
 
+        /**
+         * The same face under another id and name. The watch tells faces apart by their id, so it keeps both.
+         * Both are in app.json, which is in every part of the package; the name is there once for each language too.
+         */
+        fun copyOf(packages: Packages, appId: Int, name: String): Packages {
+            val id = Regex(""""appId"(\s*:\s*)"?\d+"?""")
+            val title = Regex(""""appName"(\s*:\s*)"(?:[^"\\]|\\.)*"""")
+            var changed = false
+            fun relabel(file: ByteArray): ByteArray {
+                val files = linkedMapOf<String, ByteArray>()
+                ZipInputStream(file.inputStream()).use { input ->
+                    while (true) {
+                        val entry = input.nextEntry ?: break
+                        if (entry.isDirectory) continue
+                        val bytes = input.readBytes()
+                        files[entry.name] = when {
+                            entry.name == "app.json" -> {
+                                val about = String(bytes)
+                                if (id in about) changed = true
+                                about.replace(id) { "\"appId\"${it.groupValues[1]}$appId" }
+                                    .replace(title) { "\"appName\"${it.groupValues[1]}${WatchfaceProjectGenerator.quote(name)}" }.toByteArray()
+                            }
+                            entry.name.endsWith(".zip") -> relabel(bytes)
+                            else -> bytes
+                        }
+                    }
+                }
+                return zip(files)
+            }
+            val copy = open(relabel(packages.zpk))
+            if (!changed) throw IOException("This face can't be duplicated.")
+            return copy
+        }
+
         /** The picture a face shows in the watch's own list of faces. */
         fun picture(packages: Packages): RgbaImage? = runCatching {
             val images = HashMap<String, ByteArray>()

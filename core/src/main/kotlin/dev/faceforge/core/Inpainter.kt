@@ -118,13 +118,13 @@ object Inpainter {
     }
 
     /** For text boxes. Push-pull pyramid fill: smooth, fast, no OpenCV needed. */
-    fun fillSmooth(image: RgbaImage, mask: Mask): RgbaImage {
+    fun fillSmooth(image: RgbaImage, mask: Mask, ignore: BooleanArray? = null): RgbaImage {
         class Level(val w: Int, val h: Int) {
             val c = Array(3) { FloatArray(w * h) }
             val weight = FloatArray(w * h)
         }
         val base = Level(image.width, image.height)
-        for (i in image.argb.indices) if (!mask.bits[i]) {
+        for (i in image.argb.indices) if (!mask.bits[i] && ignore?.get(i) != true) {
             base.c[0][i] = image.argb[i].r.toFloat()
             base.c[1][i] = image.argb[i].g.toFloat()
             base.c[2][i] = image.argb[i].b.toFloat()

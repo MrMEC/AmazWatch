@@ -25,6 +25,9 @@ enum class ComplicationKind(
 
 enum class FontStyle(val label: String) { SANS("Sans"), BOLD("Bold"), LIGHT("Light"), CONDENSED("Condensed"), MONO("Mono"), SERIF("Serif") }
 
+/** Which side of its box a text keeps to when its value gets longer or shorter. */
+enum class Align(val label: String) { LEFT("Left"), CENTER("Center"), RIGHT("Right") }
+
 /** What the user sees and edits as one box. */
 data class TextElement(
     val id: String,
@@ -40,11 +43,21 @@ data class TextElement(
     val typefaces: List<String> = emptyList(),
     /** What the picture says here. */
     val read: String = "",
-    /** Longer values grow to the right, not to both sides. */
-    val fromLeft: Boolean = false,
+    val align: Align = Align.CENTER,
     /** For the time: 09:05 instead of 9:05. */
     val leadingZero: Boolean = true,
+    /** Where the picture has this text, which must be wiped out there wherever the user puts it. */
+    val found: Box? = null,
+    /** The user changed it, so the picture no longer shows how it will look. */
+    val edited: Boolean = false,
 ) {
+    /** The left edge of something [width] wide in this box. */
+    fun startOf(width: Int): Int = when (align) {
+        Align.LEFT -> box.x
+        Align.CENTER -> box.centerX - width / 2
+        Align.RIGHT -> box.x + box.w - width
+    }
+
     val label: String get() = kind?.label ?: "Digital time"
     val number: Int? get() = read.filter(Char::isDigit).take(6).toIntOrNull()
 }
@@ -61,7 +74,10 @@ data class HandPose(
     val size: Double = 1.0,
     /** Set when the hand is a picture of the user's own. */
     val picture: HandPicture? = null,
-)
+) {
+    /** The arm of a figure. */
+    val isArm: Boolean get() = cut != null || picture?.isArm == true
+}
 
 data class AnalogHands(
     val centerX: Int,
@@ -83,6 +99,8 @@ data class WatchfaceLayout(
     val backdrop: Backdrop? = null,
     /** Ids from the bottom to the top, once the user has changed it. Read [layers] instead. */
     val order: List<String> = emptyList(),
+    /** An arm used as the hour hand goes behind the head of its figure. The minute hand stays in front. */
+    val hourBehindHead: Boolean = true,
 ) {
     /** Everything above the background, from the bottom to the top. New parts go under the hands, new images on top. */
     val layers: List<String> get() {
@@ -107,7 +125,7 @@ data class WatchfaceLayout(
     }
 
     /** The user has changed how the face looks, so the picture it was made from no longer shows that. */
-    val isComposed: Boolean get() = backdrop != null || images.isNotEmpty() || order.isNotEmpty() || hands?.all.orEmpty().any { it.picture != null }
+    val isComposed: Boolean get() = backdrop != null || images.isNotEmpty() || order.isNotEmpty() || hands?.all.orEmpty().any { it.picture != null } || texts.any { it.edited }
 
     companion object {
         const val HOUR = "hand_hour"

@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.dp
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
     GALLERY("Gallery", R.drawable.ic_gallery),
     CREATE("Create", R.drawable.ic_create),
-    ITEMS("My Items", R.drawable.ic_items),
+    ITEMS("My Faces", R.drawable.ic_items),
     FAVORITES("Favorites", R.drawable.ic_heart),
 }
 

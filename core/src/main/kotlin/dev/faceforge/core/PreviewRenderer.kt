@@ -30,17 +30,20 @@ object PreviewRenderer {
         val out = assets.background.copy()
         assets.motion?.let { out.draw(it.at(time), it.x, it.y) }
         val m = minute + second / 60.0
-        for (id in layout.layers) when (id) {
-            WatchfaceLayout.HOUR -> out.hand(assets.hands?.hour, layout.hands, ((hour ?: 10) % 12 + m / 60) * 30)
-            WatchfaceLayout.MINUTE -> out.hand(assets.hands?.minute, layout.hands, m * 6)
-            WatchfaceLayout.SECOND -> out.hand(assets.hands?.second, layout.hands, second * 6.0)
-            else -> {
-                val meter = layout.meters.firstOrNull { it.id == id }
-                val element = layout.texts.firstOrNull { it.id == id }
-                val part = if (meter != null) meter(meter, assets, second) else if (element != null) text(element, assets, hour, minute) else null
-                part?.let { out.draw(it.first, it.x, it.y) }
-                assets.images[id]?.let { out.draw(it.at(time), it.x, it.y) }
+        for (id in layout.layers) {
+            when (id) {
+                WatchfaceLayout.HOUR -> out.hand(assets.hands?.hour, layout.hands, ((hour ?: 10) % 12 + m / 60) * 30)
+                WatchfaceLayout.MINUTE -> out.hand(assets.hands?.minute, layout.hands, m * 6)
+                WatchfaceLayout.SECOND -> out.hand(assets.hands?.second, layout.hands, second * 6.0)
+                else -> {
+                    val meter = layout.meters.firstOrNull { it.id == id }
+                    val element = layout.texts.firstOrNull { it.id == id }
+                    val part = if (meter != null) meter(meter, assets, second) else if (element != null) text(element, assets, hour, minute) else null
+                    part?.let { out.draw(it.first, it.x, it.y) }
+                    assets.images[id]?.let { out.draw(it.at(time), it.x, it.y) }
+                }
             }
+            if (id == WatchfaceLayout.HOUR) assets.head?.let { out.draw(it.at(time), it.x, it.y) }
         }
         return out.circularMasked()
     }
@@ -60,21 +63,21 @@ object PreviewRenderer {
         }
         return when (element.kind) {
             null -> {
-                val p = ClockPlacement.of(box, set)
                 val shown = hour ?: if (element.leadingZero) 10 else 9
                 val single = !element.leadingZero && shown < 10
+                val p = ClockPlacement.of(element, set, single)
                 val hours = if (single) listOf(set.digits[shown]) else listOf(set.digits[shown / 10], set.digits[shown % 10])
                 val picture = row(hours + listOfNotNull(set.colon) + listOf(set.digits[minute / 10], set.digits[minute % 10]))
                 Motion(listOf(picture), if (single) p.hourX + set.digits.first().width else p.hourX, p.y, 0)
             }
             ComplicationKind.WEEKDAY, ComplicationKind.MONTH -> {
                 val word = set.words[if (element.kind == ComplicationKind.WEEKDAY) date.dayOfWeek.value - 1 else date.monthValue - 1]
-                Motion(listOf(word), box.centerX - word.width / 2, box.centerY - word.height / 2, 0)
+                Motion(listOf(word), element.startOf(word.width), box.centerY - word.height / 2, 0)
             }
             else -> {
                 val sample = if (element.kind == ComplicationKind.DAY) "%02d".format(java.util.Locale.ROOT, date.dayOfMonth) else element.kind.sample
                 val value = row(sample.mapNotNull { c -> if (c.isDigit()) set.digits[c - '0'] else set.unit })
-                Motion(listOf(value), if (element.fromLeft) box.x else box.centerX - value.width / 2, box.centerY - value.height / 2, 0)
+                Motion(listOf(value), element.startOf(value.width), box.centerY - value.height / 2, 0)
             }
         }
     }
