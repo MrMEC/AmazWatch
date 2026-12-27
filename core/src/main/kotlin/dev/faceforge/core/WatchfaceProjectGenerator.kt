@@ -248,7 +248,8 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         val digits = files(element.id, 10)
         widget(
             "IMG_TIME",
-            "hour_zero: 1", "hour_startX: ${p.hourX}", "hour_startY: ${p.y}", "hour_array: $digits", "hour_space: 0", "hour_align: hmUI.align.LEFT",
+            // Without a zero, aligning to the right keeps a single digit beside the colon.
+            "hour_zero: ${if (element.leadingZero) 1 else 0}", "hour_startX: ${p.hourX}", "hour_startY: ${p.y}", "hour_array: $digits", "hour_space: 0", "hour_align: hmUI.align.${if (element.leadingZero) "LEFT" else "RIGHT"}",
             "minute_zero: 1", "minute_startX: ${p.minuteX}", "minute_startY: ${p.y}", "minute_array: $digits", "minute_space: 0",
             "minute_follow: 0", "minute_align: hmUI.align.LEFT",
             "show_level: $level",

@@ -42,6 +42,8 @@ data class TextElement(
     val read: String = "",
     /** Longer values grow to the right, not to both sides. */
     val fromLeft: Boolean = false,
+    /** For the time: 09:05 instead of 9:05. */
+    val leadingZero: Boolean = true,
 ) {
     val label: String get() = kind?.label ?: "Digital time"
     val number: Int? get() = read.filter(Char::isDigit).take(6).toIntOrNull()

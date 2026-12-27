@@ -530,4 +530,26 @@ class PipelineTest {
         File(out, "preview.png").writeBytes(PreviewRenderer.render(layout, assets, spec).toPng())
         File(out, "preview_4_40.png").writeBytes(PreviewRenderer.render(layout, assets, spec, 4, 40, 5).toPng())
     }
+
+    @Test fun showsTheHourWithOrWithoutAZero() {
+        val shot = dial(10, 9, 36)
+        fun made(zero: Boolean): Pair<String, Motion> {
+            val time = TextElement("time", null, Box(150, 290, 166, 44), -1, leadingZero = zero)
+            val layout = WatchfaceLayout("Zero", texts = listOf(time))
+            val assets = FaceBuilder(spec, awt).build(shot, layout, true, -1)
+            val dir = File(out, "zero-$zero")
+            WatchfaceProjectGenerator(spec).writeProject(layout, assets, 7_000_000, dir)
+            val script = dir.walk().first { it.name == "index.js" && it.parentFile.name == "watchface" }.readText()
+            return script to PreviewRenderer.text(time, assets)!!
+        }
+        val (padded, wide) = made(true)
+        val (plain, narrow) = made(false)
+        assertTrue("hour_zero: 1" in padded && "hour_align: hmUI.align.LEFT" in padded)
+        // Both the normal and the always-on time.
+        assertEquals(2, Regex("hour_zero: 0").findAll(plain).count())
+        assertEquals(2, Regex("hour_align: hmUI.align.RIGHT").findAll(plain).count())
+        // The colon and the minutes stay where they are.
+        assertEquals(wide.x + wide.frames.first().width, narrow.x + narrow.frames.first().width)
+        assertTrue(narrow.frames.first().width < wide.frames.first().width)
+    }
 }
