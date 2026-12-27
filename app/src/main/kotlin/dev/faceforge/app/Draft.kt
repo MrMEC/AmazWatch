@@ -3,7 +3,6 @@ package dev.faceforge.app
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import dev.faceforge.core.AnalogHands
-<<<<<<< HEAD
 import dev.faceforge.core.Backdrop
 import dev.faceforge.core.Box
 import dev.faceforge.core.Clip
@@ -13,13 +12,6 @@ import dev.faceforge.core.HandCut
 import dev.faceforge.core.HandPicture
 import dev.faceforge.core.HandPose
 import dev.faceforge.core.ImageLayer
-=======
-import dev.faceforge.core.Box
-import dev.faceforge.core.ComplicationKind
-import dev.faceforge.core.FontStyle
-import dev.faceforge.core.HandCut
-import dev.faceforge.core.HandPose
->>>>>>> origin/main
 import dev.faceforge.core.Mask
 import dev.faceforge.core.Meter
 import dev.faceforge.core.MeterShape
@@ -60,12 +52,9 @@ private fun JSONObject.kind() = if (isNull("kind")) null else ComplicationKind.v
 
 private fun WatchfaceLayout.toJson(): JSONObject = JSONObject()
     .put("name", name).put("alwaysOn", alwaysOnDisplay)
-<<<<<<< HEAD
     .put("images", JSONArray(images.map { JSONObject().put("id", it.id).put("box", it.box.toJson()).put("clip", it.clip.toJson()) }))
     .put("backdrop", backdrop?.let { JSONObject().put("frames", frames(it.frames)).put("fps", it.fps).put("isSource", it.isSource) })
     .put("order", JSONArray(order))
-=======
->>>>>>> origin/main
     .put("texts", JSONArray(texts.map { it.toJson() })).put("meters", JSONArray(meters.map { it.toJson() }))
     .put("hands", hands?.let {
         JSONObject().put("x", it.centerX).put("y", it.centerY)
@@ -78,7 +67,6 @@ private fun layout(json: JSONObject) = WatchfaceLayout(
         AnalogHands(it.getInt("x"), it.getInt("y"), it.optJSONObject("hour")?.let(::pose), it.optJSONObject("minute")?.let(::pose), it.optJSONObject("second")?.let(::pose))
     },
     json.getJSONArray("meters").all { meter(getJSONObject(it)) }, json.getBoolean("alwaysOn"),
-<<<<<<< HEAD
     // Drafts from before build 26 have none of these.
     json.optJSONArray("images")?.all { getJSONObject(it).let { i -> ImageLayer(i.getString("id"), box(i.getJSONArray("box")), clip(i.getJSONObject("clip"))) } }.orEmpty(),
     json.optJSONObject("backdrop")?.let { Backdrop(frames(it.getJSONArray("frames")), it.getInt("fps"), it.getBoolean("isSource")) },
@@ -103,10 +91,6 @@ private fun HandPicture.toJson(): JSONObject = JSONObject().put("clip", clip.toJ
 private fun handPicture(json: JSONObject): HandPicture =
     HandPicture(clip(json.getJSONObject("clip")), json.getInt("turns"), json.getDouble("pivot"), json.optJSONObject("replaces")?.let(::pose))
 
-=======
-)
-
->>>>>>> origin/main
 private fun Box.toJson() = JSONArray(listOf(x, y, w, h))
 private fun box(json: JSONArray) = Box(json.getInt(0), json.getInt(1), json.getInt(2), json.getInt(3))
 
@@ -120,20 +104,12 @@ private fun text(json: JSONObject) = TextElement(
     json.getString("read"), json.getBoolean("fromLeft"),
 )
 
-<<<<<<< HEAD
 private fun HandPose.toJson(): JSONObject = JSONObject()
     .put("angle", angle).put("length", length).put("halfWidth", halfWidth).put("tail", tail).put("cut", cut?.toJson()).put("size", size).put("picture", picture?.toJson())
 
 private fun pose(json: JSONObject): HandPose = HandPose(
     json.getDouble("angle"), json.getInt("length"), json.getInt("halfWidth"), json.getInt("tail"), json.optJSONObject("cut")?.let(::cut), json.getDouble("size"),
     json.optJSONObject("picture")?.let(::handPicture),
-=======
-private fun HandPose.toJson() = JSONObject()
-    .put("angle", angle).put("length", length).put("halfWidth", halfWidth).put("tail", tail).put("cut", cut?.toJson()).put("size", size)
-
-private fun pose(json: JSONObject) = HandPose(
-    json.getDouble("angle"), json.getInt("length"), json.getInt("halfWidth"), json.getInt("tail"), json.optJSONObject("cut")?.let(::cut), json.getDouble("size"),
->>>>>>> origin/main
 )
 
 private fun HandCut.toJson() = JSONObject()
