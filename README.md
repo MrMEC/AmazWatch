@@ -79,7 +79,7 @@ flowchart LR
    agree with each other.
    `FigureHandFinder` looks for a figure whose arms are the hands: narrow arms that end in wider hands and run into
    a body. It keeps their exact shape, and the hour arm is made shorter when both are equally long.
-3. **Correct.** Drag boxes and hand tips. Bare numbers are guesses: 72 could be heart rate or anything else.
+3. **Correct.** Hands that were not found can be traced with a finger (`HandTracer`). Drag boxes and hand tips. Bare numbers are guesses: 72 could be heart rate or anything else.
 4. **Clean.** Pixels under hands are filled from the same ring, so tick tracks survive. Text boxes get
    a smooth fill, which blurs any texture behind them.
    Progress bars (`MeterFinder`: rows or grids of blocks, plain bars, arcs) are recognised by their two colours.

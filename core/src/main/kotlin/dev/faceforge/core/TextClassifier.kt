@@ -63,8 +63,14 @@ object TextClassifier {
                 if (isTime(word)) return@mapNotNull Guess(null, box, 0.9f, word)
                 unit(word)?.let { (kind, digits) -> return@mapNotNull Guess(kind, box, 0.85f, digits) }
                 labelled(box, word, labels)?.let { return@mapNotNull Guess(it, box, 0.8f, word) }
+                if (isDialNumeral(word, box, spec) && word.toInt() <= 12) return@mapNotNull null // read together with something beside it
                 kindOf(word)?.let { (kind, confidence) -> Guess(kind, box, confidence, word) }
             }
+        }
+        // A number on the line of the weekday or month is the day.
+        val words = guesses.filter { it.kind == ComplicationKind.WEEKDAY || it.kind == ComplicationKind.MONTH }
+        for ((i, guess) in guesses.withIndex()) {
+            if (guess.kind == ComplicationKind.DAY && words.any { abs(it.box.centerY - guess.box.centerY) <= it.box.h / 2 }) guesses[i] = guess.copy(confidence = 0.8f)
         }
         // Keep the tallest clock and the most confident guess for each complication.
         val clock = clock(guesses.filter { it.kind == null }.maxByOrNull { it.box.h }, found)

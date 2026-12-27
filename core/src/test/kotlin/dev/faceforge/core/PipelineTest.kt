@@ -126,6 +126,30 @@ class PipelineTest {
         assertEquals(null, FigureHandFinder.find(dial(10, 9, 36), 233, 233))
     }
 
+    @Test fun cutsOutWhatIsTraced() {
+        val shot = figure()
+        val tracer = HandTracer(shot, 233, 233)
+        // A rough line around the right arm, with the dial between left out.
+        val loop = tracer.loop(listOf(268f to 208f, 300f to 160f, 360f to 140f, 375f to 155f, 360f to 215f, 280f to 240f, 268f to 235f))
+        val minute = assertNotNull(tracer.hand(loop, null))
+        assertTrue(HandDetector.angleGap(minute.angle, 59.0) < 6 && minute.cut!!.width in 10..20, "$minute ${minute.cut!!.width}")
+        assertTrue(!loop[285, 185] && loop[331, 187])
+        // The left glove alone, picked with a tap: its arm is drawn like the other one.
+        val glove = assertNotNull(tracer.piece(135, 187))
+        assertTrue(glove[135, 187] && glove[108, 157] && !glove[170, 215])
+        val hour = assertNotNull(tracer.hand(glove, minute.cut))
+        assertEquals(minute.cut!!.width, hour.cut!!.width)
+        assertTrue(HandDetector.angleGap(hour.angle, 301.0) < 6)
+        assertEquals(null, tracer.piece(60, 233))
+    }
+
+    @Test fun doesNotTakeAnHourOnTheDialForTheDay() {
+        fun word(text: String, x: Int, y: Int, w: Int, h: Int) = TextHit(text, Box(x, y, w, h))
+        val hits = listOf(TextHit("10 L", Box(50, 117, 80, 40), listOf(word("10", 50, 117, 50, 40), word("L", 110, 117, 20, 40))), word("MON, FEB 17", 282, 225, 108, 14))
+        val day = TextClassifier.classify(hits, spec).single { it.kind == ComplicationKind.DAY }
+        assertEquals("17", day.text)
+    }
+
     @Test fun seesNoProgressBarsInAFigure() {
         val shot = figure()
         val hands = assertNotNull(FigureHandFinder.find(shot, 233, 233))

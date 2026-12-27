@@ -14,6 +14,8 @@ import dev.faceforge.core.FaceBuilder
 import dev.faceforge.core.FaceServer
 import dev.faceforge.core.FigureHandFinder
 import dev.faceforge.core.HandPose
+import dev.faceforge.core.HandTracer
+import dev.faceforge.core.Mask
 import dev.faceforge.core.MeterFinder
 import dev.faceforge.core.MeterLinker
 import dev.faceforge.core.PreviewRenderer
@@ -35,12 +37,11 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.roundToInt
-import kotlin.math.sin
 
 enum class Step { HOME, CROP, EDIT, INSTALL }
+
+/** A hand being traced: every version of the chosen pixels, for undo. */
+data class Trace(val part: HandPart, val steps: List<Mask>, val adding: Boolean = true)
 
 /** What is selected in the editor: a text box or progress bar by id, or a hand by name. */
 sealed interface Selection {
@@ -58,6 +59,7 @@ data class FaceState(
     val croppedBitmap: Bitmap? = null,
     val layout: WatchfaceLayout = WatchfaceLayout("My face"),
     val selection: Selection? = null,
+    val trace: Trace? = null,
     val liftHands: Boolean = true,
     val handColor: Int = 0xFFFFFFFF.toInt(),
     val preview: Bitmap? = null,
@@ -196,7 +198,11 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 layout = it.layout.copy(texts = texts, hands = found.hands, meters = meters),
                 selection = null,
-                message = if (texts.isEmpty() && found.hands == null && meters.isEmpty()) "Nothing found. Add parts below." else null,
+                message = when {
+                    texts.isEmpty() && found.hands == null && meters.isEmpty() -> "Nothing found. Add parts below."
+                    found.hands == null && texts.none { t -> t.kind == null } -> "No hands found. Trace them under Add."
+                    else -> null
+                },
             )
         }
     }
@@ -256,20 +262,62 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         layout.copy(hands = changed.takeIf { it.all.isNotEmpty() })
     }
 
-    /** Turns a plain hand into the shape its tip points at in the picture. */
-    fun cutOut(part: HandPart) {
+    // ---- tracing a hand in the picture
+
+    private var tracer: HandTracer? = null
+
+    fun startTrace(part: HandPart) {
         val image = state.value.cropped ?: return
-        val hands = state.value.layout.hands ?: return
-        val pose = hands.pose(part) ?: return
-        work("Cutting out") {
-            val cut = withContext(Dispatchers.Default) {
-                val rad = pose.angle * PI / 180
-                FigureHandFinder.cutAt(
-                    image, hands.centerX, hands.centerY,
-                    (hands.centerX + pose.length * sin(rad)).roundToInt(), (hands.centerY - pose.length * cos(rad)).roundToInt(),
-                )
+        val hands = state.value.layout.hands
+        work("Preparing") {
+            tracer = withContext(Dispatchers.Default) {
+                HandTracer(image, hands?.centerX ?: spec.center, hands?.centerY ?: spec.center, state.value.layout.texts.map { it.box })
             }
-            if (cut == null) say("No arm found there. Move the tip onto its fingertip.") else setHand(part, cut)
+            mutable.update { it.copy(trace = Trace(part, listOf(hands?.pose(part)?.cut?.pixels ?: Mask(spec.screenSize, spec.screenSize)))) }
+        }
+    }
+
+    /** One finger drew [points], in watch pixels. A tap picks the piece under it. */
+    fun trace(points: List<Pair<Float, Float>>, tap: Boolean) {
+        val now = state.value.trace ?: return
+        val tool = tracer ?: return
+        viewModelScope.launch {
+            val steps = withContext(Dispatchers.Default) {
+                val part = (if (tap) points.first().let { (x, y) -> tool.piece(x.toInt(), y.toInt()) } else tool.loop(points)) ?: return@withContext null
+                val before = now.steps.last()
+                val after = Mask(before.width, before.height)
+                for (i in after.bits.indices) after.bits[i] = if (now.adding) before.bits[i] || part.bits[i] else before.bits[i] && !part.bits[i]
+                now.steps.takeLast(20) + after
+            } ?: return@launch
+            mutable.update { s -> if (s.trace?.steps === now.steps) s.copy(trace = now.copy(steps = steps)) else s }
+        }
+    }
+
+    fun setTraceAdding(adding: Boolean) = mutable.update { it.copy(trace = it.trace?.copy(adding = adding)) }
+    fun undoTrace() = mutable.update { s -> s.copy(trace = s.trace?.let { if (it.steps.size > 1) it.copy(steps = it.steps.dropLast(1)) else it }) }
+
+    private fun endTrace() {
+        tracer = null
+        mutable.update { it.copy(trace = null, message = null) }
+    }
+
+    fun finishTrace() {
+        val now = state.value.trace ?: return
+        val tool = tracer ?: return
+        work("Cutting out") {
+            val hands = state.value.layout.hands
+            val other = if (now.part == HandPart.HOUR) hands?.minute else hands?.hour
+            val pose = withContext(Dispatchers.Default) { tool.hand(now.steps.last(), other?.cut) }
+            if (pose == null) { say("Draw around the hand first."); return@work }
+            setHand(now.part, pose.copy(size = hands?.pose(now.part)?.size ?: 1.0))
+            // Two equally long hands cannot be told apart.
+            state.value.layout.hands?.let { h ->
+                val hour = h.hour
+                val minute = h.minute
+                if (hour?.cut != null && minute != null && hour.size == 1.0 && FigureHandFinder.alike(hour, minute)) setHand(HandPart.HOUR, hour.copy(size = FigureHandFinder.HOUR_SIZE))
+            }
+            endTrace()
+            select(Selection.Hand(now.part))
         }
     }
 
@@ -400,7 +448,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun back() = mutable.update {
+    fun back() = if (state.value.trace != null) endTrace() else mutable.update {
         when (it.step) {
             Step.INSTALL -> if (it.chosen != null) fresh(it) else it.copy(step = Step.EDIT)
             Step.EDIT -> it.copy(step = Step.CROP)
