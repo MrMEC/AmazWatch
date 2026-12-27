@@ -237,11 +237,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             // Made before drafts were kept. The picture is already cropped, so only its parts have to be found again.
             detect(withContext(Dispatchers.Default) { cropToWatch(picture, CropTransform(), spec.screenSize.toFloat(), spec.screenSize) })
         } else {
-<<<<<<< HEAD
-            mutable.update { it.copy(step = Step.CROP, photo = picture) }
-=======
             mutable.update { it.copy(step = Step.CROP, photo = Film(listOf(picture))) }
->>>>>>> confirm-remove
         }
     }
 
@@ -253,17 +249,6 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         mutable.update { fresh(it).copy(step = Step.CROP, photo = photo, busy = it.busy) }
     }
 
-<<<<<<< HEAD
-    fun confirmCrop(crop: CropTransform, window: Float) {
-        val photo = state.value.photo ?: return
-        work("Detecting parts") {
-            val image = withContext(Dispatchers.Default) { cropToWatch(photo, crop, window, spec.screenSize) }
-            detect(image)
-        }
-    }
-
-    private suspend fun detect(image: RgbaImage) {
-=======
     private suspend fun load(uri: Uri, longest: Int) = withContext(Dispatchers.IO) { loadFilm(getApplication<Application>().contentResolver, uri, longest) }
 
     /** Without a screenshot, for faces made of the user's own images. */
@@ -401,16 +386,11 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun moveLayer(id: String, up: Boolean) = editLayout { it.moved(id, up) }
 
     private suspend fun detect(image: RgbaImage, backdrop: Backdrop? = null) {
->>>>>>> confirm-remove
         mutable.update {
             it.copy(
                 step = Step.EDIT, cropped = image, croppedBitmap = image.toBitmap(), selection = null,
                 busy = "Detecting parts",
-<<<<<<< HEAD
-                layout = it.layout.copy(texts = emptyList(), hands = null, meters = emptyList()),
-=======
                 layout = it.layout.copy(texts = emptyList(), hands = null, meters = emptyList(), backdrop = backdrop),
->>>>>>> confirm-remove
             )
         }
         runDetector(OnDeviceDetector(spec), image)
@@ -720,10 +700,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun back() = if (state.value.picking != null) endPicking() else mutable.update {
         when (it.step) {
             Step.INSTALL -> if (it.chosen != null) fresh(it) else it.copy(step = Step.EDIT)
-<<<<<<< HEAD
-=======
             Step.CROP -> if (it.fitting != null) it.copy(step = Step.EDIT, fitting = null) else fresh(it)
->>>>>>> confirm-remove
             Step.EDIT -> if (it.photo != null) it.copy(step = Step.CROP) else fresh(it)
             else -> fresh(it)
         }

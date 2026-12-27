@@ -72,19 +72,7 @@ fun HomeScreen(state: FaceState, model: FaceViewModel, tab: Tab, grids: Map<Tab,
         )
     }
     var removing by remember { mutableStateOf<GalleryFace?>(null) }
-<<<<<<< HEAD
-    removing?.let { face ->
-        AlertDialog(
-            onDismissRequest = { removing = null },
-            title = { Text("Remove ${face.name}?") },
-            text = { Text("It stays on your watch.") },
-            confirmButton = { TextButton(onClick = { removing = null; model.removeFromItems(face.id) }) { Text("Remove") } },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
-        )
-    }
-=======
     removing?.let { RemoveDialog(it, model) { removing = null } }
->>>>>>> confirm-remove
     val columns by model.preferences.columns.collectAsStateWithLifecycle()
     val favorites by model.library.favorites.collectAsStateWithLifecycle()
     val items by model.library.items.collectAsStateWithLifecycle()
