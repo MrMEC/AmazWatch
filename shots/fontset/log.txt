@@ -1,5 +1,41 @@
 PASS app opens
 tapped Menu
 tapped Settings
-FAIL Settings shows build 45
-failed ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'App font', 'Roboto', 'Inter', 'Open Sans', 'Atkinson Hyperlegible', 'Text size 100%', 'Text size', 'Heading font', 'Same as app', 'Roboto', 'Inter', 'Open Sans', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Orbitron Bold', 'Oswald Bold', 'Bebas Neue', 'Back', 'AmazWatch']
+PASS Settings shows build 45
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+tapped Menu
+tapped Settings
+settings ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'App font', 'Roboto', 'Inter', 'Open Sans', 'Atkinson Hyperlegible', 'Text size 100%', 'Text size', 'Heading font', 'Same as app', 'Roboto', 'Inter', 'Open Sans', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Orbitron Bold', 'Oswald Bold', 'Bebas Neue', 'Back', 'AmazWatch']
+settings-2 ['Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'App font', 'Roboto', 'Inter', 'Open Sans', 'Atkinson Hyperlegible', 'Text size 100%', 'Text size', 'Heading font', 'Same as app', 'Roboto', 'Inter', 'Open Sans', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Orbitron Bold', 'Oswald Bold', 'Bebas Neue', 'Your fonts', 'Add font file', 'Wallpaper colors', 'Rotate when pinching']
+settings-end ['App font', 'Roboto', 'Inter', 'Open Sans', 'Atkinson Hyperlegible', 'Text size 100%', 'Text size', 'Heading font', 'Same as app', 'Roboto', 'Inter', 'Open Sans', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Orbitron Bold', 'Oswald Bold', 'Bebas Neue', 'Your fonts', 'Add font file', 'Wallpaper colors', 'Rotate when pinching', 'Build number', '45', 'Watch', 'Amazfit GTR 4']
+picked App font Lora
+app-lora ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'App font', 'Montserrat', 'Rubik', 'Oswald', 'Orbitron', 'Lora', 'JetBrains Mono', 'Text size 100%', 'Text size', 'Heading font', 'Same as app', 'Roboto', 'Inter', 'Open Sans', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Orbitron Bold', 'Oswald Bold', 'Bebas Neue', 'Your fonts', 'Back', 'AmazWatch']
+picked Heading font Orbitron
+heading-orbitron ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'App font', 'Montserrat', 'Rubik', 'Oswald', 'Orbitron', 'Lora', 'JetBrains Mono', 'Text size 100%', 'Text size', 'Heading font', 'Montserrat', 'Rubik', 'Oswald', 'Orbitron', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Orbitron Bold', 'Oswald Bold', 'Bebas Neue', 'Your fonts', 'Back', 'AmazWatch']
+both ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'App font', 'Montserrat', 'Rubik', 'Oswald', 'Orbitron', 'Lora', 'JetBrains Mono', 'Text size 100%', 'Text size', 'Heading font', 'Montserrat', 'Rubik', 'Oswald', 'Orbitron', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Orbitron Bold', 'Oswald Bold', 'Bebas Neue', 'Back', 'AmazWatch']
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+tapped Menu
+menu ['Install a downloaded face', 'Settings']
+tapped Settings
+picked Heading font Same as app
+same ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'App font', 'Lora', 'Roboto', 'Inter', 'Open Sans', 'Atkinson Hyperlegible', 'Text size 100%', 'Text size', 'Heading font', 'Orbitron', 'Same as app', 'Roboto', 'Inter', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Orbitron Bold', 'Oswald Bold', 'Bebas Neue', 'Back', 'AmazWatch']
+tapped Add font file
+tapped Show roots
+tapped sdk_gphone64_x86_64
+tapped Download
+tapped lobster.ttf
+added ['Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'App font', 'Lora', 'Roboto', 'Inter', 'Open Sans', 'Atkinson Hyperlegible', 'Text size 100%', 'Text size', 'Heading font', 'Orbitron', 'Same as app', 'Roboto', 'Inter', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Lobster', 'Orbitron Bold', 'Oswald Bold', 'Your fonts', 'Lobster', 'Remove Lobster', 'Add font file', 'Wallpaper colors']
+PASS a font file is added
+tapped Add font file
+tapped fontpack.zip
+added-zip ['Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'App font', 'Lora', 'Roboto', 'Inter', 'Open Sans', 'Atkinson Hyperlegible', 'Text size 100%', 'Text size', 'Heading font', 'Orbitron', 'Same as app', 'Roboto', 'Inter', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Lobster', 'Pacifico', 'Orbitron Bold', 'Your fonts', 'Lobster', 'Remove Lobster', 'Pacifico', 'Remove Pacifico', 'Add font file']
+PASS a zip works too
+tapped Add font file
+tapped notafont.ttf
+not-a-font ['Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'App font', 'Lora', 'Roboto', 'Inter', 'Open Sans', 'Atkinson Hyperlegible', 'Text size 100%', 'Text size', 'Heading font', 'Orbitron', 'Same as app', 'Roboto', 'Inter', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Lobster', 'Pacifico', 'Orbitron Bold', 'Your fonts', 'Lobster', 'Remove Lobster', 'Pacifico', 'Remove Pacifico', 'Add font file']
+FAIL a wrong file is explained
+failed ['Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'App font', 'Lora', 'Roboto', 'Inter', 'Open Sans', 'Atkinson Hyperlegible', 'Text size 100%', 'Text size', 'Heading font', 'Orbitron', 'Same as app', 'Roboto', 'Inter', 'Heading size 100%', 'Heading size', 'Watch face fonts', 'Lobster', 'Pacifico', 'Orbitron Bold', 'Your fonts', 'Lobster', 'Remove Lobster', 'Pacifico', 'Remove Pacifico', 'Add font file']
