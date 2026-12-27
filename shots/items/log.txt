@@ -8,5 +8,77 @@ PASS gallery loads
 PASS tutorial text is gone
 gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
 tapped 11 weeks
-missing ['novvember', 'novvember', 'Add to Favorites', 'Corsa', 'novvember', 'Add to Favorites', 'Duet', 'RTeran', 'Add to Favorites', 'Echo', 'novvember', 'Add to Favorites', 'Elaborate', 'novvember', 'Add to Favorites', 'Enigma', 'novvember', 'Add to Favorites', 'EveryMeter', 'dtsd']
-FAIL: not found Add to My Items ['novvember', 'novvember', 'Add to Favorites', 'Corsa', 'novvember', 'Add to Favorites', 'Duet', 'RTeran', 'Add to Favorites', 'Echo', 'novvember', 'Add to Favorites', 'Elaborate', 'novvember', 'Add to Favorites', 'Enigma', 'novvember', 'Add to Favorites', 'EveryMeter', 'dtsd']
+tapped Add to My Items
+tapped Anicorn K452 Nemesis
+tapped Add to My Items
+tapped My Items
+items-2 ['My Items', 'Install a downloaded face', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Edit Anicorn K452 Nemesis', 'Remove Anicorn K452 Nemesis', 'Add to Favorites', '11 weeks', 'novvember', 'Edit 11 weeks', 'Remove 11 weeks', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS every face has edit and remove
+tapped Sort and layout
+tapped 3
+early-items-3 ['My Items', 'Install a downloaded face', 'Anicorn K452 Nemesis', 'novvember', 'Edit Anicorn K452 Nemesis', 'Remove Anicorn K452 Nemesis', '11 weeks', 'novvember', 'Edit 11 weeks', 'Remove 11 weeks', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped Sort and layout
+tapped 2
+tapped Remove Anicorn K452 Nemesis
+remove-dialog ['Remove Anicorn K452 Nemesis?', 'It stays on your watch.', 'Cancel', 'Remove']
+PASS removing is explained
+tapped Cancel
+PASS cancel keeps the face
+tapped Remove Anicorn K452 Nemesis
+tapped Remove
+removed ['My Items', 'Install a downloaded face', 'Add to Favorites', '11 weeks', 'novvember', 'Edit 11 weeks', 'Remove 11 weeks', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS only that face is removed
+tapped Edit 11 weeks
+PASS a gallery face opens as a picture
+gallery-crop ['Fit to circle', 'Drag, pinch or twist', 'Rotate when pinching', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'Menu']
+tapped Detect parts
+PASS its parts are looked for
+gallery-edit ['Edit parts', 'Tap to select, drag to move', 'Add', 'Select hour hand', 'Select minute hand', 'Hands', '11 weeks', 'Name on the watch', 'Always-on display', 'Build watch face', 'Back', 'AmazWatch', 'Menu']
+renamed ['Edit parts', 'Tap to select, drag to move', 'Add', 'Select hour hand', 'Select minute hand', 'Hands', 'Mine', 'Name on the watch', 'Always-on display', 'Build watch face', 'Detect with AI']
+tapped Build watch face
+PASS the copy builds
+copy-install ['Preview of the watch face', 'Mine', 'novvember', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
+PASS the copy has its new name
+copy-in-items ['My Items', 'Install a downloaded face', 'Mine', 'novvember', 'Edit Mine', 'Remove Mine', 'Add to Favorites', '11 weeks', 'novvember', 'Edit 11 weeks', 'Remove 11 weeks', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS copy and original are both in My Items
+tapped My Items
+tapped Edit Mine
+PASS the copy opens in the editor right away
+PASS no cropping again
+draft-edit ['Edit parts', 'Tap to select, drag to move', 'Add', 'Select hour hand', 'Select minute hand', 'Hands', 'Mine', 'Name on the watch', 'Always-on display', 'Build watch face', 'Back', 'AmazWatch', 'Menu']
+draft ['Edit parts', 'Tap to select, drag to move', 'Add', 'Select hour hand', 'Select minute hand', 'Hands', 'Mine', 'Name on the watch', 'Always-on display', 'Build watch face', 'AmazWatch']
+tapped Build watch face
+PASS the edited face builds
+back-to-editor ['Edit parts', 'Tap to select, drag to move', 'Add', 'Select hour hand', 'Select minute hand', 'Hands', 'Again', 'Name on the watch', 'Always-on display', 'Build watch face', 'Back', 'AmazWatch', 'Menu']
+PASS back returns to the editor
+replaced ['My Items', 'Install a downloaded face', 'Again', 'novvember', 'Edit Again', 'Remove Again', 'Add to Favorites', '11 weeks', 'novvember', 'Edit 11 weeks', 'Remove 11 weeks', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS the edit replaces the earlier version
+total 1020
+drwx------ 2 u0_a192 u0_a192   4096 2026-12-27 02:41 .
+drwxrwx--x 4 u0_a192 u0_a192   4096 2026-12-27 02:41 ..
+-rw------- 1 u0_a192 u0_a192 224643 2026-12-27 02:42 made-1798339226389.json
+-rw------- 1 u0_a192 u0_a192  29714 2026-12-27 02:42 made-1798339226389.webp
+-rw------- 1 u0_a192 u0_a192 146247 2026-12-27 02:42 made-1798339226389.zpk
+-rw------- 1 u0_a192 u0_a192  21418 2026-12-27 02:38 novvember-11-weeks.webp
+-rw------- 1 u0_a192 u0_a192 576872 2026-12-27 02:38 novvember-11-weeks.zpk
+
+tapped Edit Again
+PASS a face without a draft opens too
+PASS nothing is still running
+older-face ['Edit parts', 'Tap to select, drag to move', 'Add', 'Select hour hand', 'Select minute hand', 'Hands', 'Again', 'Name on the watch', 'Always-on display', 'Build watch face', 'Back', 'AmazWatch', 'Menu']
+PASS back leaves it as it was
+tapped Sort and layout
+tapped 3
+items-3 ['My Items', 'Install a downloaded face', 'Again', 'novvember', 'Edit Again', 'Remove Again', '11 weeks', 'novvember', 'Edit 11 weeks', 'Remove 11 weeks', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS three per row has both icons
+tapped Menu
+tapped Settings
+tapped Dark
+tapped Back
+items-3-dark ['My Items', 'Install a downloaded face', 'Again', 'novvember', 'Edit Again', 'Remove Again', '11 weeks', 'novvember', 'Edit 11 weeks', 'Remove 11 weeks', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped Gallery
+gallery-plain ['Gallery', 'Open source (60)', 'Community (241)', 'More', '11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Ara', 'novvember', 'ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS gallery has no edit icons
+PASS no crash logged
+PASS app never froze
+ALL PASSED
