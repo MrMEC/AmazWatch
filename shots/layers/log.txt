@@ -1,7 +1,7 @@
 PASS app opens
 tapped Menu
 tapped Settings
-PASS Settings shows build 28
+PASS Settings shows build 32
 PASS screen behind Settings is hidden from screen readers
 PASS system back closes Settings
 PASS gallery loads
@@ -10,25 +10,25 @@ gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favor
 tapped Create
 create ['Create', 'Choose image or GIF', 'Start empty', 'Back', 'AmazWatch', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
 tapped Start empty
-empty ['Edit parts', 'Layers', 'Tap to select, drag to move', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Hands', 'Digital time', 'Battery', 'Steps', 'Heart rate', 'Back', 'AmazWatch', 'Menu']
+empty ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Hands', 'Digital time', 'Battery', 'Steps', 'Heart rate', 'Back', 'AmazWatch', 'Menu']
 PASS starts without a screenshot
 added Background
 picker ['Photo taken on Dec 25, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 24, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 23, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 22, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 21, 2026, 12:00:00\u202fPM']
 fit-background ['Fit to circle', 'Drag, pinch or twist', 'Rotate when pinching', 'Use as background', 'Reset', 'Back', 'AmazWatch', 'Menu']
 tapped Use as background
-background ['Edit parts', 'Layers', 'Tap to select, drag to move', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Hands', 'Digital time', 'Battery', 'Steps', 'Heart rate', 'Back', 'AmazWatch', 'Menu']
+background ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Hands', 'Digital time', 'Battery', 'Steps', 'Heart rate', 'Back', 'AmazWatch', 'Menu']
 added Hour hand
 picker ['Photo taken on Dec 25, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 24, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 23, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 22, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 21, 2026, 12:00:00\u202fPM']
-hour ['Edit parts', 'Layers', 'Tap to select, drag to move', 'Hour hand', '305°, 110 px long', 'Delete', 'Use as', 'Image', 'Hour hand', 'Minute hand', 'Second hand', 'Choose another image', 'Length 110 px', 'Back', 'AmazWatch', 'Menu']
-hour-end ['Turning point 85%', 'Remove background', 'Center 233, 233', '←', '→', '↑', '↓', 'Turn 90°', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Second hand', 'Digital time', 'Battery', 'Steps', 'My face', 'Name on the watch', 'Always-on display', 'Build watch face', 'Detect with AI']
+hour ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Hour hand', '305°, 110 px long', 'Delete', 'Use as', 'Image', 'Hour hand', 'Minute hand', 'Second hand', 'Choose another image', 'Length 110 px', 'Back', 'AmazWatch', 'Menu']
+hour-end ['Hour hand', '305°, 110 px long', 'Delete', 'Use as', 'Image', 'Hour hand', 'Minute hand', 'Second hand', 'Choose another image', 'Length 110 px', 'Turning point 85%', 'Remove background', 'Center 233, 233', '←', '→', '↑', '↓', 'Turn 90°', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background']
 PASS a photo of a hand can lose its background
 added Minute hand
 picker ['Photo taken on Dec 25, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 24, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 23, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 22, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 21, 2026, 12:00:00\u202fPM']
-minute ['Edit parts', 'Layers', 'Tap to select, drag to move', 'Minute hand', '54°, 165 px long', 'Delete', 'Use as', 'Image', 'Hour hand', 'Minute hand', 'Second hand', 'Choose another image', 'Length 165 px', 'Back', 'AmazWatch', 'Menu']
+minute ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Minute hand', '54°, 165 px long', 'Delete', 'Use as', 'Image', 'Hour hand', 'Minute hand', 'Second hand', 'Choose another image', 'Length 165 px', 'Back', 'AmazWatch', 'Menu']
 PASS a hand can be turned
 added Image or GIF
 picker ['Photo taken on Dec 25, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 24, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 23, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 22, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 21, 2026, 12:00:00\u202fPM']
-gif ['Edit parts', 'Layers', 'Tap to select, drag to move', 'GIF 1', 'x 129, y 129, 209 × 209', 'Delete', 'Use as', 'Image', 'Hour hand', 'Minute hand', 'Second hand', '←', '→', '↑', '↓', 'Size', 'Back', 'AmazWatch', 'Menu']
+gif ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'GIF 1', 'x 129, y 129, 209 × 209', 'Delete', 'Use as', 'Image', 'Hour hand', 'Minute hand', 'Second hand', '←', '→', '↑', '↓', 'Size', 'Back', 'AmazWatch', 'Menu']
 PASS GIF is added
 PASS GIF moves in the editor
 tapped Layers
@@ -38,21 +38,20 @@ tapped Move GIF 1 down
 tapped Move GIF 1 down
 layers-moved ['Close sheet', 'Drag handle', 'Move Minute hand up', 'Move Minute hand down', 'Minute hand', 'Move Hour hand up', 'Move Hour hand down', 'Hour hand', 'Move GIF 1 up', 'Move GIF 1 down', 'GIF 1', 'Remove background', 'Background']
 PASS GIF is under both hands
-gif-dragged ['Edit parts', 'Layers', 'Tap to select, drag to move', 'GIF 1', 'x 129, y 219, 209 × 209', 'Delete', 'Use as', 'Image', 'Hour hand', 'Minute hand', 'Second hand', '←', '→', '↑', '↓', 'Size', 'Back', 'AmazWatch', 'Menu']
+gif-dragged ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'GIF 1', 'x 129, y 231, 209 × 209', 'Delete', 'Use as', 'Image', 'Hour hand', 'Minute hand', 'Second hand', '←', '→', '↑', '↓', 'Size', 'Back', 'AmazWatch', 'Menu']
 editor-end ['Image', 'Hour hand', 'Minute hand', 'Second hand', '←', '→', '↑', '↓', 'Size', 'Fill screen', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Second hand', 'Digital time', 'Battery', 'Steps', 'My face', 'Name on the watch', 'Always-on display', 'Build watch face', 'Detect with AI']
 tapped Build watch face
 PASS watch face builds
-install ['Preview of the watch face', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
+install ['Preview of the watch face', 'Fast forward', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
 PASS preview moves
-layers 44326 ['assets/bg.png', 'assets/preview.png', 'assets/anim/image1_0.png', 'assets/anim/image1_1.png', 'assets/anim/image1_2.png', 'assets/anim/image1_3.png', 'assets/anim/image1_4.png', 'assets/anim/image1_5.png', 'assets/anim/image1_6.png', 'assets/anim/image1_7.png', 'assets/anim/image1_8.png', 'assets/anim/image1_9.png', 'assets/anim/image1_10.png', 'assets/anim/image1_11.png', 'assets/hand_hour.png', 'assets/hand_minute.png']
+layers 44200 ['assets/bg.png', 'assets/preview.png', 'assets/anim/image1_0.png', 'assets/anim/image1_1.png', 'assets/anim/image1_2.png', 'assets/anim/image1_3.png', 'assets/anim/image1_4.png', 'assets/anim/image1_5.png', 'assets/anim/image1_6.png', 'assets/anim/image1_7.png', 'assets/anim/image1_8.png', 'assets/anim/image1_9.png', 'assets/anim/image1_10.png', 'assets/anim/image1_11.png', 'assets/hand_hour.png', 'assets/hand_minute.png']
 PASS face holds the GIF and the hands
 PASS layers keep their order on the watch
 tapped Remove from My Items
-tapped Add to My Items
 tapped My Items
 tapped Edit My face
 PASS face opens again
-reopened ['Edit parts', 'Layers', 'Tap to select, drag to move', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Second hand', 'Digital time', 'Battery', 'Steps', 'Back', 'AmazWatch', 'Menu']
+reopened ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Second hand', 'Digital time', 'Battery', 'Steps', 'Back', 'AmazWatch', 'Menu']
 PASS GIF still moves
 tapped Layers
 PASS layer order is kept
