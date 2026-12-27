@@ -169,7 +169,7 @@ def edited(expect):
     """Waits until the editor has settled."""
     check(wait("Edit parts", 90), expect)
     for _ in range(90):
-        if not {"Detecting parts", "Matching fonts"} & set(texts()): break
+        if "Edit parts" in (t := texts()) and not {"Detecting parts", "Matching fonts"} & set(t): break
         time.sleep(1)
     time.sleep(2)
 def rename(name):
@@ -203,7 +203,7 @@ if PART == "items":
     rename("Again"); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "the edited face builds"); back(); shot("back-to-editor"); check("Edit parts" in texts(), "back returns to the editor"); back(); time.sleep(1); shot("replaced")
     t = texts(); check("Edit Again" in t and "Edit Mine" not in t, "the edit replaces the earlier version")
     sh("root"); time.sleep(5); sh("wait-for-device"); say(sh("shell", "ls -la /data/data/%s/files/items" % P).decode())
-    sh("shell", "rm /data/data/%s/files/items/*.json" % P); tap("Edit Again"); edited("a face without a draft opens too"); shot("older-face"); back(); time.sleep(1)
+    sh("shell", "rm /data/data/%s/files/items/*.json" % P); tap("Edit Again"); edited("a face without a draft opens too"); check(not any(t.startswith("Opening") for t in texts()), "nothing is still running"); shot("older-face"); back(); time.sleep(1)
     check("Edit Again" in texts(), "back leaves it as it was")
     tap("Sort and layout"); time.sleep(1); tap("3"); back(); time.sleep(1); shot("items-3"); check("Edit Again" in texts() and "Remove Again" in texts(), "three per row has both icons")
     settings(); tap("Dark"); tap("Back"); time.sleep(1); shot("items-3-dark")
@@ -316,7 +316,7 @@ if PART in ("make", "clock", "panel", "figure"):
     tap("Reset"); tap("Detect parts")
     wait("Edit parts", 90)
     for _ in range(90):
-        if not {"Detecting parts", "Matching fonts"} & set(texts()): break
+        if "Edit parts" in (t := texts()) and not {"Detecting parts", "Matching fonts"} & set(t): break
         time.sleep(1)
     check(not {"Detecting parts", "Matching fonts"} & set(texts()), "detection finishes"); time.sleep(2); shot("edit")
     say(sh("logcat", "-d", "-s", "AmazWatch").decode("utf8", "replace")[-3000:])
