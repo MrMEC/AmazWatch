@@ -133,7 +133,7 @@ class Fonts(private val context: Context) {
     }
 
     suspend fun load(name: String) = withContext(Dispatchers.IO) {
-        if (name in loaded) return@withContext
+        if (loaded.containsKey(name)) return@withContext
         if (name in WATCH_FONTS) {
             loaded[name] = Typeface.Builder(context.assets, "watchfonts/$name.ttf").setFontVariationSettings("'wght' ${name.substringAfter('@')}").build()
             return@withContext
