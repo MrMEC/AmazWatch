@@ -1,8 +1,40 @@
 PASS app opens
 tapped Menu
 tapped Settings
-PASS Settings shows build 29
+PASS Settings shows build 30
 PASS screen behind Settings is hidden from screen readers
 PASS system back closes Settings
-FAIL gallery loads
-failed ['Gallery', "Couldn't load the gallery. Check your connection.", 'Try again', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+tapped 11 weeks
+PASS face opens
+tapped Add to My Items
+tapped Remove from My Items
+page-dialog ['Remove 11 weeks?', 'It stays on your watch.', 'Cancel', 'Remove']
+PASS the face page asks first
+tapped Cancel
+PASS cancel keeps the face
+tapped Remove from My Items
+PASS back keeps the face
+tapped My Items
+tapped Edit 11 weeks
+PASS opens as a picture
+tapped Detect parts
+PASS editor opens
+tapped Build watch face
+PASS copy builds
+PASS copy and original are listed
+made-dialog ['Remove 11 weeks?', "It stays on your watch, but you can't edit it again.", 'Cancel', 'Remove']
+PASS a made face warns about editing
+tapped Remove
+PASS only the copy is removed
+tapped 11 weeks
+PASS original opens
+tapped Remove from My Items
+tapped Remove
+PASS confirming removes the face
+page-removed ['11 weeks', 'novvember · GPL-3.0', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Save and open Zepp', 'In Zepp: Profile &gt; your watch &gt; Developer Mode &gt; + &gt; Scan, then pick the newest picture.', 'Use online link', 'Add to My Items', 'More options', 'Add to Favorites']
+PASS no crash logged
+PASS app never froze
+ALL PASSED
