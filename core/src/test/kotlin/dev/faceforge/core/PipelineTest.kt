@@ -699,6 +699,37 @@ class PipelineTest {
         }
     }
 
+    @Test fun keepsAmBesideTheColon() {
+        val time = TextElement("time", null, Box(100, 200, 260, 60), -1, leadingZero = false)
+        val inside = TextElement("half", ComplicationKind.AM_PM, Box(220, 202, 20, 12), -1)
+        for (half in listOf(inside, inside.copy(box = Box(220, 280, 20, 12)))) {
+            val layout = WatchfaceLayout("Half", texts = listOf(time, half))
+            val assets = FaceBuilder(spec, awt).build(dial(10, 9, 36), layout, true, -1)
+            fun at(hour: Int, text: TextElement) = PreviewRenderer.text(text, assets, hour, 9, layout = layout)!!.x
+            val set = assets.glyphs.getValue("time")
+            val colon = ClockPlacement.of(time, set, true).colonX + set.colon!!.width / 2
+            val word = assets.glyphs.getValue("half").words.first().width
+            assertTrue(at(9, half) < at(10, half) || half != inside)
+            if (half == inside) assertTrue(at(9, half) + word / 2 - colon in -1..1) else assertEquals(at(10, half), at(9, half))
+            val dir = File(out, "half-${half == inside}")
+            WatchfaceProjectGenerator(spec).writeProject(layout, assets, 7_000_000, dir)
+            val script = dir.walk().first { it.name == "index.js" && it.parentFile.name == "watchface" }.readText()
+            assertEquals(if (half == inside) 2 else 1, Regex("am_x").findAll(script).count())
+            assertEquals(half == inside, "narrowHalf]" in script)
+        }
+    }
+
+    @Test fun marksDoNotGlowIntoTheFilledArea() {
+        val image = RgbaImage(466, 466, IntArray(466 * 466) { argbOf(255, 14, 14, 14) })
+        // A white mark with a soft edge, right beside the text.
+        for (y in 224..240) for (x in 398..430) {
+            val soft = y in 224..225 || y in 239..240 || x in 398..399
+            image[x, y] = if (soft) argbOf(255, 44, 44, 44) else -1
+        }
+        val clean = Inpainter.fillSmooth(image, Mask(466, 466).apply { addBox(Box(100, 160, 296, 150), 0) }, Leftovers.beside(image, Mask(466, 466).apply { addBox(Box(100, 160, 296, 150), 0) }))
+        assertTrue((100 until 396).all { x -> (160 until 310).all { y -> clean[x, y].r <= 18 } })
+    }
+
     @Test fun wipesOutTextThatWasMoved() = listOf(Font.SANS_SERIF, Font.SERIF, Font.MONOSPACED).forEach { family ->
         val font = Font(family, Font.BOLD, 26)
         val lines = java.awt.font.FontRenderContext(null, true, false)

@@ -70,7 +70,7 @@ class EditorParts private constructor(val background: ImageBitmap, val motion: P
         fun of(layout: WatchfaceLayout, assets: FaceAssets): EditorParts {
             fun HandSprite.piece() = Piece(listOf(image.toBitmap().asImageBitmap()), 0, -pivotX, -pivotY)
             val pieces = buildMap {
-                for (text in layout.texts) PreviewRenderer.text(text, assets)?.let { put(text.id, it.piece(text.box.x, text.box.y)) }
+                for (text in layout.texts) PreviewRenderer.text(text, assets, layout = layout)?.let { put(text.id, it.piece(text.box.x, text.box.y)) }
                 for (meter in layout.meters) PreviewRenderer.meter(meter, assets)?.let { put(meter.id, it.piece()) }
                 assets.hands?.hour?.let { put(WatchfaceLayout.HOUR, it.piece()) }
                 assets.hands?.minute?.let { put(WatchfaceLayout.MINUTE, it.piece()) }

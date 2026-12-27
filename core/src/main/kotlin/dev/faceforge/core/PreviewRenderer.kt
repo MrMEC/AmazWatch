@@ -39,7 +39,7 @@ object PreviewRenderer {
                 else -> {
                     val meter = layout.meters.firstOrNull { it.id == id }
                     val element = layout.texts.firstOrNull { it.id == id }
-                    val part = if (meter != null) meter(meter, assets, second) else if (element != null) text(element, assets, hour, minute) else null
+                    val part = if (meter != null) meter(meter, assets, second) else if (element != null) text(element, assets, hour, minute, layout = layout) else null
                     part?.let { out.draw(it.first, it.x, it.y) }
                     assets.images[id]?.let { out.draw(it.at(time), it.x, it.y) }
                 }
@@ -52,7 +52,7 @@ object PreviewRenderer {
     private val Motion.first get() = frames.first()
 
     /** The time or date, or a sample of any other value, in its place. */
-    fun text(element: TextElement, assets: FaceAssets, hour: Int? = null, minute: Int = 9, date: LocalDate = SAMPLE_DATE, /** Instead of the sample. */ value: String? = null): Motion? {
+    fun text(element: TextElement, assets: FaceAssets, hour: Int? = null, minute: Int = 9, date: LocalDate = SAMPLE_DATE, /** Instead of the sample. */ value: String? = null, /** What moves with the time needs it. */ layout: WatchfaceLayout? = null): Motion? {
         val set = assets.glyphs[element.id] ?: return null
         val box = element.box
         /** Side by side. */
@@ -73,7 +73,8 @@ object PreviewRenderer {
             }
             ComplicationKind.AM_PM -> {
                 val word = set.words[if (value == "PM") 1 else 0]
-                Motion(listOf(word), element.startOf(word.width), box.centerY - word.height / 2, 0)
+                val shift = if (layout == null || (hour ?: 9) > 9) 0 else ClockPlacement.shift(layout, assets, element)
+                Motion(listOf(word), element.startOf(word.width) + shift, box.centerY - word.height / 2, 0)
             }
             ComplicationKind.WEEKDAY, ComplicationKind.MONTH -> {
                 val word = set.words[if (element.kind == ComplicationKind.WEEKDAY) date.dayOfWeek.value - 1 else date.monthValue - 1]
