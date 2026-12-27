@@ -20,6 +20,8 @@ class PipelineTest {
     private val dark = 0xFF202420.toInt()
     private val out = File(System.getProperty("faceforge.out") ?: "build/sample-face")
 
+    private val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "fonts/build.py").exists() }
+
     private val awt = GlyphRenderer { text, height, element, cell ->
         val font = Font(if (element.font == FontStyle.MONO) Font.MONOSPACED else Font.SANS_SERIF, Font.BOLD, (height * 1.3).toInt())
         val probe = BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics().apply { this.font = font }
@@ -246,7 +248,6 @@ class PipelineTest {
     }
 
     @Test fun recognisesTheFontOfAClock() {
-        val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "fonts/build.py").exists() }
         val image = BufferedImage(466, 466, BufferedImage.TYPE_INT_ARGB)
         val g = image.createGraphics()
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
@@ -282,7 +283,8 @@ class PipelineTest {
         val g = image.createGraphics()
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
         g.color = Color(0x12, 0x12, 0x12); g.fillRect(0, 0, 466, 466)
-        val font = Font(Font.SANS_SERIF, Font.BOLD, 10)
+        // The app's own font, because every computer has others.
+        val font = Font.createFont(Font.TRUETYPE_FONT, File(root, "app/src/main/res/font/roboto.ttf")).deriveFont(10f)
         fun text(what: String, x: Int, y: Int, height: Int, color: Color) {
             val lines = java.awt.font.FontRenderContext(null, true, true)
             val size = 100f * height / font.deriveFont(100f).createGlyphVector(lines, "0").visualBounds.height.toFloat()
@@ -309,7 +311,6 @@ class PipelineTest {
     }
 
     @Test fun findsEveryValueOnASportsFace() {
-        val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "fonts/build.py").exists() }
         val fonts = FontMatcher(File(root, "app/src/main/assets/fonts.bin").inputStream())
         val shot = sportsFace()
         out.mkdirs(); File(out, "sports.png").writeBytes(shot.toPng())
