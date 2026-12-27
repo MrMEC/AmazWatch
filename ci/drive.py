@@ -189,7 +189,8 @@ if PART == "faces":
     copy = first + " copy"
     tap("Duplicate " + first); time.sleep(3); shot("gallery-copied"); t = texts(); check("Edit " + first in t and "Edit " + copy in t, "gallery face is duplicated")
     check(t.index("Edit " + first) < t.index("Edit " + copy), "the copy comes right after it")
-    tap("Duplicate " + copy); time.sleep(3); check("Edit " + copy + " 2" in texts(), "a copy of a copy is numbered")
+    tap("Sort and layout"); time.sleep(1); tap("3"); back(); time.sleep(1)  # four small cards fit on the screen at once
+    tap("Duplicate " + copy); time.sleep(3); check("Edit " + copy + " 2" in texts(), "a copy of a copy is numbered"); shot("three-early")
     tap("Remove " + copy + " 2"); shot("dialog"); tap("Remove"); time.sleep(1)
     tap("Edit " + first); check(wait("Detect parts"), "opens as a picture"); tap("Detect parts"); edited("editor opens")
     rename("Mine"); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "own face builds"); back()
@@ -211,7 +212,7 @@ if PART == "faces":
     tap("Remove Mine"); tap("Remove"); time.sleep(1); tap("Edit Other"); edited("the copy still opens without the original"); back(); time.sleep(1)
     sh("shell", "am", "force-stop", P); sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity"); wait("My Faces"); time.sleep(4); tap("My Faces"); time.sleep(1); check("Edit Other" in texts() and "Edit " + copy in texts(), "copies are remembered")
     tap(copy); check(wait("Install over Bluetooth"), "gallery copy opens"); time.sleep(1); shot("copy-page"); check("Maker's page" not in texts(), "copy has no page"); back()
-    tap("Sort and layout"); time.sleep(1); tap("3"); back(); time.sleep(1); shot("three"); t = texts(); check(all(f"{w} {copy}" in t for w in ("Edit", "Duplicate", "Remove")), "three icons with three per row")
+    shot("three"); t = texts(); check(all(f"{w} {copy}" in t for w in ("Edit", "Duplicate", "Remove")), "three icons with three per row")
     tap("Duplicate " + copy); time.sleep(3); tap("Remove " + copy + " 2"); tap("Cancel"); check("Remove " + copy + " 2" in texts(), "small icons can be tapped")
     settings(); tap("Dark"); tap("Back"); time.sleep(1); shot("three-dark")
 if PART == "confirm":
