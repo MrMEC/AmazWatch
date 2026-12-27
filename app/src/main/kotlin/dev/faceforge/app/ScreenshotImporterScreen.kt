@@ -131,6 +131,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Crop a screenshot to the round panel, then correct what was detected. */
 @Composable
@@ -495,11 +496,12 @@ fun DrawScope.drawTargets(layout: WatchfaceLayout, selection: Selection?, scale:
         val words = measurer.measure(target.label, TextStyle(Color.White, 11.sp, FontWeight.Medium), maxLines = 1, softWrap = false)
         val pad = 4.dp.toPx()
         val area = Size(words.size.width + pad * 2, words.size.height.toFloat())
-        // On the upper edge, but never off the picture.
-        val at = Offset(
-            (target.box.centerX * scale - area.width / 2).coerceIn(0f, max(0f, size.width - area.width)),
-            (target.box.y * scale - area.height / 2).coerceIn(0f, max(0f, size.height - area.height)),
-        )
+        // On the upper edge, but never off the round screen.
+        val y = (target.box.y * scale - area.height / 2).coerceIn(0f, max(0f, size.height - area.height))
+        val radius = size.width / 2
+        val rise = max(abs(y - radius), abs(y + area.height - radius)).coerceAtMost(radius)
+        val room = max(0f, sqrt(radius * radius - rise * rise) - area.width / 2)
+        val at = Offset((target.box.centerX * scale).coerceIn(radius - room, radius + room) - area.width / 2, y)
         drawRoundRect(Color(0xE6202124), at, area, CornerRadius(pad))
         drawText(words, topLeft = at + Offset(pad, 0f))
     }
