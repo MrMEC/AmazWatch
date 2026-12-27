@@ -76,7 +76,12 @@ data class TextElement(
     /** Words right beside the value, such as "BATTERY" in "86% BATTERY". They move along when the value gets longer. */
     val caption: String = "",
     val captionStyle: CaptionStyle = CaptionStyle(),
+    /** For [ComplicationKind.TEMPERATURE]. */
+    val fahrenheit: Boolean = false,
 ) {
+    /** Shown until the real value is known. */
+    val sample: String get() = if (kind == ComplicationKind.TEMPERATURE && fahrenheit) "70°" else kind?.sample.orEmpty()
+
     /** The watch can only keep words beside a number. */
     val takesCaption: Boolean get() = kind != null && kind !in setOf(ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY, ComplicationKind.AM_PM)
 
@@ -90,7 +95,7 @@ data class TextElement(
     fun captioned(style: CaptionStyle): TextElement = fitting(copy(captionStyle = style))
 
     /** About as wide as it will be, in characters of the value. */
-    private val length get() = kind?.sample.orEmpty().length + (if (hasCaption) (caption.trim().length + 1) * captionStyle.size else 0f)
+    private val length get() = sample.length + (if (hasCaption) (caption.trim().length + 1) * captionStyle.size else 0f)
 
     private fun fitting(new: TextElement): TextElement {
         val width = (box.w * new.length / length.coerceAtLeast(1f)).roundToInt().coerceAtLeast(8)

@@ -714,6 +714,9 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                 Align.entries.forEach { side -> FilterChip(element.align == side, { model.updateText(element.id) { it.copy(align = side) } }, { Text(side.label) }) }
             }
             if (element.kind == null) LeadingZeroSwitch(element, model)
+            if (element.kind == ComplicationKind.TEMPERATURE) ChipRow {
+                listOf("°F" to true, "°C" to false).forEach { (label, on) -> FilterChip(element.fahrenheit == on, { model.updateText(element.id) { it.copy(fahrenheit = on) } }, { Text(label) }) }
+            }
             if (element.takesCaption) OutlinedTextField(
                 value = element.caption, onValueChange = { words -> model.updateText(element.id) { it.captioned(words) } }, label = { Text("Label") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
