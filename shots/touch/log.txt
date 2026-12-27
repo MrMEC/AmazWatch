@@ -9,7 +9,7 @@ PASS tutorial text is gone
 gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
 tapped Create
 tapped Choose image or GIF
-picker ['Photo taken on Dec 27, 2026, 5:25:06\u202fPM']
+picker ['Photo taken on Dec 27, 2026, 5:38:21\u202fPM']
 PASS opens in crop
 tapped Detect parts
 PASS editor opens
@@ -27,9 +27,9 @@ PASS a tap beside it selects nothing
 unselected ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Leading zero', 'Add tap action', 'Cycle values', 'Open an app', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Back', 'AmazWatch', 'Menu']
 chose Open an app
 PASS a second target
-PASS dragging moves it [68, 68, 90, 90]
-moved ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Opens Activity', 'x 68, y 68, 90 × 90', 'Delete', 'Try it in Preview', '←', '→', '↑', '↓', 'Activity', 'Heart rate', 'Workout', 'Workout history', 'Add tap action', 'Back', 'AmazWatch', 'Menu']
-other-app ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Opens Workout', 'x 68, y 68, 90 × 90', 'Delete', 'Try it in Preview', '←', '→', '↑', '↓', 'Activity', 'Heart rate', 'Workout', 'Workout history', 'Add tap action', 'Back', 'AmazWatch', 'Menu']
+PASS dragging moves it [70, 70, 90, 90]
+moved ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Opens Activity', 'x 70, y 70, 90 × 90', 'Delete', 'Try it in Preview', '←', '→', '↑', '↓', 'Activity', 'Heart rate', 'Workout', 'Workout history', 'Add tap action', 'Back', 'AmazWatch', 'Menu']
+other-app ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Opens Workout', 'x 70, y 70, 90 × 90', 'Delete', 'Try it in Preview', '←', '→', '↑', '↓', 'Activity', 'Heart rate', 'Workout', 'Workout history', 'Add tap action', 'Back', 'AmazWatch', 'Menu']
 PASS the app can be changed
 tapped Preview
 PASS preview opens
@@ -37,7 +37,7 @@ preview ['Close sheet', 'Drag handle', 'Preview of the watch face', 'Tap an outl
 tapped Build watch face
 PASS watch face builds
 install ['Preview of the watch face', 'Fast forward', 'Tap areas', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
-touch 29658 ['assets/bg.png', 'assets/preview.png', 'assets/time_0.png', 'assets/time_1.png', 'assets/time_2.png', 'assets/time_3.png', 'assets/time_4.png', 'assets/time_5.png', 'assets/time_6.png', 'assets/time_7.png', 'assets/time_8.png', 'assets/time_9.png', 'assets/time_colon.png', 'assets/battery_0.png', 'assets/battery_1.png', 'assets/battery_2.png', 'assets/battery_3.png', 'assets/battery_4.png', 'assets/battery_5.png', 'assets/battery_6.png', 'assets/battery_7.png', 'assets/battery_8.png', 'assets/battery_9.png', 'assets/battery_unit.png', 'assets/steps_0.png', 'assets/steps_1.png', 'assets/steps_2.png', 'assets/steps_3.png', 'assets/steps_4.png', 'assets/steps_5.png', 'assets/steps_6.png', 'assets/steps_7.png', 'assets/steps_8.png', 'assets/steps_9.png', 'assets/steps_none.png', 'assets/target_2.png']
+touch 29667 ['assets/bg.png', 'assets/preview.png', 'assets/time_0.png', 'assets/time_1.png', 'assets/time_2.png', 'assets/time_3.png', 'assets/time_4.png', 'assets/time_5.png', 'assets/time_6.png', 'assets/time_7.png', 'assets/time_8.png', 'assets/time_9.png', 'assets/time_colon.png', 'assets/battery_0.png', 'assets/battery_1.png', 'assets/battery_2.png', 'assets/battery_3.png', 'assets/battery_4.png', 'assets/battery_5.png', 'assets/battery_6.png', 'assets/battery_7.png', 'assets/battery_8.png', 'assets/battery_9.png', 'assets/battery_unit.png', 'assets/steps_0.png', 'assets/steps_1.png', 'assets/steps_2.png', 'assets/steps_3.png', 'assets/steps_4.png', 'assets/steps_5.png', 'assets/steps_6.png', 'assets/steps_7.png', 'assets/steps_8.png', 'assets/steps_9.png', 'assets/steps_none.png', 'assets/target_2.png']
 PASS the watch gets both targets
 PASS an installed face is saved already
 tapped My Faces
