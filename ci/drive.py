@@ -181,6 +181,20 @@ def rename(name):
     sh("shell", "input", "tap", str(b[2] - 60), str((b[1] + b[3]) // 2)); time.sleep(1)
     sh("shell", "input", "keyevent", "123"); [sh("shell", "input", "keyevent", *["67"] * 10) for _ in range(3)]
     sh("shell", "input", "text", name); time.sleep(1); back()
+if PART == "confirm":
+    first = [t for t in texts() if t in known][0]; tap(first); check(wait("Install over Bluetooth", 60), "face opens"); down(); down(); tap("Add to My Items")
+    tap("Remove from My Items"); shot("page-dialog"); check("It stays on your watch." in texts() and "Cancel" in texts(), "the face page asks first")
+    tap("Cancel"); check("Remove from My Items" in texts(), "cancel keeps the face")
+    tap("Remove from My Items"); back(); check("Remove from My Items" in texts(), "back keeps the face")
+    back(); tap("My Items"); tap("Edit " + first); check(wait("Detect parts"), "opens as a picture"); tap("Detect parts"); edited("editor opens")
+    tap("Build watch face"); check(wait("Install over Bluetooth", 90), "copy builds"); back()
+    for _ in range(3):
+        if "Edit parts" in texts() or "Fit to circle" in texts(): back()
+    m = [n for n in re.findall(r"<node[^>]*>", dump()) if f'content-desc="Remove {first}"' in n]; check(len(m) == 2, "copy and original are listed")
+    b = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m[0]).groups())); sh("shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); time.sleep(2)
+    shot("made-dialog"); check(any("edit it again" in t.replace("&apos;", "'") for t in texts()), "a made face warns about editing"); tap("Remove"); time.sleep(1)
+    check(sum(t == "Remove " + first for t in texts()) == 1, "only the copy is removed")
+    tap(first); check(wait("Install over Bluetooth"), "original opens"); down(); down(); tap("Remove from My Items"); tap("Remove"); time.sleep(1); check("Add to My Items" in texts(), "confirming removes the face"); shot("page-removed")
 if PART == "items":
     first, second = [t for t in texts() if t in known][:2]
     for name in (first, second):

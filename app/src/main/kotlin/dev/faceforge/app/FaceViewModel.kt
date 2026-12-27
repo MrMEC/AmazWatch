@@ -6,14 +6,19 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.faceforge.core.AnalogHands
+import dev.faceforge.core.Backdrop
 import dev.faceforge.core.Box
+import dev.faceforge.core.Clip
 import dev.faceforge.core.ColorPicker
 import dev.faceforge.core.ComplicationKind
+import dev.faceforge.core.Cutout
 import dev.faceforge.core.DeviceSpec
 import dev.faceforge.core.FaceBuilder
 import dev.faceforge.core.FaceServer
 import dev.faceforge.core.FigureHandFinder
+import dev.faceforge.core.HandPicture
 import dev.faceforge.core.HandPose
+import dev.faceforge.core.ImageLayer
 import dev.faceforge.core.MagicWand
 import dev.faceforge.core.Mask
 import dev.faceforge.core.MeterFinder
@@ -28,9 +33,13 @@ import dev.faceforge.core.sameDateLine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,21 +66,35 @@ sealed interface Selection {
     data class Text(val id: String) : Selection
     data class Hand(val part: HandPart) : Selection
     data class Bar(val id: String) : Selection
+    data class Image(val id: String) : Selection
 }
 
-enum class HandPart(val label: String) { HOUR("Hour hand"), MINUTE("Minute hand"), SECOND("Second hand") }
+enum class HandPart(val label: String, val layer: String) {
+    HOUR("Hour hand", WatchfaceLayout.HOUR), MINUTE("Minute hand", WatchfaceLayout.MINUTE), SECOND("Second hand", WatchfaceLayout.SECOND)
+}
+
+/** What a picture from the phone is for. */
+enum class Purpose(val label: String, val hand: HandPart? = null) {
+    HOUR("Hour hand", HandPart.HOUR), MINUTE("Minute hand", HandPart.MINUTE), SECOND("Second hand", HandPart.SECOND), IMAGE("Image or GIF"), BACKGROUND("Background")
+}
 
 data class FaceState(
     val step: Step = Step.HOME,
-    val photo: Bitmap? = null,
+    val photo: Film? = null,
+    /** A new background that is being fitted to the circle. */
+    val fitting: Film? = null,
     val cropped: RgbaImage? = null,
     val croppedBitmap: Bitmap? = null,
     val layout: WatchfaceLayout = WatchfaceLayout("My face"),
     val selection: Selection? = null,
     val picking: Picking? = null,
+    /** What the editor draws once the face differs from its picture. */
+    val parts: EditorParts? = null,
     val liftHands: Boolean = true,
     val handColor: Int = 0xFFFFFFFF.toInt(),
     val preview: Bitmap? = null,
+    /** The preview of a face that moves. */
+    val film: Film? = null,
     val packages: ZpkPackager.Packages? = null,
     val projectZip: ByteArray? = null,
     val qrText: String? = null,
@@ -131,12 +154,27 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     init {
         loadGallery()
         viewModelScope.launch {
+            // Where images are and what covers what is known while drawing; only the other parts have to be made.
+            state.map { s -> Look(s.cropped.takeIf { s.step == Step.EDIT && s.layout.isComposed }, s.layout.copy(name = "", images = emptyList(), order = emptyList()), s.liftHands, s.handColor) }
+                .distinctUntilChanged().collectLatest { look ->
+                    if (look.picture == null) { mutable.update { it.copy(parts = null) }; return@collectLatest }
+                    delay(60)
+                    val parts = withContext(Dispatchers.Default) {
+                        look.layout.texts.mapNotNull { it.typeface }.distinct().forEach { runCatching { fonts.load(it) } }
+                        EditorParts.of(look.layout, builder.build(look.picture, look.layout, look.lift, look.color, withImages = false))
+                    }
+                    mutable.update { it.copy(parts = parts) }
+                }
+        }
+        viewModelScope.launch {
             LocalInstall.event.collect { event ->
                 mutable.update { it.copy(serverEvent = event) }
                 if (event == FaceServer.Event.SENT) runCatching { keepOffered() }
             }
         }
     }
+
+    private data class Look(val picture: RgbaImage?, val layout: WatchfaceLayout, val lift: Boolean, val color: Int)
 
     // ---- main screens
 
@@ -199,18 +237,23 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             // Made before drafts were kept. The picture is already cropped, so only its parts have to be found again.
             detect(withContext(Dispatchers.Default) { cropToWatch(picture, CropTransform(), spec.screenSize.toFloat(), spec.screenSize) })
         } else {
+<<<<<<< HEAD
             mutable.update { it.copy(step = Step.CROP, photo = picture) }
+=======
+            mutable.update { it.copy(step = Step.CROP, photo = Film(listOf(picture))) }
+>>>>>>> confirm-remove
         }
     }
 
     private suspend fun pictureInside(packages: ZpkPackager.Packages): Bitmap? = withContext(Dispatchers.Default) { ZpkPackager.picture(packages)?.toBitmap() }
 
     fun open(uri: Uri) = work("Opening image") {
-        val photo = withContext(Dispatchers.IO) { loadScreenshot(getApplication<Application>().contentResolver, uri) }
+        val photo = load(uri, 640)
         projectKey = System.currentTimeMillis().toString()
         mutable.update { fresh(it).copy(step = Step.CROP, photo = photo, busy = it.busy) }
     }
 
+<<<<<<< HEAD
     fun confirmCrop(crop: CropTransform, window: Float) {
         val photo = state.value.photo ?: return
         work("Detecting parts") {
@@ -220,11 +263,154 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun detect(image: RgbaImage) {
+=======
+    private suspend fun load(uri: Uri, longest: Int) = withContext(Dispatchers.IO) { loadFilm(getApplication<Application>().contentResolver, uri, longest) }
+
+    /** Without a screenshot, for faces made of the user's own images. */
+    fun startEmpty() {
+        projectKey = System.currentTimeMillis().toString()
+        val black = RgbaImage(spec.screenSize, spec.screenSize).circularMasked()
+        mutable.update {
+            fresh(it).copy(step = Step.EDIT, cropped = black, croppedBitmap = black.toBitmap(), layout = WatchfaceLayout("My face", backdrop = Backdrop(listOf(black), 0, isSource = true)))
+        }
+    }
+
+    fun confirmCrop(crop: CropTransform, window: Float) {
+        val background = state.value.fitting
+        val photo = background ?: state.value.photo ?: return
+        work(if (background != null) "Adding background" else "Detecting parts") {
+            val frames = withContext(Dispatchers.Default) { photo.pictures.map { cropToWatch(it, crop, window, spec.screenSize) } }
+            if (background != null) setBackground(Backdrop(frames, photo.fps, isSource = false))
+            else detect(frames.first(), if (photo.moves) Backdrop(frames, photo.fps, isSource = true) else null)
+            tellShortened(photo)
+        }
+    }
+
+    private fun setBackground(new: Backdrop?) = mutable.update { s ->
+        val source = s.layout.backdrop?.isSource == true
+        s.copy(
+            step = Step.EDIT, fitting = null,
+            layout = s.layout.copy(
+                backdrop = new?.let { Backdrop(it.frames, it.fps, source) },
+                // Nothing has to be wiped out of the new one.
+                texts = if (source) s.layout.texts.map { it.copy(read = "") } else s.layout.texts,
+            ),
+        )
+    }
+
+    fun removeBackground() {
+        val black = RgbaImage(spec.screenSize, spec.screenSize).circularMasked()
+        setBackground(if (state.value.layout.backdrop?.isSource == true) Backdrop(listOf(black), 0, isSource = true) else null)
+    }
+
+    private fun tellShortened(film: Film) { film.shortenedTo?.let { say("Long GIF. Its first $it seconds play.") } }
+
+    // ---- the user's own images
+
+    fun addPicture(purpose: Purpose, uri: Uri) = work("Opening image") {
+        val film = load(uri, if (purpose == Purpose.BACKGROUND) 640 else spec.screenSize)
+        if (purpose == Purpose.BACKGROUND) { mutable.update { it.copy(step = Step.CROP, fitting = film) }; return@work }
+        val frames = withContext(Dispatchers.Default) { film.pictures.map { it.limited(spec.screenSize) } }
+        if (purpose.hand != null) { useAsHand(purpose.hand, Clip(frames.take(1))); return@work }
+        placeOnFace(Clip(frames, film.fps), (spec.screenSize * 0.45).toInt(), spec.center, spec.center)
+        tellShortened(film)
+    }
+
+    private fun placeOnFace(clip: Clip, longest: Int, centerX: Int, centerY: Int) {
+        val id = generateSequence(1) { it + 1 }.map { "image$it" }.first { name -> state.value.layout.images.none { it.id == name } }
+        val (w, h) = clip.first.let { it.width to it.height }
+        val box = fitted(w, h, (w * (longest.toDouble() / maxOf(w, h))).toInt(), centerX, centerY)
+        editLayout { it.copy(images = it.images + ImageLayer(id, box, clip)) }
+        select(Selection.Image(id))
+    }
+
+    /** Turns an image on the face into a hand. */
+    fun imageToHand(id: String, part: HandPart) = work("Making the hand") {
+        val clip = state.value.layout.images.firstOrNull { it.id == id }?.clip ?: return@work
+        useAsHand(part, clip)
+        editLayout { l -> l.copy(images = l.images.filterNot { it.id == id }) }
+        if (clip.moves) say("As a hand, a GIF shows its first picture.")
+    }
+
+    /** Turns a hand back into an image that can lie anywhere. */
+    fun handToImage(part: HandPart) {
+        val hands = state.value.layout.hands ?: return
+        val pose = hands.pose(part) ?: return
+        val picture = pose.picture ?: return
+        setHand(part, picture.replaces)
+        placeOnFace(picture.clip, (pose.length / picture.pivot).toInt(), hands.centerX, hands.centerY)
+    }
+
+    /** Gives the picture of one hand to another, which hands over its own if it has one. */
+    fun swapHandPicture(from: HandPart, to: HandPart) {
+        val one = state.value.layout.hands?.pose(from) ?: return
+        val other = state.value.layout.hands?.pose(to)
+        val picture = one.picture ?: return
+        setHand(from, other?.picture?.let { one.copy(picture = it.copy(replaces = picture.replaces)) } ?: picture.replaces)
+        setHand(to, (other ?: newHand(to)).showing(picture.copy(replaces = other.inScreenshot)))
+        select(Selection.Hand(to))
+    }
+
+    private suspend fun useAsHand(part: HandPart, clip: Clip) {
+        val old = state.value.layout.hands?.pose(part)
+        val picture = withContext(Dispatchers.Default) {
+            val bare = clip.withCutOut(clip.cutOut || Cutout.edgeColor(clip.original.first()) != null)
+            val shape = bare.first.trimmed()
+            HandPicture(bare, turns = if (shape.width > shape.height) 3 else 0, replaces = old.inScreenshot).also { it.upright }
+        }
+        setHand(part, (old ?: newHand(part)).showing(picture))
+        select(Selection.Hand(part))
+    }
+
+    private fun HandPose.showing(picture: HandPicture) = copy(cut = null, size = 1.0, picture = picture)
+
+    /** The hand that the screenshot shows here, if any. */
+    private val HandPose?.inScreenshot: HandPose? get() = if (this?.picture != null) this.picture?.replaces else this
+
+    private fun newHand(part: HandPart) = when (part) {
+        HandPart.HOUR -> HandPose(304.5, 110, 7, 18)
+        HandPart.MINUTE -> HandPose(54.0, 165, 5, 18)
+        HandPart.SECOND -> HandPose(216.0, 180, 2, 36)
+    }
+
+    /** A box [width] wide in the shape of a [w] x [h] picture, around a point that stays on the screen. */
+    private fun fitted(w: Int, h: Int, width: Int, centerX: Int, centerY: Int): Box {
+        val scale = (width.toDouble() / w).coerceIn(16.0 / maxOf(w, h), LARGEST_IMAGE.toDouble() / maxOf(w, h))
+        val bw = (w * scale).toInt().coerceAtLeast(1)
+        val bh = (h * scale).toInt().coerceAtLeast(1)
+        return Box(centerX.coerceIn(0, spec.screenSize) - bw / 2, centerY.coerceIn(0, spec.screenSize) - bh / 2, bw, bh)
+    }
+
+    private fun updateImage(id: String, change: (ImageLayer) -> ImageLayer) = editLayout { l -> l.copy(images = l.images.map { if (it.id == id) change(it) else it }) }
+
+    fun placeImage(id: String, width: Int, centerX: Int, centerY: Int) =
+        updateImage(id) { it.copy(box = fitted(it.clip.first.width, it.clip.first.height, width, centerX, centerY)) }
+
+    /** As large as the screen, without empty space beside it. */
+    fun fillScreen(id: String) = updateImage(id) {
+        val picture = it.clip.first
+        it.copy(box = fitted(picture.width, picture.height, spec.screenSize * picture.width / minOf(picture.width, picture.height), spec.center, spec.center))
+    }
+
+    fun cutOutImage(id: String, on: Boolean) = work("Removing background") {
+        val clip = state.value.layout.images.firstOrNull { it.id == id }?.clip ?: return@work
+        val changed = withContext(Dispatchers.Default) { clip.withCutOut(on) }
+        updateImage(id) { it.copy(clip = changed) }
+    }
+
+    fun moveLayer(id: String, up: Boolean) = editLayout { it.moved(id, up) }
+
+    private suspend fun detect(image: RgbaImage, backdrop: Backdrop? = null) {
+>>>>>>> confirm-remove
         mutable.update {
             it.copy(
                 step = Step.EDIT, cropped = image, croppedBitmap = image.toBitmap(), selection = null,
                 busy = "Detecting parts",
+<<<<<<< HEAD
                 layout = it.layout.copy(texts = emptyList(), hands = null, meters = emptyList()),
+=======
+                layout = it.layout.copy(texts = emptyList(), hands = null, meters = emptyList(), backdrop = backdrop),
+>>>>>>> confirm-remove
             )
         }
         runDetector(OnDeviceDetector(spec), image)
@@ -237,6 +423,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun runDetector(detector: FaceDetector, image: RgbaImage) {
         val found = detector.detect(image)
+        if (state.value.layout.backdrop?.isSource == true) return keepTexts(image, found.texts)
         mutable.update { it.copy(busy = "Matching fonts") }
         val (texts, meters) = withContext(Dispatchers.Default) {
             val boxes = found.texts.map { it.box }
@@ -254,6 +441,14 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 },
             )
         }
+    }
+
+    /** In a GIF only text is looked for: a hand or bar in one of its pictures would keep moving in the others. */
+    private suspend fun keepTexts(image: RgbaImage, found: List<TextElement>) {
+        mutable.update { it.copy(busy = "Matching fonts") }
+        val texts = sameDateLine(fonts.match(image, found)).map { it.copy(read = it.read.ifEmpty { "?" }) }
+        mutable.update { it.copy(layout = it.layout.copy(texts = texts, hands = null, meters = emptyList()), selection = null) }
+        if (texts.none { it.kind == null }) addText(null)
     }
 
     // ---- editing
@@ -294,7 +489,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 hands = AnalogHands(
                     spec.center, spec.center,
-                    HandPose(304.5, 110, 7, 18), HandPose(54.0, 165, 5, 18), null,
+                    newHand(HandPart.HOUR), newHand(HandPart.MINUTE), null,
                 ),
             )
         }
@@ -400,6 +595,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             is Selection.Text -> editLayout { l -> l.copy(texts = l.texts.filterNot { it.id == s.id }) }
             is Selection.Hand -> setHand(s.part, null)
             is Selection.Bar -> editLayout { l -> l.copy(meters = l.meters.filterNot { it.id == s.id }) }
+            is Selection.Image -> editLayout { l -> l.copy(images = l.images.filterNot { it.id == s.id }) }
             null -> return
         }
         select(null)
@@ -490,12 +686,13 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 generator.writeProject(layout, assets, id, folder)
                 File(folder, "fonts").apply { deleteRecursively(); mkdirs() }.let { to -> used.forEach { fonts.file(it).copyTo(File(to, "$it.ttf")) } }
                 val preview = PreviewRenderer.render(layout, assets, spec).toBitmap()
+                val film = PreviewRenderer.moving(layout, assets, spec).let { (pictures, fps) -> if (pictures.isEmpty()) null else Film(pictures.map { it.toBitmap() }, fps) }
                 val zip = zipFolder(folder)
                 val face = GalleryFace(GalleryFace.MADE + projectKey, layout.name, now.origin?.author.orEmpty(), now.origin?.license, source = "", sha256 = null)
                 val link = offer(face, null, packages, preview, Draft(image, layout, now.liftHands, now.handColor).toBytes())
                 mutable.update {
                     it.copy(
-                        step = Step.INSTALL, preview = preview, packages = packages, projectZip = zip, qrText = link, online = false, itemId = face.id,
+                        step = Step.INSTALL, preview = preview, film = film, packages = packages, projectZip = zip, qrText = link, online = false, itemId = face.id,
                     )
                 }
             }
@@ -523,6 +720,10 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun back() = if (state.value.picking != null) endPicking() else mutable.update {
         when (it.step) {
             Step.INSTALL -> if (it.chosen != null) fresh(it) else it.copy(step = Step.EDIT)
+<<<<<<< HEAD
+=======
+            Step.CROP -> if (it.fitting != null) it.copy(step = Step.EDIT, fitting = null) else fresh(it)
+>>>>>>> confirm-remove
             Step.EDIT -> if (it.photo != null) it.copy(step = Step.CROP) else fresh(it)
             else -> fresh(it)
         }
@@ -540,10 +741,16 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 throw e
             } catch (e: Exception) {
                 mutable.update { it.copy(message = e.message ?: "$label failed") }
+            } catch (e: OutOfMemoryError) {
+                mutable.update { it.copy(message = "Not enough memory. Use fewer or smaller GIFs.") }
             } finally {
                 mutable.update { it.copy(busy = null, progress = null) }
             }
         }
+    }
+
+    private companion object {
+        const val LARGEST_IMAGE = 600
     }
 
     private fun zipFolder(folder: File): ByteArray {

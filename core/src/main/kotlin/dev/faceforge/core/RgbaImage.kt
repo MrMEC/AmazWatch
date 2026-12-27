@@ -73,6 +73,40 @@ class RgbaImage(val width: Int, val height: Int, val argb: IntArray = IntArray(w
         return out
     }
 
+    /** At any size: averaged when it gets smaller, smooth when it gets larger. */
+    fun resized(w: Int, h: Int): RgbaImage {
+        if (w == width && h == height) return this
+        if (w <= width && h <= height) return scaledTo(w, h)
+        val out = RgbaImage(w, h)
+        for (y in 0 until h) for (x in 0 until w) {
+            // Kept inside the picture, so its edges do not fade.
+            out[x, y] = sample(((x + 0.5) * width / w - 0.5).coerceIn(0.0, width - 1.0), ((y + 0.5) * height / h - 0.5).coerceIn(0.0, height - 1.0))
+        }
+        return out
+    }
+
+    fun part(x: Int, y: Int, w: Int, h: Int) = RgbaImage(w, h).also { for (row in 0 until h) argb.copyInto(it.argb, row * w, (y + row) * width + x, (y + row) * width + x + w) }
+
+    /** Without see-through rows and columns at the edges. */
+    fun trimmed(): RgbaImage {
+        var left = width; var right = -1; var top = height; var bottom = -1
+        for (y in 0 until height) for (x in 0 until width) if (this[x, y].a > 16) {
+            left = minOf(left, x); right = maxOf(right, x); top = minOf(top, y); bottom = maxOf(bottom, y)
+        }
+        return if (right < 0) this else part(left, top, right - left + 1, bottom - top + 1)
+    }
+
+    /** Turned clockwise by a number of quarter turns. */
+    fun turned(quarters: Int): RgbaImage = when (quarters.mod(4)) {
+        0 -> this
+        2 -> RgbaImage(width, height, argb.reversedArray())
+        else -> RgbaImage(height, width).also { out ->
+            for (y in 0 until height) for (x in 0 until width) {
+                if (quarters.mod(4) == 1) out[height - 1 - y, x] = this[x, y] else out[y, width - 1 - x] = this[x, y]
+            }
+        }
+    }
+
     /** Paints everything outside the round panel black and makes the image opaque. */
     fun circularMasked(): RgbaImage {
         val out = copy()

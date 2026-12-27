@@ -72,6 +72,7 @@ fun HomeScreen(state: FaceState, model: FaceViewModel, tab: Tab, grids: Map<Tab,
         )
     }
     var removing by remember { mutableStateOf<GalleryFace?>(null) }
+<<<<<<< HEAD
     removing?.let { face ->
         AlertDialog(
             onDismissRequest = { removing = null },
@@ -81,6 +82,9 @@ fun HomeScreen(state: FaceState, model: FaceViewModel, tab: Tab, grids: Map<Tab,
             dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
         )
     }
+=======
+    removing?.let { RemoveDialog(it, model) { removing = null } }
+>>>>>>> confirm-remove
     val columns by model.preferences.columns.collectAsStateWithLifecycle()
     val favorites by model.library.favorites.collectAsStateWithLifecycle()
     val items by model.library.items.collectAsStateWithLifecycle()
@@ -222,8 +226,21 @@ private fun CreatePage(space: PaddingValues, model: FaceViewModel) {
         Button(
             onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Choose screenshot") }
+        ) { Text("Choose image or GIF") }
+        OutlinedButton(onClick = model::startEmpty, modifier = Modifier.fillMaxWidth()) { Text("Start empty") }
     }
+}
+
+/** Asks before a face leaves My Items, wherever that was chosen. */
+@Composable
+fun RemoveDialog(face: GalleryFace, model: FaceViewModel, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Remove ${face.name}?") },
+        text = { Text(if (face.isMade) "It stays on your watch, but you can't edit it again." else "It stays on your watch.") },
+        confirmButton = { TextButton(onClick = { onClose(); model.removeFromItems(face.id) }) { Text("Remove") } },
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
+    )
 }
 
 /** A dialog, because the top of the list may be far out of sight. */

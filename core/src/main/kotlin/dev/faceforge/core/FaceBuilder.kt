@@ -9,7 +9,9 @@ import kotlin.math.sin
 /** The screenshot-to-assets step: clean the background, then make hands and glyphs. */
 class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRenderer) {
 
-    fun build(screenshot: RgbaImage, layout: WatchfaceLayout, liftHandsFromPhoto: Boolean, handColor: Int): FaceAssets {
+    fun build(screenshot: RgbaImage, layout: WatchfaceLayout, liftHandsFromPhoto: Boolean, handColor: Int, withImages: Boolean = true): FaceAssets {
+        val fromPhoto = layout.backdrop?.isSource != true
+        val lift = liftHandsFromPhoto && fromPhoto // one lifted from a GIF would still move in its other pictures
         require(screenshot.width == spec.screenSize && screenshot.height == spec.screenSize) {
             "Crop the screenshot to ${spec.screenSize} x ${spec.screenSize} first"
         }
@@ -18,21 +20,24 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         // 1. Remove hands along the dial's own rings, then text with a smooth fill.
         var clean = source.copy()
         val hands = layout.hands
-        if (hands != null && hands.all.isNotEmpty()) {
+        // The hands as they are in the screenshot. A picture takes the place of one, or was added where there was none.
+        fun seen(pose: HandPose?) = if (pose?.picture == null) pose else pose.picture.replaces
+        val shown = hands?.let { h -> AnalogHands(h.centerX, h.centerY, seen(h.hour), seen(h.minute), seen(h.second)) }
+        if (fromPhoto && shown != null && shown.all.isNotEmpty()) {
             val mask = Mask(spec.screenSize, spec.screenSize)
-            val bars = hands.all.filter { it.cut == null }
+            val bars = shown.all.filter { it.cut == null }
             if (bars.isNotEmpty()) {
-                bars.forEach { mask.addHand(hands.centerX, hands.centerY, it, grow = 4) }
-                mask.addDisc(hands.centerX, hands.centerY, bars.maxOf { it.halfWidth } + 8)
-                clean = Inpainter.fillAlongRings(clean, mask, hands.centerX, hands.centerY)
+                bars.forEach { mask.addHand(shown.centerX, shown.centerY, it, grow = 4) }
+                mask.addDisc(shown.centerX, shown.centerY, bars.maxOf { it.halfWidth } + 8)
+                clean = Inpainter.fillAlongRings(clean, mask, shown.centerX, shown.centerY)
             }
             val cuts = Mask(spec.screenSize, spec.screenSize)
-            hands.all.mapNotNull { it.cut }.forEach { cut -> cut.pixels.bits.forEachIndexed { i, on -> if (on) cuts.bits[i] = true } }
-            if (bars.size < hands.all.size) clean = FigureHandFinder.erase(clean, cuts, hands.centerX, hands.centerY)
+            shown.all.mapNotNull { it.cut }.forEach { cut -> cut.pixels.bits.forEachIndexed { i, on -> if (on) cuts.bits[i] = true } }
+            if (bars.size < shown.all.size) clean = FigureHandFinder.erase(clean, cuts, shown.centerX, shown.centerY)
         }
-        if (layout.texts.isNotEmpty()) {
+        if (fromPhoto && layout.texts.isNotEmpty()) {
             val mask = Mask(spec.screenSize, spec.screenSize)
-            layout.texts.forEach { mask.addBox(it.box, grow = (it.box.h * 3 / 10).coerceIn(4, 6)) } // commas hang below the digits
+            layout.texts.forEach { mask.addText(it.box) }
             // Keeps the colour of a bar from running into the place of the text above it. Its blocks are drawn again below.
             layout.meters.forEach { if (it.shape !is MeterShape.Arc) mask.addBox(it.shape.bounds, grow = 2) }
             clean = Inpainter.fillSmooth(clean, mask)
@@ -42,14 +47,14 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
 
         // 2. Hand sprites. Text right beside a hand must not be lifted along with it.
         val liftable = source.copy()
-        if (hands != null && layout.texts.isNotEmpty()) {
+        if (lift && hands != null && layout.texts.isNotEmpty()) {
             val text = Mask(spec.screenSize, spec.screenSize)
             layout.texts.forEach { text.addBox(it.box, grow = 4) }
             val hand = Mask(spec.screenSize, spec.screenSize)
             hands.all.forEach { hand.addHand(hands.centerX, hands.centerY, it, grow = 1) }
             for (i in liftable.argb.indices) if (text.bits[i] && !hand.bits[i]) liftable.argb[i] = clean.argb[i]
             // Under the hand itself, drop pixels that look like the text rather than like the hand.
-            for (pose in hands.all.filter { it.cut == null }) {
+            for (pose in hands.all.filter { it.cut == null && it.picture == null }) {
                 val own = handColor(source, hands, pose, text) ?: continue
                 val strip = Mask(spec.screenSize, spec.screenSize).apply { addHand(hands.centerX, hands.centerY, pose, grow = 1) }
                 for (element in layout.texts) {
@@ -65,14 +70,39 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         }
         val sprites = hands?.let { h ->
             fun sprite(pose: HandPose?): HandSprite? = pose?.let {
-                if (liftHandsFromPhoto && it.cut != null) HandSpriteMaker.cutOut(source, h.centerX, h.centerY, it, it.cut)
-                else if (liftHandsFromPhoto) HandSpriteMaker.extract(liftable, clean, h.centerX, h.centerY, it)
+                if (it.picture != null) it.picture.sprite(it.length)
+                else if (lift && it.cut != null) HandSpriteMaker.cutOut(source, h.centerX, h.centerY, it, it.cut)
+                else if (lift) HandSpriteMaker.extract(liftable, clean, h.centerX, h.centerY, it)
                 else HandSpriteMaker.draw(it, handColor)
             }
             HandSprites(sprite(h.hour), sprite(h.minute), sprite(h.second))
         }
-        return FaceAssets(clean.circularMasked(), layout.texts.associate { it.id to glyphSet(it) }, sprites, painted)
+        val (background, motion) = background(clean, layout)
+        val images = if (withImages) layout.images.mapNotNull { layer -> Motion.of(layer, spec.screenSize)?.let { layer.id to it } }.toMap() else emptyMap()
+        return FaceAssets(background, layout.texts.associate { it.id to glyphSet(it) }, sprites, painted, motion, images)
     }
+
+    /** The background without the parts that the watch draws itself, first at rest and then in motion. */
+    private fun background(clean: RgbaImage, layout: WatchfaceLayout): Pair<RgbaImage, Motion?> {
+        val backdrop = layout.backdrop ?: return clean.circularMasked() to null
+        val found = if (backdrop.isSource) layout.texts.filter { it.read.isNotEmpty() }.map { it.box } else emptyList()
+        last?.let { if (it.backdrop === backdrop && it.erased == found) return it.background to it.motion }
+        val mask = Mask(spec.screenSize, spec.screenSize)
+        found.forEach { mask.addText(it) }
+        val pictures = inParallel(backdrop.frames.size) { i ->
+            backdrop.frames[i].circularMasked().let { if (found.isEmpty()) it else Inpainter.fillSmooth(it, mask).circularMasked() }
+        }
+        val motion = Motion.of(pictures, backdrop.fps)
+        // With the same rounding of colours as the animation, or places that the animation uncovers would stand out.
+        val still = pictures.first().let { if (motion == null) it else RgbaImage(it.width, it.height, IntArray(it.argb.size) { i -> Motion.onScreen(it.argb[i]) }) }
+        return Cleaned(backdrop, found, still, motion).also { last = it }.let { it.background to it.motion }
+    }
+
+    private class Cleaned(val backdrop: Backdrop, val erased: List<Box>, val background: RgbaImage, val motion: Motion?)
+    /** The editor builds after every change, which seldom touches the background. */
+    @Volatile private var last: Cleaned? = null
+
+    private fun Mask.addText(box: Box) = addBox(box, grow = (box.h * 3 / 10).coerceIn(4, 6)) // commas hang below the digits
 
     /** The hand's usual colour, read along its middle where no text is in the way. */
     private fun handColor(source: RgbaImage, hands: AnalogHands, pose: HandPose, text: Mask): Int? {
