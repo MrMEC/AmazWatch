@@ -181,7 +181,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         loadGallery()
         viewModelScope.launch {
             // Where images are and what covers what is known while drawing; only the other parts have to be made.
-            state.map { s -> Look(s.cropped.takeIf { s.step == Step.EDIT && s.layout.isComposed }, s.layout.copy(name = "", images = emptyList(), order = emptyList(), flipByTime = false, flipBackground = false, targets = emptyList()), s.liftHands, s.handColor) }
+            state.map { s -> Look(s.cropped.takeIf { s.step == Step.EDIT && s.layout.isComposed }, s.layout.copy(name = "", images = emptyList(), order = emptyList(), flipByTime = false, flipBackground = false, targets = s.layout.cycles.map { TouchTarget(it.id, Box(0, 0, 1, 1), null, it.cycle) }), s.liftHands, s.handColor) }
                 .distinctUntilChanged().collectLatest { look ->
                     if (look.picture == null) { mutable.update { it.copy(parts = null) }; return@collectLatest }
                     delay(60)

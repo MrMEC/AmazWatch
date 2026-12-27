@@ -238,7 +238,8 @@ data class WatchfaceLayout(
         if (cycles.isEmpty()) return this
         val now = cycles.mapNotNull { current(it, shown)?.id }
         fun on(id: String) = ownerOf(id).let { it == null || it.id in now }
-        return copy(texts = texts.filter { on(it.id) }, meters = meters.filter { on(it.id) }, images = images.filter { on(it.id) }, targets = targets.filter { on(it.id) })
+        // Marked as edited, because the picture shows all of them at once.
+        return copy(texts = texts.filter { on(it.id) }.map { it.copy(edited = true) }, meters = meters.filter { on(it.id) }, images = images.filter { on(it.id) }, targets = targets.filter { on(it.id) })
     }
 
     /** Adds a value to a cycle, along with the touch targets that lie on it or open its app. */

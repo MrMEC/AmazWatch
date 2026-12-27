@@ -791,6 +791,7 @@ class PipelineTest {
         shown = layout.next(layout.targets[0], shown)
         assertEquals(listOf("temperature", "target_1", "target_4"), ids(shown))
         assertEquals(first, ids(layout.next(layout.targets[0], shown)))
+        assertTrue(layout.isComposed && layout.showing().isComposed && layout.showing(shown).isComposed)
         val together = layout.inOnePlace(layout.targets[0])
         assertEquals(1, together.texts.map { it.box.centerX }.distinct().size)
         assertEquals(together.texts[1].box.x - layout.texts[1].box.x, together.targets[2].box.x - 190)
@@ -798,6 +799,10 @@ class PipelineTest {
             val face = together.copy(flipByTime = flip)
             val assets = FaceBuilder(spec, awt).build(dial(10, 9, 36), face, true, -1)
             assertTrue(PreviewRenderer.render(face, assets, spec).argb.contentEquals(PreviewRenderer.render(face.showing().copy(targets = emptyList()), assets, spec).argb))
+            val barred = dial(10, 9, 36).also { for (y in 340 until 348) for (x in 100 until 180) it[x, y] = argbOf(255, 250, 20, if (x < 140) 20 else 250) }
+            fun left(layout: WatchfaceLayout) = FaceBuilder(spec, awt).build(barred, layout, true, -1).background.let { b -> (100 until 180).count { b[it, 344].r > 200 && b[it, 344].g < 90 } }
+            assertTrue(left(start.copy(meters = listOf(bar.copy(lit = argbOf(255, 250, 20, 20), unlit = argbOf(255, 250, 20, 250))))) > 60, "an ordinary bar stays when empty")
+            assertEquals(0, left(face.copy(meters = listOf(bar.copy(lit = argbOf(255, 250, 20, 20), unlit = argbOf(255, 250, 20, 250))))), "nothing of a cycled bar stays behind")
             val dir = File(out, "cycle-$flip")
             WatchfaceProjectGenerator(spec).writeProject(face, assets, 7_000_000, dir)
             val script = dir.walk().first { it.name == "index.js" && it.parentFile.name == "watchface" }.readText()
