@@ -74,7 +74,10 @@ data class HandPose(
     val size: Double = 1.0,
     /** Set when the hand is a picture of the user's own. */
     val picture: HandPicture? = null,
-)
+) {
+    /** The arm of a figure. */
+    val isArm: Boolean get() = cut != null || picture?.isArm == true
+}
 
 data class AnalogHands(
     val centerX: Int,
@@ -96,6 +99,8 @@ data class WatchfaceLayout(
     val backdrop: Backdrop? = null,
     /** Ids from the bottom to the top, once the user has changed it. Read [layers] instead. */
     val order: List<String> = emptyList(),
+    /** An arm used as the hour hand goes behind the head of its figure. The minute hand stays in front. */
+    val hourBehindHead: Boolean = true,
 ) {
     /** Everything above the background, from the bottom to the top. New parts go under the hands, new images on top. */
     val layers: List<String> get() {
