@@ -10,7 +10,7 @@ gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favor
 tapped Create
 create ['Create', 'Choose image or GIF', 'Start empty', 'Back', 'AmazWatch', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
 tapped Choose image or GIF
-picker ['This app can only access the photos you select', 'Recent', 'Photo taken on Dec 27, 2026, 1:35:28\u202fPM', 'Cancel', 'Photos', 'Photos', 'Albums', 'Albums']
+picker ['This app can only access the photos you select', 'Recent', 'Photo taken on Dec 27, 2026, 1:42:59\u202fPM', 'Cancel', 'Photos', 'Photos', 'Albums', 'Albums']
 PASS picked picture opens in crop
 crop-moved ['Fit to circle', 'Drag, pinch or twist', 'Rotate when pinching', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'Menu']
 tapped Menu
@@ -24,8 +24,39 @@ tapped Detect parts
 PASS detection finishes
 edit ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Leading zero', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Back', 'AmazWatch', 'Menu']
 --------- beginning of main
-12-27 13:36:57.322  6031  6031 I AmazWatch: Read: 18:49, KM 6.5| 4 MI, 8523, STEPS, 10:09, LON, 1009, WED -28 - FEB, oeoo0, 18:49, KM 6.5 4, 8523, STEPS, AM, 65 4 MI, 8523, STEPS, AM, LON, 10:09, - 28 - FB, 4; by shape: 18:49, 10:09, 8523, STEPS, WED, FEB, 6.5, 28, MI, LON, AM, 10, 09, 4, 8; joined: KM 152,53,18,21, | 230,53,20,21, 1009 50,153,366,186, WED -28 - FEB 125,323,207,28, oeoo0 233,385,99,44, KM 154,51,20,25, AM 207,167,23,17, AM 207,166,23,18, - 28 - FB 197,322,134,32, 4 225,365,16,24, 18:49 87,115,55,24, 10:09 324,115,55,24, 8523 197,88,73,31, STEPS 214,129,35,13, 6.5 186,53,24,18, MI 295,59,13,13, LON 336,89,20,12, 4 263,54,9,16
+12-27 13:44:43.920  3963  3963 I AmazWatch: Read: 18:49, KM 6.5| 4 MI, 8523, STEPS, 10:09, LON, 1009, WED -28 - FEB, oeoo0, 18:49, KM 6.5 4, 8523, STEPS, AM, 65 4 MI, 8523, STEPS, AM, LON, 10:09, - 28 - FB, 4; by shape: 18:49, 10:09, 8523, STEPS, WED, FEB, 6.5, 28, MI, LON, AM, 10, 09, 4, 8; joined: KM 152,53,18,21, | 230,53,20,21, 1009 50,153,366,186, WED -28 - FEB 125,323,207,28, oeoo0 233,385,99,44, KM 154,51,20,25, AM 207,167,23,17, AM 207,166,23,18, - 28 - FB 197,322,134,32, 4 225,365,16,24, 18:49 87,115,55,24, 10:09 324,115,55,24, 8523 197,88,73,31, STEPS 214,129,35,13, 6.5 186,53,24,18, MI 295,59,13,13, LON 336,89,20,12, 4 263,54,9,16
 
 PASS the clock was found, so it is not offered under Add
-FAIL no hands were invented on a digital face
-failed ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Leading zero', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Back', 'AmazWatch', 'Menu']
+PASS no hands were invented on a digital face
+['Leading zero', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Select hour hand', 'Select minute hand', 'Hands', 'My face', 'Name on the watch', 'Always-on display', 'Build watch face', 'Detect with AI']
+PASS Digital time was found
+PASS Battery was found
+PASS Steps was found
+PASS Weekday was found
+PASS Month was found
+PASS Day of month was found
+PASS AM or PM was found
+PASS Kilometers was found
+PASS Miles was found
+PASS Sunset was found
+PASS Second time zone was found
+zero-on ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Leading zero', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Back', 'AmazWatch', 'Menu']
+PASS the leading zero switch shows before anything is selected
+tapped Leading zero
+zero-off ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Leading zero', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Back', 'AmazWatch', 'Menu']
+tapped Preview
+PASS preview opens without a zero
+preview-zero-off ['Close sheet', 'Drag handle', 'Preview of the watch face', 'Fast forward']
+battery-dots ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Progress bar', 'Best guess', 'Delete', 'Battery', 'Steps', 'Heart rate', 'Calories', 'Seconds', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Back', 'AmazWatch', 'Menu']
+PASS the dots are a progress bar
+second-time ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Second time zone', 'x 324, y 115, 55 × 24', 'Delete', 'Left', 'Center', 'Right', 'London', 'UTC', 'Paris', 'Berlin', 'Moscow', '←', '→', '↑', '↓', 'Back', 'AmazWatch', 'Menu']
+PASS the second time is that of London
+clock ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Digital time', 'x 59, y 152, 377 × 161', 'Delete', 'Left', 'Center', 'Right', 'Leading zero', '←', '→', '↑', '↓', 'Back', 'AmazWatch', 'Menu']
+PASS the clock is selected
+tapped Preview
+PASS preview opens
+preview ['Close sheet', 'Drag handle', 'Preview of the watch face', 'Fast forward']
+tapped Build watch face
+PASS watch face builds
+install ['Preview of the watch face', 'Fast forward', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
+ALL PASSED
