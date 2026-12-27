@@ -590,29 +590,35 @@ class PipelineTest {
         }
     }
 
-    @Test fun wipesOutTextThatWasMoved() {
-        val paper = Color(0xF2, 0xF4, 0xF8)
+    @Test fun wipesOutTextThatWasMoved() = listOf(Font.SANS_SERIF, Font.SERIF, Font.MONOSPACED).forEach { family ->
+        val font = Font(family, Font.BOLD, 26)
+        val lines = java.awt.font.FontRenderContext(null, true, false)
+        /** Where the letters are, which differs from one computer's fonts to another's. */
+        fun boxOf(text: String, x: Int, y: Int) = font.createGlyphVector(lines, text).getPixelBounds(lines, x.toFloat(), y.toFloat()).let { Box(it.x, it.y, it.width, it.height) }
+        val day = TextElement("day", ComplicationKind.DAY, boxOf("18", 170, 115), -1)
+        val month = TextElement("month", ComplicationKind.MONTH, boxOf("DEC", 262, 115), -1)
+        val number = boxOf("20", 330, 315)
+        val sign = Box(number.x + number.w + 3, number.y, 6, 6)
         fun face(text: Boolean): RgbaImage {
             val image = BufferedImage(466, 466, BufferedImage.TYPE_INT_ARGB)
             val g = image.createGraphics()
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            g.color = paper; g.fillRect(0, 0, 466, 466)
-            g.color = Color.BLACK; g.font = Font(Font.SANS_SERIF, Font.BOLD, 26)
-            if (text) { g.drawString("18", 214, 115); g.drawString("DEC", 262, 115); g.drawString("20", 330, 315); g.drawOval(366, 296, 5, 5) }
+            g.color = Color(0xF2, 0xF4, 0xF8); g.fillRect(0, 0, 466, 466)
+            g.color = Color.BLACK; g.font = font
+            if (text) { g.drawString("18", 170, 115); g.drawString("DEC", 262, 115); g.drawString("20", 330, 315); g.drawOval(sign.x, sign.y, sign.w - 1, sign.h - 1) }
             return RgbaImage(466, 466, image.getRGB(0, 0, 466, 466, null, 0, 466)).circularMasked()
         }
-        fun left(day: TextElement, degrees: TextElement): Int {
-            val month = TextElement("month", ComplicationKind.MONTH, Box(263, 96, 56, 19), -1)
-            val clean = FaceBuilder(spec, awt).build(face(true), WatchfaceLayout("Moved", texts = listOf(day, month, degrees)), true, -1).background
-            val empty = face(false)
+        val empty = face(false)
+        fun left(day: TextElement, degrees: Box): Int {
+            val texts = listOf(day, month, TextElement("temp", ComplicationKind.TEMPERATURE, degrees, -1))
+            val clean = FaceBuilder(spec, awt).build(face(true), WatchfaceLayout("Moved", texts = texts), true, -1).background
             return clean.argb.indices.count { colorDistance(clean.argb[it], empty.argb[it]) > 12 }
         }
-        val day = TextElement("day", ComplicationKind.DAY, Box(214, 96, 36, 19), -1)
-        val degrees = TextElement("temp", ComplicationKind.TEMPERATURE, Box(330, 296, 42, 19), -1)
-        assertEquals(0, left(day, degrees))
+        val whole = number.copy(w = sign.x + sign.w - number.x)
+        assertEquals(0, left(day, whole), family)
         // Moved away, and a box that covers only a part of the number and none of its sign.
-        assertEquals(0, left(day.copy(box = Box(150, 180, 36, 19), found = day.box), degrees))
-        assertEquals(0, left(day.copy(box = Box(206, 94, 24, 22)), degrees.copy(box = Box(330, 296, 34, 19))))
+        assertEquals(0, left(day.copy(box = day.box.copy(x = 110, y = 180), found = day.box), whole), family)
+        assertEquals(0, left(day.copy(box = day.box.copy(x = day.box.x - 6, w = day.box.w * 4 / 5)), number), family)
     }
 
     @Test fun keepsOuterWordsOfADateAwayFromTheDay() {
