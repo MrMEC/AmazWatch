@@ -10,7 +10,7 @@ gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favor
 tapped Create
 create ['Create', 'Choose image or GIF', 'Start empty', 'Back', 'AmazWatch', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
 tapped Choose image or GIF
-picker ['This app can only access the photos you select', 'Recent', 'Photo taken on Dec 27, 2026, 4:40:56\u202fAM', 'Cancel', 'Photos', 'Photos', 'Albums', 'Albums']
+picker ['This app can only access the photos you select', 'Recent', 'Photo taken on Dec 27, 2026, 4:49:58\u202fAM', 'Cancel', 'Photos', 'Photos', 'Albums', 'Albums']
 PASS picked picture opens in crop
 crop-moved ['Fit to circle', 'Drag, pinch or twist', 'Rotate when pinching', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'Menu']
 tapped Menu
@@ -24,7 +24,7 @@ tapped Detect parts
 PASS detection finishes
 edit ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Select hour hand', 'Select minute hand', 'Hands', 'Back', 'AmazWatch', 'Menu']
 --------- beginning of main
-12-27 04:42:26.002  6376  6376 I AmazWatch: Read: FRI 18 DEC 180,101,117,23, 10:26 107,165,277,81, 6049% 82,292,132,18, HEART RATE 79,318,47,8, 1,979 164,353,56,22, STEPS 163,379,25,9, 20° 331,290,35,19, WEATHER 329,317,37,8, RI 18 DEC 193,101,104,22, 60 M 89,291,44,22, HEART RATE 79,319,47,6, 49% 164,292,50,18, 1,979 164,353,56,22, STEPS 163,380,24,7, 20° 331,292,32,18, WEATHER 329,318,37,7
+12-27 04:51:16.833  5493  5493 I AmazWatch: Read: FRI 18 DEC 180,101,117,23, 10:26 107,165,277,81, 6049% 82,292,132,18, HEART RATE 79,318,47,8, 1,979 164,353,56,22, STEPS 163,379,25,9, 20° 331,290,35,19, WEATHER 329,317,37,8, RI 18 DEC 193,101,104,22, 60 M 89,291,44,22, HEART RATE 79,319,47,6, 49% 164,292,50,18, 1,979 164,353,56,22, STEPS 163,380,24,7, 20° 331,292,32,18, WEATHER 329,318,37,7
 
 ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Select hour hand', 'Select minute hand', 'Hands', 'Back', 'AmazWatch', 'Menu']
 PASS Battery was found
@@ -51,6 +51,13 @@ time-right ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'D
 tapped Center
 time-center ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Digital time', 'x 106, y 165, 279 × 83', 'Delete', 'Left', 'Center', 'Right', 'Leading zero', '←', '→', '↑', '↓', 'Back', 'AmazWatch', 'Menu']
 PASS the day is selected
-day-moved ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Day of month', 'x 219, y 138, 22 × 17', 'Delete', 'Left', 'Center', 'Right', '←', '→', '↑', '↓', 'Chakra Petch Bold', 'Monomaniac One', 'Monda Bold', 'Back', 'AmazWatch', 'Menu']
-FAIL dragging a small box moves it
-failed ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Day of month', 'x 219, y 138, 22 × 17', 'Delete', 'Left', 'Center', 'Right', '←', '→', '↑', '↓', 'Chakra Petch Bold', 'Monomaniac One', 'Monda Bold', 'Back', 'AmazWatch', 'Menu']
+day-moved ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Day of month', 'x 219, y 137, 22 × 17', 'Delete', 'Left', 'Center', 'Right', '←', '→', '↑', '↓', 'Chakra Petch Bold', 'Monomaniac One', 'Monda Bold', 'Back', 'AmazWatch', 'Menu']
+PASS dragging a small box moves it
+day-back ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Day of month', 'x 219, y 104, 22 × 17', 'Delete', 'Left', 'Center', 'Right', '←', '→', '↑', '↓', 'Chakra Petch Bold', 'Monomaniac One', 'Monda Bold', 'Back', 'AmazWatch', 'Menu']
+PASS the clock was found, so it is not offered under Add
+PASS no hands were invented on a digital face
+tapped Build watch face
+PASS watch face builds
+install ['Preview of the watch face', 'Fast forward', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
+tapped Save and open Zepp
+ALL PASSED
