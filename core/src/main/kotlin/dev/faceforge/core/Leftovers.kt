@@ -94,6 +94,7 @@ object Leftovers {
         val w = image.width
         val near = 6
         val reach = 12
+        val apart = ArrayList<Int>()
         val total = IntArray(4 * (w + 1) * (image.height + 1))
         // Sums over areas, to know the usual colour around each pixel without looking at every neighbour.
         for (y in 0 until image.height) for (x in 0 until w) {
@@ -117,6 +118,12 @@ object Leftovers {
             val n = sum(x0, y0, x1, y1, 0)
             val usual = argbOf(255, sum(x0, y0, x1, y1, 1) / n, sum(x0, y0, x1, y1, 2) / n, sum(x0, y0, x1, y1, 3) / n)
             out[i] = colorDistance(image.argb[i], usual) >= 40
+            if (out[i]) apart += i
+        }
+        // The soft edge of a mark differs less than the mark itself, but would still glow into the filled area.
+        for (i in apart) for (dy in -2..2) for (dx in -2..2) {
+            val nx = i % w + dx; val ny = i / w + dy
+            if (image.contains(nx, ny)) out[ny * w + nx] = true
         }
         return out
     }

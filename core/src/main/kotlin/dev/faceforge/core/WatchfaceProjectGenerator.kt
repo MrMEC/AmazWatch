@@ -1,5 +1,6 @@
 package dev.faceforge.core
 
+import kotlin.math.abs
 import java.io.File
 
 /** Every image a face needs, keyed by the ids used in [WatchfaceLayout]. */
@@ -218,7 +219,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
                 WatchfaceLayout.SECOND -> hand("second", assets.hands?.second, always = false)
                 else -> {
                     layout.meters.firstOrNull { it.id == id }?.let { meter -> assets.meters[id]?.let { js.meter(meter, it) } }
-                    layout.texts.firstOrNull { it.id == id }?.let { js.text(it, glyphsFor(it, assets), layout.alwaysOnDisplay) }
+                    layout.texts.firstOrNull { it.id == id }?.let { js.text(it, glyphsFor(it, assets), layout.alwaysOnDisplay, ClockPlacement.shift(layout, assets, it)) }
                     assets.images[id]?.let { image(id, it) }
                 }
             }
@@ -261,7 +262,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         )
     }
 
-    private fun StringBuilder.text(element: TextElement, set: GlyphSet, always: Boolean): Unit = when (element.kind) {
+    private fun StringBuilder.text(element: TextElement, set: GlyphSet, always: Boolean, shift: Int): Unit = when (element.kind) {
         null -> {
             clock(element, set, "NORMAL")
             if (always) clock(element, set, "AOD") else Unit
@@ -269,7 +270,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         ComplicationKind.DAY -> day(element, set)
         ComplicationKind.MONTH -> month(element, set)
         ComplicationKind.WEEKDAY -> weekday(element, set)
-        ComplicationKind.AM_PM -> amPm(element, set)
+        ComplicationKind.AM_PM -> amPm(element, set, shift)
         else -> sensorNumber(element, element.kind, set)
     }
 
@@ -349,7 +350,8 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         val set = glyphsFor(element, assets)
         if (element.leadingZero || ClockPlacement.of(element, set, true) == ClockPlacement.of(element, set, false)) return
         val levels = if (layout.alwaysOnDisplay) listOf("NORMAL", "AOD") else listOf("NORMAL")
-        fun widgets(kind: String) = levels.flatMap { listOfNotNull("$kind$it", if (set.colon != null) "$kind${it}Colon" else null) }.joinToString(", ", "[", "]")
+        val half = if (layout.texts.any { ClockPlacement.shift(layout, assets, it) != 0 }) listOf("Half") else emptyList()
+        fun widgets(kind: String) = (levels.flatMap { listOfNotNull(it, if (set.colon != null) "${it}Colon" else null) } + half).joinToString(", ", "[", "]") { "$kind$it" }
         line("  const now = hmSensor.createSensor(hmSensor.id.TIME)")
         // By name, because a line that starts with a bracket would belong to the one before it.
         line("  const wide = ${widgets("wide")}")
@@ -431,16 +433,22 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
     }
 
     /** Only shows while the watch uses the 12-hour clock. */
-    private fun StringBuilder.amPm(element: TextElement, set: GlyphSet) {
+    private fun StringBuilder.amPm(element: TextElement, set: GlyphSet, shift: Int) {
+        if (shift == 0) return amPm(element, set, 0, null)
+        amPm(element, set, 0, "wideHalf")
+        amPm(element, set, shift, "narrowHalf") // [fit] shows one of them
+    }
+
+    private fun StringBuilder.amPm(element: TextElement, set: GlyphSet, shift: Int, name: String?) {
         val word = set.words.first()
-        val x = element.startOf(word.width)
+        val x = element.startOf(word.width) + shift
         val y = element.box.centerY - word.height / 2
         widget(
             "IMG_TIME",
             *listOf("am", "pm").flatMapIndexed { i, half ->
                 listOf("${half}_x: $x", "${half}_y: $y") + listOf("sc", "tc", "en").map { "${half}_${it}_path: '${element.id}_word_$i.png'" }
             }.toTypedArray(),
-            "show_level: NORMAL",
+            "show_level: NORMAL", name = name,
         )
     }
 
@@ -539,6 +547,21 @@ data class ClockPlacement(val hourX: Int, val colonX: Int, val minuteX: Int, val
             val colon = set.colon?.width ?: 0
             val left = if (single) element.startOf(digit.width * 3 + colon) - digit.width else element.startOf(digit.width * 4 + colon)
             return ClockPlacement(left, left + digit.width * 2, left + digit.width * 2 + colon, element.box.centerY - digit.height / 2)
+        }
+
+        /** How far [element] moves at hours of one digit. Only AM or PM drawn at the colon does, to stay between the digits. */
+        fun shift(layout: WatchfaceLayout, assets: FaceAssets, element: TextElement): Int {
+            val clock = layout.texts.firstOrNull { it.kind == null } ?: return 0
+            if (element.kind != ComplicationKind.AM_PM || clock.leadingZero) return 0
+            if (element.box.centerY !in clock.box.y..clock.box.y + clock.box.h) return 0
+            val set = assets.glyphs[clock.id] ?: return 0
+            val word = assets.glyphs[element.id]?.words?.firstOrNull() ?: return 0
+            val wide = of(clock, set, single = false)
+            val narrow = of(clock, set, single = true)
+            val half = (set.colon?.width ?: 0) / 2
+            val center = element.startOf(word.width) + word.width / 2
+            if (wide == narrow || abs(center - wide.colonX - half) > set.digits.first().width) return 0
+            return narrow.colonX + half - center
         }
     }
 }
