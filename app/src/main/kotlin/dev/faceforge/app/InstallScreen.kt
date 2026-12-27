@@ -54,7 +54,7 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
     AppFrame(onBack = { model.back() }, actions = { ProfileMenu(listOf(MenuEntry("Settings", onSettings))) }) { space ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = space.calculateTopPadding())) {
             WatchPicture(
-                state.preview, Modifier.padding(vertical = 24.dp).fillMaxWidth(0.72f).align(Alignment.CenterHorizontally), "Preview of the watch face",
+                state.preview, Modifier.padding(vertical = 24.dp).fillMaxWidth(0.72f).align(Alignment.CenterHorizontally), "Preview of the watch face", state.film,
             )
             Box {
                 Card(

@@ -19,8 +19,9 @@ import java.io.ByteArrayOutputStream
 object TgaEncoder {
     private const val ID_LENGTH = 46
 
-    fun encode(image: RgbaImage, premultiplied: Boolean): ByteArray =
-        if (image.isOpaque) encode565(image, premultiplied) else encodeIndexed(image, premultiplied)
+    /** [indexed] takes half the space, with at most 255 colours. */
+    fun encode(image: RgbaImage, premultiplied: Boolean, indexed: Boolean = !image.isOpaque): ByteArray =
+        if (indexed) encodeIndexed(image, premultiplied) else encode565(image, premultiplied)
 
     fun paddedWidth(width: Int): Int = (width + 15) / 16 * 16
 

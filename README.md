@@ -2,7 +2,8 @@
 
 Turns a screenshot into an installable watch face for the **Amazfit GTR 4**.
 
-Choose a screenshot, fit it to the circle, correct the detected parts, build, install.
+Choose a screenshot or an animated GIF, fit it to the circle, correct the detected parts, build, install.
+Or start empty and add your own images: a background, hour and minute hands, and still or moving pictures.
 Or install a ready-made face from the gallery on the home screen. My Items keeps the faces installed with the app and
 Favorites those marked with a heart. Settings has light, dark and system themes and two or three faces per row.
 
@@ -88,7 +89,18 @@ flowchart LR
    shows only a few of the ten. `FontMatcher` compares them with the shapes of about 2,500 open source fonts and the app
    downloads the closest one from Google Fonts, or for seven-segment digits from `fonts/`. The face holds the drawn
    digits; the shared source also holds the font file. `fonts/build.py` makes the index of shapes.
-6. **Generate and package.**
+6. **Generate and package.** `WatchfaceLayout.layers` is the order from bottom to top; the watch stacks widgets in the
+   order in which the script makes them.
+
+### Images, GIFs and layers
+
+- Android cannot hand out the pictures of a GIF, so `GifReader` reads them. The watch plays numbered pictures at an even
+  pace (`IMG_ANIM`), so a GIF becomes at most 36 pictures at up to 15 a second. A long GIF first gets fewer pictures a
+  second, down to 8, and then loses its end. Zepp states no limits; its own animated sample shows 23 full-screen pictures.
+- An animated background stores only what differs from its first picture. Animations stop on the always-on display.
+- A GIF chosen in Create is searched for text only: a hand or bar found in one picture would keep moving in the others.
+- An image for a hand should point up (or be turned with **Turn 90°**). A plain background around it is removed (`Cutout`).
+- Once a face has its own images or layer order, the editor draws the face as the watch will show it (`EditorParts`).
 
 Known limits: busy dials with sub-dials confuse the on-device hand detection; photos taken at an angle
 are not straightened; sub-dial hands, progress arcs, seconds and AM/PM are not generated; text always
