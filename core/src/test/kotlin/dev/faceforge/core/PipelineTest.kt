@@ -920,4 +920,15 @@ class PipelineTest {
         assertEquals(listOf(Align.RIGHT, Align.CENTER, Align.LEFT), alignedDate(date).map { it.align })
         assertEquals(listOf(Align.CENTER), alignedDate(date.take(1)).map { it.align })
     }
+
+    @Test fun readsFontNames() {
+        fun read(path: String) = FontFile.read(java.io.File("../$path").takeIf { it.exists() }?.readBytes() ?: java.io.File(path).readBytes(), "file")
+        assertEquals(FontFile("Press Start 2P", false), read("app/src/main/assets/watchfonts/Press Start 2P@400.ttf"))
+        assertEquals(FontFile("Quantico Bold", false), read("app/src/main/assets/watchfonts/Quantico@700.ttf"))
+        assertEquals(FontFile("Lora", true), read("app/src/main/assets/appfonts/Lora.ttf"))
+        val whole = java.io.File("app/src/main/assets/appfonts/Lora.ttf").let { if (it.exists()) it else java.io.File("../$it") }.readBytes()
+        assertEquals(null, FontFile.read("not a font at all".toByteArray(), "file"))
+        assertEquals(null, FontFile.read(ByteArray(0), "file"))
+        assertEquals(null, FontFile.read(whole.copyOf(60), "file"))
+    }
 }

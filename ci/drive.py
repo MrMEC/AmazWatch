@@ -866,6 +866,75 @@ if PART == "fonts":
     tap("Cycle values"); top_of_page(); time.sleep(2); shot("cycle"); low(); shot("cycle-panel"); low(); shot("cycle-end"); top_of_page(); tap("Try it in Preview"); wait("Tap an outlined area", 60); time.sleep(2); shot("preview"); back()
     top_of_page(); tap("Layers"); time.sleep(1); shot("layers"); back(); back(); time.sleep(1); shot("save-dialog"); tap("Save"); check(wait("Edit My face", 90), "saved"); time.sleep(2); shot("saved"); tap("My face"); time.sleep(3); shot("install"); down(); shot("install-end"); back()
     settings(); slide("Text size", 0); b = bounds("Text size"); sh("shell", "input", "tap", str(b[0] + 30), str((b[1] + b[3]) // 2)); time.sleep(2); check("Text size 100%" in texts(), "text can go back to 100%"); shot("text-back")
+if PART in ("fontset", "fontface"):
+    import zipfile
+    G = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
+    for f, u in (("lobster.ttf", "lobster/Lobster-Regular.ttf"), ("pacifico.ttf", "pacifico/Pacifico-Regular.ttf")): subprocess.run(["curl", "-fsSL", "-o", f, G + u], check=True)
+    with zipfile.ZipFile("fontpack.zip", "w") as z: z.write("pacifico.ttf", "fonts/pacifico.ttf"); z.writestr("fonts/readme.txt", "hello")
+    open("notafont.ttf", "w").write("hello" * 100); sh("shell", "mkdir", "-p", "/sdcard/Download")
+    for f in ("lobster.ttf", "fontpack.zip", "notafont.ttf"): sh("push", f, "/sdcard/Download/" + f)
+    def nodes(label): return [tuple(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())) for n in re.findall(r"<node[^>]*>", dump()) if f'text="{label}"' in n]
+    def show(title):
+        for i in range(24):
+            b = nodes(title)
+            if b and 300 < b[0][1] < 1800: return b[0][3]
+            y = ("1700", "1100") if i % 12 < 8 else ("900", "1900")
+            sh("shell", "input", "swipe", "15", y[0], "15", y[1], "400"); time.sleep(1)
+        shot("missing"); say("FAIL: no section", title, texts()); sys.exit(1)
+    def pick(title, label):
+        y = show(title)
+        for i in range(30):
+            b = [n for n in nodes(label) if y < n[1] < y + 200 and n[0] < 960 and n[2] > n[0]]
+            if b: sh("shell", "input", "tap", str((b[0][0] + min(b[0][2], 1060)) // 2), str((b[0][1] + b[0][3]) // 2)); time.sleep(2); say("picked", title, label); return
+            x = ("900", "350") if i < 22 else ("200", "1000"); sh("shell", "input", "swipe", x[0], str(y + 90), x[1], str(y + 90), "400"); time.sleep(1)
+        shot("missing"); say("FAIL: no chip", title, label, texts()); sys.exit(1)
+    def file(name):
+        time.sleep(4)
+        if name not in texts():
+            if "Download" not in texts(): tap("Show roots"); tap([t for t in texts() if t.startswith("sdk_")][-1])
+            tap("Download")
+        tap(name); time.sleep(4)
+    def add(name): show("Your fonts"); tap("Add font file"); file(name)
+if PART == "fontset":
+    settings(); shot("settings"); show("Watch face fonts"); shot("settings-2"); down(); shot("settings-end")
+    pick("App font", "Lora"); shot("app-lora"); pick("Heading font", "Orbitron"); shot("heading-orbitron"); top_of_page(); shot("both"); back(); time.sleep(2); shot("gallery"); tap("Menu"); shot("menu"); tap("Settings"); time.sleep(1)
+    pick("Heading font", "Same as app"); top_of_page(); shot("same"); 
+    add("lobster.ttf"); shot("added"); check(nodes("Lobster"), "a font file is added"); add("fontpack.zip"); shot("added-zip"); check(nodes("Pacifico"), "a zip works too")
+    add("notafont.ttf"); shot("not-a-font"); check("No TTF or OTF font found." in texts(), "a wrong file is explained")
+    pick("App font", "Lobster"); shot("app-own"); pick("Heading font", "Pacifico"); top_of_page(); shot("own-both"); back(); time.sleep(2); shot("gallery-own")
+    sh("shell", "am", "force-stop", P); start(); time.sleep(5); shot("restarted"); settings(); shot("restarted-settings")
+    pick("Watch face fonts", "Orbitron Bold"); shot("orbitron-off")
+    for name in ("Lobster", "Pacifico"): show("Your fonts"); tap("Remove " + name); shot("remove"); tap("Remove"); time.sleep(2); check(not nodes(name), name + " can be removed")
+    top_of_page(); shot("back-to-roboto"); back(); time.sleep(2); shot("gallery-after")
+if PART == "fontface":
+    settings(); add("lobster.ttf"); check(nodes("Lobster"), "a font file is added"); pick("Watch face fonts", "Oswald Bold"); shot("oswald-off"); back()
+    panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
+    sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose(["face.png"], "face.png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); edited("editor opens")
+    def touch(x, y):
+        head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
+        top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
+        sh("shell", "input", "tap", str(int(54 + x * 972 / 466)), str(int(top + y * 972 / 466))); time.sleep(2)
+    def chip(label):
+        """In the row of fonts, which has Add font or Sans in it."""
+        for _ in range(4):
+            b = nodes("Match color and font")
+            if b: break
+            sh("shell", "input", "swipe", "15", "1500", "15", "1000", "400"); time.sleep(1)
+        y = b[0][1] - 330
+        for _ in range(40):
+            for n in nodes(label):
+                if n[0] < 960: sh("shell", "input", "tap", str((n[0] + min(n[2], 1060)) // 2), str((n[1] + n[3]) // 2)); time.sleep(3); say("picked", label); return
+            sh("shell", "input", "swipe", "900", str(y), "300", str(y), "400"); time.sleep(1)
+        shot("missing"); say("FAIL: no chip", label, texts()); sys.exit(1)
+    touch(230, 215); shot("clock"); down(); shot("clock-fonts"); check("Oswald Bold" not in texts(), "a font switched off isn't offered")
+    chip("Lobster"); shot("lobster-chip"); top_of_page(); time.sleep(2); shot("lobster-clock"); chip("Press Start 2P"); top_of_page(); time.sleep(2); shot("pixel-clock"); chip("Orbitron Bold"); top_of_page(); time.sleep(2); shot("orbitron-clock")
+    chip("Add font"); file("fontpack.zip"); shot("added"); top_of_page(); time.sleep(2); shot("pacifico-clock")
+    tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("preview"); back()
+    to_build(); shot("install"); names, script = package("fonts"); check(len(names) > 20, "the face is made"); time.sleep(6); back(); back(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces")
+    settings(); show("Your fonts"); tap("Remove Pacifico"); tap("Remove"); time.sleep(1); back(); tap("Edit My face"); check(wait("Edit parts", 60), "opens without its font"); time.sleep(4); shot("font-gone")
+    tap("Preview"); time.sleep(5); shot("font-gone-preview"); check(any("Pick another font" in t for t in texts()), "says what to do")
+    touch(230, 215); chip("Orbitron Bold"); top_of_page(); tap("Preview"); check(wait("Fast forward", 60), "works with another font"); time.sleep(2); shot("fixed")
 if PART == "degrees":
     panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
