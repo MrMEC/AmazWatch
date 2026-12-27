@@ -7,6 +7,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -70,14 +75,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.FontStyle
-import dev.faceforge.core.HandCut
 import dev.faceforge.core.HandPose
+import dev.faceforge.core.Mask
 import dev.faceforge.core.Meter
 import dev.faceforge.core.MeterShape
 import dev.faceforge.core.RgbaImage
@@ -105,7 +111,7 @@ fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings:
         ) {
             when (state.step) {
                 Step.CROP -> CropStep(state, model, pick)
-                else -> EditStep(state, model)
+                else -> if (state.trace != null) TraceStep(state, state.trace, model) else EditStep(state, model)
             }
             state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         }
@@ -248,6 +254,77 @@ private fun AiDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     )
 }
 
+// ------------------------------------------------------------------------------------- trace
+
+@Composable
+private fun TraceStep(state: FaceState, trace: Trace, model: FaceViewModel) {
+    val picture = state.croppedBitmap ?: return
+    val image = remember(picture) { picture.asImageBitmap() }
+    val chosen = trace.steps.last()
+    val overlay = remember(chosen) { chosen.overlay() }
+    val screen = model.spec.screenSize
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var corner by remember { mutableStateOf(Offset.Zero) } // top left of what shows, in watch pixels
+    var line by remember { mutableStateOf(emptyList<Offset>()) }
+
+    Text("Trace ${trace.part.label.lowercase()}", style = MaterialTheme.typography.headlineMedium)
+    Text("Draw around it, or tap a piece. Pinch to zoom.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Canvas(
+        Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds().background(Color.Black)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    fun at(p: Offset) = corner + p / (size.width.toFloat() / screen * zoom)
+                    val down = awaitFirstDown()
+                    down.consume()
+                    var drawn = listOf(at(down.position))
+                    var far = false
+                    var pinched = false
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.changes.count { it.pressed } > 1) {
+                            pinched = true
+                            line = emptyList()
+                            val fingers = event.calculateCentroid()
+                            val held = at(fingers - event.calculatePan())
+                            zoom = (zoom * event.calculateZoom()).coerceIn(1f, 6f)
+                            val scale = size.width.toFloat() / screen * zoom
+                            val room = screen - screen / zoom
+                            corner = (held - fingers / scale).let { Offset(it.x.coerceIn(0f, room), it.y.coerceIn(0f, room)) }
+                        } else if (!pinched) {
+                            val now = event.changes.first()
+                            if ((now.position - down.position).getDistance() > viewConfiguration.touchSlop) far = true
+                            if (far) { drawn = drawn + at(now.position); line = drawn }
+                        }
+                        event.changes.forEach { it.consume() }
+                        if (event.changes.none { it.pressed }) break
+                    }
+                    line = emptyList()
+                    if (!pinched) model.trace(drawn.map { it.x to it.y }, tap = !far)
+                }
+            },
+    ) {
+        val scale = size.width / screen * zoom
+        val from = IntOffset((-corner.x * scale).roundToInt(), (-corner.y * scale).roundToInt())
+        val whole = (screen * scale).roundToInt().let { IntSize(it, it) }
+        drawImage(image, dstOffset = from, dstSize = whole)
+        drawImage(overlay, dstOffset = from, dstSize = whole, alpha = 0.6f, colorFilter = ColorFilter.tint(SELECTED))
+        if (line.size > 1) {
+            val path = Path().apply {
+                line.forEachIndexed { i, p -> ((p - corner) * scale).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } }
+            }
+            drawPath(path, NORMAL, style = Stroke(2.5.dp.toPx()))
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        FilterChip(trace.adding, { model.setTraceAdding(true) }, { Text("Add") })
+        FilterChip(!trace.adding, { model.setTraceAdding(false) }, { Text("Remove") })
+        Spacer(Modifier.weight(1f))
+        TextButton(onClick = model::undoTrace, enabled = trace.steps.size > 1) { Text("Undo") }
+    }
+    Button(onClick = model::finishTrace, enabled = chosen.bits.any { it }, modifier = Modifier.fillMaxWidth()) { Text("Use as ${trace.part.label.lowercase()}") }
+    TextButton(onClick = model::back) { Text("Cancel") }
+}
+
 private enum class Grab { MOVE, RESIZE, HAND_TIP }
 
 @Composable
@@ -255,7 +332,7 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
     val picture = state.croppedBitmap ?: return
     val image = remember(picture) { picture.asImageBitmap() }
     val shapes = HandPart.entries.mapNotNull { part -> state.layout.hands?.pose(part)?.cut?.let { part to it } }
-    val cuts = remember(shapes) { shapes.map { (part, cut) -> part to cut.overlay() } }
+    val cuts = remember(shapes) { shapes.map { (part, cut) -> part to cut.pixels.overlay() } }
     val current by rememberUpdatedState(state)
     val screen = model.spec.screenSize
 
@@ -374,8 +451,7 @@ private fun DrawScope.drawHands(hands: AnalogHands, selection: Selection?, scale
 }
 
 /** The shape of a cut out hand, to be tinted. */
-private fun HandCut.overlay() =
-    RgbaImage(pixels.width, pixels.height, IntArray(pixels.bits.size) { if (pixels.bits[it]) -1 else 0 }).toBitmap().asImageBitmap()
+private fun Mask.overlay() = RgbaImage(width, height, IntArray(bits.size) { if (bits[it]) -1 else 0 }).toBitmap().asImageBitmap()
 
 fun AnalogHands.pose(part: HandPart): HandPose? = when (part) {
     HandPart.HOUR -> hour
@@ -472,8 +548,14 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
             if (pose.cut != null) {
                 Text("Size ${(pose.size * 100).roundToInt()}%")
                 Slider(pose.size.toFloat(), { model.setHand(selection.part, pose.copy(size = it.toDouble())) }, valueRange = 0.5f..1.2f)
+                Text("Arm ${pose.cut.width} px")
+                Slider(
+                    pose.cut.width.toFloat(), { model.setHand(selection.part, pose.copy(cut = pose.cut.withArm(width = it.roundToInt()))) }, valueRange = 0f..40f,
+                )
+                Swatches(pose.cut.color) { model.setHand(selection.part, pose.copy(cut = pose.cut.withArm(color = it))) }
                 Text("Center ${hands.centerX}, ${hands.centerY}")
                 Nudges(model::movePivot)
+                TextButton(onClick = { model.startTrace(selection.part) }) { Text("Trace in picture") }
                 return
             }
             Text("Thickness ${pose.halfWidth * 2} px")
@@ -484,7 +566,7 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
             Slider(pose.tail.toFloat(), { model.setHand(selection.part, pose.copy(tail = it.roundToInt())) }, valueRange = 0f..90f)
             Text("Center ${hands.centerX}, ${hands.centerY}")
             Nudges(model::movePivot)
-            TextButton(onClick = { model.cutOut(selection.part) }) { Text("Cut out arm") }
+            TextButton(onClick = { model.startTrace(selection.part) }) { Text("Trace in picture") }
         }
     }
 }
@@ -503,6 +585,8 @@ private fun AddRow(state: FaceState, model: FaceViewModel) {
     val present = state.layout.texts.map { it.kind }.toSet()
     Text("Add", style = MaterialTheme.typography.titleMedium)
     ChipRow {
+        if (state.layout.hands?.hour == null) FilterChip(false, { model.startTrace(HandPart.HOUR) }, { Text("Trace hour hand") })
+        if (state.layout.hands?.minute == null) FilterChip(false, { model.startTrace(HandPart.MINUTE) }, { Text("Trace minute hand") })
         if (state.layout.hands == null) FilterChip(false, model::addHands, { Text("Hands") })
         if (state.layout.hands?.let { it.second == null } == true) {
             FilterChip(false, { model.setHand(HandPart.SECOND, HandPose(216.0, 180, 2, 36)) }, { Text("Second hand") })
