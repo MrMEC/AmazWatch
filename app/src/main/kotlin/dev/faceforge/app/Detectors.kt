@@ -78,6 +78,7 @@ class OnDeviceDetector(private val spec: DeviceSpec, private val fonts: Fonts) :
                     read = guess.text,
                     shades = ColorPicker.shades(image, box),
                     zone = guess.zone,
+                    fahrenheit = prefersFahrenheit(),
                     // Lined up with its caption: a longer value then grows to the right.
                     align = if (guess.kind != null && hits.any { abs(it.box.x - box.x) <= 3 && abs(it.box.centerY - box.centerY) in box.h * 2 / 3..box.h * 2 && it.box.w != box.w }) Align.LEFT else Align.CENTER,
                 )
@@ -178,7 +179,7 @@ class VisionModelDetector(private val apiKey: String, private val spec: DeviceSp
             val y = b.getInt(1).coerceIn(0, spec.screenSize - 8)
             val box = Box(x, y, b.getInt(2).coerceIn(8, spec.screenSize - x), b.getInt(3).coerceIn(8, spec.screenSize - y))
             val font = FontStyle.entries.firstOrNull { it.name == item.optString("font") } ?: FontStyle.SANS
-            texts += TextElement(idFor(kind), kind, box, ColorPicker.textColor(image, box), font, item.optDouble("confidence", 0.8).toFloat(), shades = ColorPicker.shades(image, box))
+            texts += TextElement(idFor(kind), kind, box, ColorPicker.textColor(image, box), font, item.optDouble("confidence", 0.8).toFloat(), shades = ColorPicker.shades(image, box), fahrenheit = prefersFahrenheit())
         }
 
         val hands = json.optJSONObject("hands")?.let { h ->
@@ -239,3 +240,6 @@ class VisionModelDetector(private val apiKey: String, private val spec: DeviceSp
 }
 
 fun idFor(kind: ComplicationKind?): String = kind?.name?.lowercase() ?: "time"
+
+/** Where the phone's region measures temperatures in Fahrenheit. */
+fun prefersFahrenheit(): Boolean = java.util.Locale.getDefault().country in setOf("US", "PR", "GU", "VI", "AS", "MP", "BS", "BZ", "KY", "PW", "FM", "MH", "LR")

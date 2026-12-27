@@ -754,6 +754,20 @@ class PipelineTest {
         assertTrue("unit_en: 'battery_unit.png'" in script && "unit_en: 'miles_unit.png'" in script)
     }
 
+    @Test fun showsTheTemperatureInEitherUnit() {
+        for (fahrenheit in listOf(true, false)) for (caption in listOf("", "TEMP")) {
+            val text = TextElement("temperature", ComplicationKind.TEMPERATURE, Box(180, 200, 60, 30), -1, fahrenheit = fahrenheit).captioned(caption)
+            val layout = WatchfaceLayout("Air", texts = listOf(text))
+            val assets = FaceBuilder(spec, awt).build(dial(10, 9, 36), layout, true, -1)
+            assertEquals(if (fahrenheit) "70°" else "21°", text.sample)
+            val dir = File(out, "air-$fahrenheit-${caption.length}")
+            WatchfaceProjectGenerator(spec).writeProject(layout, assets, 7_000_000, dir)
+            val script = dir.walk().first { it.name == "index.js" && it.parentFile.name == "watchface" }.readText()
+            assertEquals(1, Regex("type: hmUI.data_type.WEATHER_CURRENT").findAll(script).count())
+            assertTrue(script.lines().none { it.trim().startsWith("[") || it.trim().startsWith("(") })
+        }
+    }
+
     @Test fun opensAppsFromTouchTargets() {
         val targets = WatchApp.entries.mapIndexed { i, app -> TouchTarget("target_$i", Box(i * 10, 60 + i, 90, 50 + i), app) }
         val text = TextElement("steps", ComplicationKind.STEPS, Box(180, 200, 90, 30), -1)
@@ -795,7 +809,7 @@ class PipelineTest {
             WatchfaceProjectGenerator(spec).writeProject(layout, assets, 7_000_000, dir)
             val script = dir.walk().first { it.name == "index.js" && it.parentFile.name == "watchface" }.readText()
             assertEquals(if (align == Align.LEFT) 0 else 6, Regex("Place = ").findAll(script).count())
-            assertTrue("+ 'u'" !in script && script.lines().none { it.trim().startsWith("[") || it.trim().startsWith("(") })
+            assertTrue(script.lines().none { "+ 'u'" in it && "Converted" !in it } && script.lines().none { it.trim().startsWith("[") || it.trim().startsWith("(") })
         }
     }
 
