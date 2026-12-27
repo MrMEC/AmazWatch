@@ -1,7 +1,7 @@
 PASS app opens
 tapped Menu
 tapped Settings
-PASS Settings shows build 27
+PASS Settings shows build 28
 PASS screen behind Settings is hidden from screen readers
 PASS system back closes Settings
 PASS gallery loads
@@ -50,7 +50,7 @@ editor-end ['Turning point 85%', 'Center 233, 233', '←', '→', '↑', '↓', 
 tapped Build watch face
 PASS watch face builds
 install ['Preview of the watch face', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
-hands 28315 ['assets/bg.png', 'assets/preview.png', 'assets/hand_hour.png', 'assets/hand_minute.png', 'assets/hand_second.png']
+hands 28323 ['assets/bg.png', 'assets/preview.png', 'assets/hand_hour.png', 'assets/hand_minute.png', 'assets/hand_second.png']
 PASS face holds all three hands
 PASS no image is left behind
 PASS no crash logged
