@@ -256,15 +256,62 @@ data class WatchfaceLayout(
         })
     }
 
-    /** Puts the values of a cycle, and their touch targets, in the place of the first one. */
-    fun inOnePlace(target: TouchTarget): WatchfaceLayout {
-        val first = steps(target).firstOrNull()?.box ?: return this
-        val moves = steps(target).associate { it.id to (first.centerX - it.box.centerX to first.centerY - it.box.centerY) }
-        fun Box.moved(by: Pair<Int, Int>?) = if (by == null) this else copy(x = x + by.first, y = y + by.second)
+    /** Puts the values of a cycle, and their touch targets, in the place of [leader], or else of the first one. */
+    fun inOnePlace(target: TouchTarget, leader: String? = null): WatchfaceLayout {
+        val first = (steps(target).firstOrNull { it.id == leader } ?: steps(target).firstOrNull())?.box ?: return this
+        return moved(steps(target).associate { it.id to (first.centerX - it.box.centerX to first.centerY - it.box.centerY) })
+    }
+
+    /** Puts them back where the picture has them. The others go below the first one. */
+    fun apart(target: TouchTarget): WatchfaceLayout {
+        val first = steps(target).firstOrNull()?.let { it.found ?: it.box } ?: return this
+        return moved(steps(target).withIndex().associate { (i, text) ->
+            text.id to (text.found?.let { it.centerX - text.box.centerX to it.centerY - text.box.centerY } ?: (first.centerX - text.box.centerX to first.centerY + i * (first.h + 8) - text.box.centerY))
+        })
+    }
+
+    /** Takes a value out of a cycle. It stays on the face, back in its own place or else below the others. */
+    fun withoutStep(target: String, value: String): WatchfaceLayout {
+        val from = targets.firstOrNull { it.id == target } ?: return this
+        val text = steps(from).firstOrNull { it.id == value } ?: return this
+        val home = text.found
+        val way = when {
+            !from.samePlace || steps(from).size < 2 -> 0 to 0
+            home != null -> home.centerX - text.box.centerX to home.centerY - text.box.centerY
+            else -> 0 to text.box.h + 8
+        }
+        return moved(mapOf(value to way)).let { it.copy(targets = it.targets.map { t -> if (t.id == target) t.copy(cycle = t.cycle - value) else t }) }
+    }
+
+    private fun moved(by: Map<String, Pair<Int, Int>>): WatchfaceLayout {
+        fun Box.moved(way: Pair<Int, Int>?) = if (way == null) this else copy(x = x + way.first, y = y + way.second)
         return copy(
-            texts = texts.map { t -> if (t.id in moves) t.copy(box = t.box.moved(moves[t.id]), edited = true) else t },
-            targets = targets.map { t -> t.copy(box = t.box.moved(moves[t.showsWith])) },
+            texts = texts.map { t -> if (t.id in by) t.copy(box = t.box.moved(by[t.id]), edited = true) else t },
+            targets = targets.map { t -> t.copy(box = t.box.moved(by[t.showsWith])) },
         )
+    }
+
+    /** With a changed value. Its touch target follows it, and so does everything that shares its place in a cycle. */
+    fun replacing(new: TextElement): WatchfaceLayout {
+        val old = texts.firstOrNull { it.id == new.id } ?: return this
+        val changed = copy(texts = texts.map { if (it.id == new.id) new else it })
+        val cycle = cycleOf(new.id) ?: return changed
+        val x = new.box.centerX - old.box.centerX
+        val y = new.box.centerY - old.box.centerY
+        if (x == 0 && y == 0) return changed
+        val holds = cycle.samePlace && cycle.holds(old.box.centerX, old.box.centerY)
+        val followed = changed.copy(targets = targets.map { if (it.showsWith == new.id || holds && it.id == cycle.id) it.copy(box = it.box.copy(x = it.box.x + x, y = it.box.y + y)) else it })
+        return if (cycle.samePlace) followed.inOnePlace(cycle, new.id) else followed
+    }
+
+    /** A place of [size] for tapping through values that lie around [near]: on them, unless something there opens an app and would take the taps. */
+    fun roomFor(near: Box, size: Int, screen: Int, except: String? = null): Box {
+        val apps = targets.filter { it.app != null && it.id != except }.map { it.box }
+        fun at(x: Int, y: Int) = Box((near.centerX - size / 2 + x).coerceIn(0, screen - size), (near.centerY - size / 2 + y).coerceIn(0, screen - size), size, size)
+        fun covered(b: Box) = apps.maxOfOrNull { (minOf(it.x + it.w, b.x + b.w) - maxOf(it.x, b.x)).coerceAtLeast(0) * (minOf(it.y + it.h, b.y + b.h) - maxOf(it.y, b.y)).coerceAtLeast(0) } ?: 0
+        fun onScreen(b: Box) = kotlin.math.hypot(b.centerX - screen / 2.0, b.centerY - screen / 2.0) < screen / 2.0 - size / 2.0
+        val places = listOf(at(0, 0), at(0, size), at(0, -size), at(size, 0), at(-size, 0))
+        return places.firstOrNull { covered(it) == 0 && onScreen(it) } ?: places.minBy { covered(it) }
     }
 
     companion object {
