@@ -67,7 +67,9 @@ class FontMatcher(index: InputStream) {
         val words = isWord(element)
         val seen = glyphs(image, element, words)
         if (seen.isEmpty()) return emptyList()
-        return fonts.filter { !words || it.letters.isNotEmpty() }.map { font ->
+        // Small letters in a blurry photo pass for torn ones, but cannot really show such a texture.
+        val plain = element.box.h < TEXTURE
+        return fonts.filter { (!words || it.letters.isNotEmpty()) && !(plain && TORN.containsMatchIn(it.name)) }.map { font ->
             val known = if (words) font.letters else font.digits
             Match(font.name, seen.sumOf { glyph -> known.minOf { distance(glyph, it) } } / seen.size)
         }.sortedBy { it.distance }
@@ -146,5 +148,7 @@ class FontMatcher(index: InputStream) {
         private const val LETTER_W = 8
         private const val LETTER_H = 12
         private const val SURE = 0.05
+        private const val TEXTURE = 60
+        private val TORN = Regex("Charted|Rough|Sketch|^Rubik (?!Mono|Bubbles)")
     }
 }
