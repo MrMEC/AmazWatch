@@ -39,9 +39,10 @@ class Library(context: Context) {
         write("favorites", mutableFavorites.value) { it.toJson() }
     }
 
-    suspend fun add(item: Item, zpk: ByteArray, picture: Bitmap?) = change {
+    suspend fun add(item: Item, zpk: ByteArray, picture: Bitmap?, draft: ByteArray?) = change {
         val id = item.face.id
         zpkFile(id).writeBytes(zpk)
+        if (draft == null) draftFile(id).delete() else draftFile(id).writeBytes(draft)
         if (picture == null) pictureFile(id).delete()
         else pictureFile(id).outputStream().use { picture.compress(Bitmap.CompressFormat.WEBP_LOSSY, 90, it) }
         setItems(listOf(item) + mutableItems.value.filterNot { it.face.id == id })
@@ -51,6 +52,7 @@ class Library(context: Context) {
         setItems(mutableItems.value.filterNot { it.face.id == id })
         zpkFile(id).delete()
         pictureFile(id).delete()
+        draftFile(id).delete()
     }
 
     suspend fun zpk(id: String): ByteArray = withContext(Dispatchers.IO) {
@@ -60,6 +62,9 @@ class Library(context: Context) {
             throw IOException("This saved face is missing.", e)
         }
     }
+
+    /** What the editor needs, for a face made in this app since build 25. */
+    suspend fun draft(id: String): ByteArray? = withContext(Dispatchers.IO) { draftFile(id).takeIf { it.exists() }?.readBytes() }
 
     suspend fun picture(id: String): Bitmap? = withContext(Dispatchers.IO) {
         pictureFile(id).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
@@ -73,6 +78,7 @@ class Library(context: Context) {
     }
 
     private fun zpkFile(id: String) = File(folder, "$id.zpk")
+    private fun draftFile(id: String) = File(folder, "$id.json")
     private fun pictureFile(id: String) = File(folder, "$id.webp")
 
     private fun <T> read(name: String, parse: (JSONObject) -> T): List<T> {

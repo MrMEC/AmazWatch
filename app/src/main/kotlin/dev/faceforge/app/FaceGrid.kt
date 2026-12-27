@@ -60,6 +60,7 @@ fun FaceGrid(
     space: PaddingValues,
     model: FaceViewModel,
     onOpen: (GalleryFace) -> Unit,
+    actions: (@Composable (GalleryFace) -> Unit)? = null,
     header: @Composable () -> Unit,
 ) {
     val hearts = favorites.mapTo(HashSet()) { it.id }
@@ -86,15 +87,17 @@ fun FaceGrid(
                 if (names.any { measurer.measure(it, nameStyle, maxLines = 1, softWrap = false).size.width > nameWidth }) 2 else 1
             }
             val picture by produceState(model.previews[face.id], face) { if (value == null) value = model.preview(face) }
-            if (columns == 2) WideCard(face, picture, face.id in hearts, lines, model) { onOpen(face) }
-            else SmallCard(face, picture, lines) { onOpen(face) }
+            if (columns == 2) WideCard(face, picture, face.id in hearts, lines, model, actions) { onOpen(face) }
+            else SmallCard(face, picture, lines, actions) { onOpen(face) }
         }
     }
 }
 
 /** Two in a row: a large picture with a heart on it. */
 @Composable
-private fun WideCard(face: GalleryFace, picture: Bitmap?, favorite: Boolean, nameLines: Int, model: FaceViewModel, onOpen: () -> Unit) {
+private fun WideCard(
+    face: GalleryFace, picture: Bitmap?, favorite: Boolean, nameLines: Int, model: FaceViewModel, actions: (@Composable (GalleryFace) -> Unit)?, onOpen: () -> Unit,
+) {
     Card(onOpen, shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Box {
@@ -114,7 +117,14 @@ private fun WideCard(face: GalleryFace, picture: Bitmap?, favorite: Boolean, nam
                 )
             }
         }
+        CardActions(face, actions)
     }
+}
+
+/** A row of buttons at the bottom of a card. */
+@Composable
+private fun CardActions(face: GalleryFace, actions: (@Composable (GalleryFace) -> Unit)?) {
+    if (actions != null) Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), Arrangement.SpaceEvenly) { actions(face) }
 }
 
 /** The maker's picture, or the first letter of the name. */
@@ -130,7 +140,7 @@ private fun MakerPicture(face: GalleryFace, model: FaceViewModel) {
 
 /** Three in a row: too small for a heart, which is on the face's own page. */
 @Composable
-private fun SmallCard(face: GalleryFace, picture: Bitmap?, nameLines: Int, onOpen: () -> Unit) {
+private fun SmallCard(face: GalleryFace, picture: Bitmap?, nameLines: Int, actions: (@Composable (GalleryFace) -> Unit)?, onOpen: () -> Unit) {
     Card(onOpen, shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(horizontal = SMALL_PADDING, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             WatchPicture(picture)
@@ -140,6 +150,7 @@ private fun SmallCard(face: GalleryFace, picture: Bitmap?, nameLines: Int, onOpe
                 maxLines = 1,
             )
         }
+        CardActions(face, actions)
     }
 }
 

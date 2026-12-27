@@ -96,14 +96,12 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                     InstallStatus(state)
                     HorizontalDivider()
 
-                    // Other makers' faces are not uploaded anywhere: putting copies online is up to them.
-                    val mayGoOnline = state.chosen == null || state.chosen.isMade || state.chosen.license != null
-                    if (mayGoOnline) {
+                    if (state.maker?.mayGoOnline != false) {
                         if (state.online) {
                             Text("Online link ready. Save and scan again.")
                         } else {
                             OutlinedButton(onClick = model::useOnlineLink, modifier = Modifier.fillMaxWidth()) { Text("Use online link") }
-                            if (state.chosen?.license == null) Text(
+                            if (state.chosen?.isStored != true) Text(
                                 "Uploads to tmpfile.link for about a week. Anyone with the link can download it.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -138,7 +136,7 @@ private fun FaceTitle(state: FaceState, model: FaceViewModel) {
         Text(face?.name ?: state.layout.name.ifBlank { "My face" }, style = MaterialTheme.typography.headlineSmall)
         Text(
             when {
-                face == null -> "Made by you"
+                face == null -> state.origin?.author?.ifEmpty { null } ?: "Made by you"
                 face.source.isEmpty() -> face.credit
                 face.license != null -> "${face.author} · ${face.license}"
                 else -> "${face.author} · amazfitwatchfaces.com"
@@ -166,7 +164,7 @@ private fun InstallStatus(state: FaceState) {
     val text = when (state.serverEvent) {
         FaceServer.Event.SENT -> "Zepp has the face and is sending it."
         FaceServer.Event.WANTS_HTTPS ->
-            if (state.chosen != null && !state.chosen.isMade && state.chosen.license == null) "Zepp refused this QR code. Use Bluetooth."
+            if (state.maker?.mayGoOnline == false) "Zepp refused this QR code. Use Bluetooth."
             else "Zepp refused this QR code. Use an online link."
         null -> return
     }
