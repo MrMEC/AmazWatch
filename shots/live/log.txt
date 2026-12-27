@@ -6,7 +6,7 @@ PASS screen behind Settings is hidden from screen readers
 PASS system back closes Settings
 PASS gallery loads
 PASS tutorial text is gone
-gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'Add to Favorites', 'ASCII', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Items', 'Favorites']
 b'Sun Jan  3 15:07:00 GMT 2027\n'
 tapped Create
 tapped Start empty
@@ -19,6 +19,6 @@ added Minute hand
 picker ['Photo taken on Dec 25, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 24, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 23, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 22, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 21, 2026, 12:00:00\u202fPM']
 added Image or GIF
 picker ['Photo taken on Dec 25, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 24, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 23, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 22, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 21, 2026, 12:00:00\u202fPM']
-tapped Digital time
-missing ['←', '→', '↑', '↓', 'Sans', 'Bold', 'Light', 'Condensed', 'Mono', 'Match color and font', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Second hand', 'Battery', 'Steps', 'Heart rate', 'My face', 'Name on the watch', 'Always-on display', 'Build watch face', 'Detect with AI']
-FAIL: not found Weekday ['←', '→', '↑', '↓', 'Sans', 'Bold', 'Light', 'Condensed', 'Mono', 'Match color and font', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Second hand', 'Battery', 'Steps', 'Heart rate', 'My face', 'Name on the watch', 'Always-on display', 'Build watch face', 'Detect with AI']
+added Digital time
+missing ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Digital time', 'x 133, y 190, 200 × 70', 'Delete', 'Leading zero', '←', '→', '↑', '↓', 'Sans', 'Bold', 'Light', 'Condensed', 'Mono', 'Back', 'AmazWatch', 'Menu']
+FAIL: not found Day of month ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Digital time', 'x 133, y 190, 200 × 70', 'Delete', 'Leading zero', '←', '→', '↑', '↓', 'Sans', 'Bold', 'Light', 'Condensed', 'Mono', 'Back', 'AmazWatch', 'Menu']
