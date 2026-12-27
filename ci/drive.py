@@ -251,6 +251,19 @@ def panel_face(path):
     for j in range(6):
         for i in range(6): d.rectangle([564 + 14.5 * i, 803 - 14.5 * j, 572 + 14.5 * i, 811 - 14.5 * j], fill=hot if j == 0 or (j == 1 and i == 0) else pale)
     im.resize((466, 466), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.5)).resize((S, S), Image.BICUBIC).save(path)
+def label_face(path):
+    """A dark face with a label behind the battery level and a step count without one."""
+    import urllib.request
+    from PIL import Image, ImageDraw, ImageFont
+    for _ in range(6):
+        if os.path.exists("cp.ttf"): break
+        try: urllib.request.urlretrieve("https://raw.githubusercontent.com/google/fonts/main/ofl/chakrapetch/ChakraPetch-Bold.ttf", "cp.ttf")
+        except OSError: time.sleep(10)
+    im = Image.new("RGB", (932, 932), "black"); d = ImageDraw.Draw(im); d.ellipse([2, 2, 930, 930], fill=(28, 18, 34))
+    F = lambda size: ImageFont.truetype("cp.ttf", size)
+    d.text((466, 330), "10:26", font=F(230), fill=(240, 240, 250), anchor="mm")
+    d.text((466, 560), "8,523", font=F(64), fill=(190, 175, 225), anchor="mm")
+    d.text((466, 740), "86% BATTERY", font=F(58), fill=(190, 175, 225), anchor="mm"); im.save(path)
 def sports_face(path):
     """A dark sports face with a two-tone clock, small values with captions, a second time zone and battery dots on a curve."""
     import urllib.request, math
@@ -328,13 +341,14 @@ def twist(cx, cy, r, start, turn, grow=1.0):
     for slot in (0, 1): ev(3, 47, slot); ev(3, 57, -1)
     ev(1, 330, 0); ev(0, 0, 0)
     open("t.sh", "w").write("\n".join(L)); sh("push", "t.sh", "/data/local/tmp/t.sh"); say("twist", sh("shell", "sh", "/data/local/tmp/t.sh").decode()[-200:]); time.sleep(1)
-if PART in ("make", "clock", "panel", "figure", "sports", "save"):
+if PART in ("make", "clock", "panel", "figure", "sports", "save", "label"):
     for _ in range(14): sh("shell", "input", "swipe", "540", "700", "540", "1900", "200")
     time.sleep(1)
     sh("shell", "rm", "-rf", "/sdcard/Pictures/AmazWatch")  # so the newest picture is the face, not the QR code
     if PART == "clock": block_clock("clock.png"); sh("push", "clock.png", "/sdcard/Pictures/face.png")
     elif PART == "figure": sh("root"); time.sleep(5); sh("wait-for-device"); figure_face("figure.png"); sh("push", "figure.png", "/sdcard/Pictures/face.png")
     elif PART == "sports": sports_face("sports.png"); sh("push", "sports.png", "/sdcard/Pictures/face.png")
+    elif PART == "label": label_face("label.png"); sh("push", "label.png", "/sdcard/Pictures/face.png")
     elif PART in ("panel", "save"): panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
     else: sh("push", "sample/preview.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
@@ -357,6 +371,31 @@ if PART in ("make", "clock", "panel", "figure", "sports", "save"):
         if not {"Detecting parts", "Matching fonts"} & set(texts()): break
         time.sleep(1)
     check(not {"Detecting parts", "Matching fonts"} & set(texts()), "detection finishes"); time.sleep(2); shot("edit")
+    if PART == "label":
+        def touch(x, y):
+            head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
+            top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
+            sh("shell", "input", "tap", str(int(54 + x * 972 / 466)), str(int(top + y * 972 / 466))); time.sleep(2)
+        def box(): return list(map(int, re.search(r"x (\d+), y (\d+), (\d+) × (\d+)", " ".join(texts())).groups()))
+        def field(): return [re.search(r'text="([^"]*)"', n).group(1) for n in re.findall(r"<node[^>]*>", dump()) if "EditText" in n][0]
+        touch(250, 370); shot("battery"); t = texts(); check("Battery" in t and "Label" in t, "the battery level has a label field"); check(field() == "BATTERY", "the label in the picture is found: " + field())
+        x, y, w, h = box(); check(w > 120, "the box holds the label"); level = x + w // 2
+        touch(233, 281); t = texts(); check("Steps" in t and "Label" in t and field() == "", "steps have no label yet"); before = box()
+        tap("Label"); sh("shell", "input", "text", "steps%stoday"); time.sleep(3); shot("typed"); check(field() == "STEPS TODAY", "typing gives capitals: " + field())
+        if b"mInputShown=true" in sh("shell", "dumpsys", "input_method"): back()
+        time.sleep(1); shot("steps"); after = box(); check(after[2] > before[2] * 2 and abs(after[0] + after[2] / 2 - before[0] - before[2] / 2) < 6, f"the box grows around its middle {before} {after}")
+        nodes = lambda: [(n, list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups()))) for n in re.findall(r"<node[^>]*>", dump())]
+        def press(b): sh("shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); time.sleep(3)
+        down(); shot("choose"); press([b for n, b in nodes() if 'text="Label"' in n][-1]); check("Before value" in texts() and "Size 100%" in texts(), "the label has its own look")
+        tap("Before value"); at = find("Size 100%"); sh("shell", "input", "tap", "300", str(at[1] + 85)); time.sleep(3); shot("smaller"); check("Size 100%" not in texts(), "the size changes")
+        low = find([t for t in texts() if t.startswith("Size ")][0])[1] + 250
+        row = [b for n, b in nodes() if 'clickable="true"' in n and b[1] > low and abs((b[2] - b[0]) - (b[3] - b[1])) < 12]; say("swatches", row); press(row[4]); shot("colored")
+        for _ in range(3): sh("shell", "input", "swipe", "25", "700", "25", "1900", "300")
+        time.sleep(2); shot("styled"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("preview"); back()
+        touch(233, 165); t = texts(); check("Digital time" in t and "Label" not in t, "the clock has no label")
+        back(); tap("Save"); check(wait("Edit My face", 90), "saved"); tap("Edit My face"); wait("Edit parts", 60); time.sleep(4); shot("reopened")
+        touch(233, 281); check(field() == "STEPS TODAY", "the label is kept"); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install")
+        check(P not in sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"), "no crash logged"); say("ALL PASSED"); sys.exit(0)
     if PART == "save":
         asked = lambda: "Save changes?" in texts()
         def found():

@@ -180,6 +180,13 @@ object TextClassifier {
         "WEATHER" to ComplicationKind.TEMPERATURE, "TEMP" to ComplicationKind.TEMPERATURE, "TEMPERATURE" to ComplicationKind.TEMPERATURE,
     )
 
+    /** The caption right behind the value in [box], on the same line and just as large, as in "86% BATTERY". */
+    fun captionBehind(kind: ComplicationKind?, box: Box, hits: List<TextHit>): Pair<String, Box>? =
+        hits.flatMap { hit -> hit.words.ifEmpty { listOf(hit) } }.flatMap { words(it.text.trim().uppercase(), it.box) }.filter { (word, at) ->
+            kind != null && LABELS[word.trim(':', '.')] == kind && abs(at.centerY - box.centerY) <= box.h / 4 &&
+                at.h in box.h * 7 / 10..box.h * 14 / 10 && at.x - box.x - box.w in -2..box.h * 6 / 5
+        }.minByOrNull { it.second.x }
+
     /** What the caption beside, under or above a number says it is. */
     private fun labelled(box: Box, word: String, labels: List<Pair<ComplicationKind, Box>>): ComplicationKind? {
         val number = word.replace(",", "").replace(".", "").toIntOrNull() ?: return null

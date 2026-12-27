@@ -158,6 +158,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             set.words.forEachIndexed { i, image -> out["${element.id}_word_$i.png"] = image }
             set.colon?.let { out["${element.id}_colon.png"] = it }
             set.unit?.let { out["${element.id}_unit.png"] = it }
+            set.front?.let { out["${element.id}_front.png"] = it }
             set.minus?.let { out["${element.id}_minus.png"] = it }
             set.noData?.let { out["${element.id}_none.png"] = it }
         }
@@ -228,6 +229,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         js.flip(made, twins)
         js.fit(layout, assets)
         js.distances(layout.texts)
+        js.fronts(layout.texts, assets)
         js.secondTimes(layout.texts)
         js.seconds(layout.meters.filter { it.kind == null }, assets)
         js.line("},")
@@ -374,13 +376,21 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         val height = set.digits.first().height
         // Room for the longest value: "100%" or "12345" is wider than what the screenshot showed.
         val width = maxOf(box.w, set.digits.first().width * (if (kind == ComplicationKind.STEPS) 5 else 4) + (set.unit?.width ?: 0))
+        val front = set.front?.width ?: 0
+        // The sample's place, until the script knows the value. Times always have the same length.
+        val start = element.startOf(front + sampleWidth(element, kind, set))
+        // Nothing tells the script the temperature, so that one starts right behind its caption.
+        val follows = front > 0 && (kind == ComplicationKind.TEMPERATURE || element.align == Align.LEFT)
+        val align = if (follows) Align.LEFT else element.align
+        val x = if (follows) start + front else element.startOf(width) + if (align == Align.CENTER) front / 2 else 0
+        if (front > 0) widget("IMG", "x: $start", "y: ${box.centerY - height / 2}", "src: '${element.id}_front.png'", "show_level: NORMAL", name = "${element.id}Front")
         val options = mutableListOf(
-            "x: ${element.startOf(width)}", "y: ${box.centerY - height / 2}", "w: $width", "h: $height",
+            "x: $x", "y: ${box.centerY - height / 2}", "w: $width", "h: $height",
             kind.dataType?.let { "type: hmUI.data_type.$it" } ?: "text: ''", // the script fills it in
-            "font_array: ${files(element.id, 10)}", "h_space: 0", "align_h: hmUI.align.${if (element.align == Align.CENTER) "CENTER_H" else element.align.name}",
+            "font_array: ${files(element.id, 10)}", "h_space: 0", "align_h: hmUI.align.${if (align == Align.CENTER) "CENTER_H" else align.name}",
         )
         if (set.unit != null) options += listOf("unit_en", "unit_sc", "unit_tc").map { "$it: '${element.id}_unit.png'" }
-        if (set.unit != null && kind == ComplicationKind.TEMPERATURE) {
+        if (set.unit != null && (kind == ComplicationKind.TEMPERATURE || element.hasCaption)) {
             options += listOf("imperial_unit_en", "imperial_unit_sc", "imperial_unit_tc").map { "$it: '${element.id}_unit.png'" }
         }
         if (set.minus != null) options += "negative_image: '${element.id}_minus.png'"
@@ -391,6 +401,49 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         widget("TEXT_IMG", *options.toTypedArray(), name = element.id.takeIf { kind.dataType == null })
     }
 
+    private fun sampleWidth(element: TextElement, kind: ComplicationKind, set: GlyphSet): Int {
+        val sample = if (element.wholeNumber) kind.sample.substringBefore('.') else kind.sample
+        return sample.sumOf { c -> if (c.isDigit()) set.digits.first().width else if (c in ".:") set.colon?.width ?: 0 else 0 } + (set.unit?.width ?: 0)
+    }
+
+    /** Keeps the caption right before a number that is centered or keeps to the right, and so starts elsewhere when it gets longer. */
+    private fun StringBuilder.fronts(texts: List<TextElement>, assets: FaceAssets) {
+        for (text in texts) {
+            val set = glyphsFor(text, assets)
+            val front = set.front?.width ?: continue
+            if (text.align == Align.LEFT) continue
+            val distance = "((${text.id}Sensor && ${text.id}Sensor.current || 0) / ${perUnit(text)}).toFixed(${if (text.wholeNumber) 0 else 1})"
+            val (sensor, value) = when (text.kind) {
+                ComplicationKind.BATTERY -> "BATTERY" to "current"
+                ComplicationKind.STEPS -> "STEP" to "current"
+                ComplicationKind.CALORIES -> "CALORIE" to "current"
+                ComplicationKind.HEART_RATE -> "HEART" to "last"
+                ComplicationKind.DISTANCE, ComplicationKind.MILES -> "DISTANCE" to "current"
+                else -> continue
+            }
+            val away = text.kind == ComplicationKind.DISTANCE || text.kind == ComplicationKind.MILES
+            val digit = set.digits.first().width
+            line("  const ${text.id}Sensor = hmSensor.createSensor(hmSensor.id.$sensor)")
+            line("  const ${text.id}Place = () => {")
+            line("    const value = ${if (away) distance else "String(${text.id}Sensor && ${text.id}Sensor.$value || 0)"}")
+            line("    let width = value.replace('.', '').length * $digit + ${set.unit?.width ?: 0}")
+            if (away && !text.wholeNumber) line("    width += ${set.colon?.width ?: 0}")
+            if (text.kind == ComplicationKind.HEART_RATE) line("    if (value === '0') width = ${set.noData?.width ?: digit}")
+            val x = if (text.align == Align.RIGHT) "${text.box.x + text.box.w - front} - width" else "Math.round(${text.box.centerX} - (width + $front) / 2)"
+            line("    ${text.id}Front.setProperty(hmUI.prop.X, $x)")
+            line("  }")
+            line("  ${text.id}Place()")
+            val event = if (text.kind == ComplicationKind.HEART_RATE) "${text.id}Sensor.event.LAST" else "hmSensor.event.CHANGE"
+            line("  ${text.id}Sensor && ${text.id}Sensor.addEventListener && ${text.id}Sensor.addEventListener($event, ${text.id}Place)")
+            widget("WIDGET_DELEGATE", "resume_call: ${text.id}Place")
+        }
+    }
+
+    private fun perUnit(text: TextElement) = if (text.kind == ComplicationKind.MILES) "1609.344" else "1000"
+
+    /** In a text from the script, the letter u stands for the picture with the unit. */
+    private val TextElement.behind get() = if (!hasCaption || captionStyle.before) "" else " + 'u'"
+
     /** By hand, because the watch itself only offers one unit, that of its settings. */
     private fun StringBuilder.distances(texts: List<TextElement>) {
         val shown = texts.filter { it.kind == ComplicationKind.DISTANCE || it.kind == ComplicationKind.MILES }
@@ -398,8 +451,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         line("  const walked = hmSensor.createSensor(hmSensor.id.DISTANCE)")
         line("  const measure = () => {")
         for (text in shown) {
-            val unit = if (text.kind == ComplicationKind.MILES) "1609.344" else "1000"
-            line("    ${text.id}.setProperty(hmUI.prop.TEXT, ((walked.current || 0) / $unit).toFixed(${if (text.wholeNumber) 0 else 1}))")
+            line("    ${text.id}.setProperty(hmUI.prop.TEXT, ((walked.current || 0) / ${perUnit(text)}).toFixed(${if (text.wholeNumber) 0 else 1})${text.behind})")
         }
         line("  }")
         line("  measure()")
@@ -425,7 +477,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             line("  const zone_${text.id} = ${City.offsets(text.zone ?: City.UTC.zone).joinToString(", ", "[", "]") { (from, offset) -> "[$from, $offset]" }}")
         }
         line("  const travel = () => {")
-        for (text in shown) line("    ${text.id}.setProperty(hmUI.prop.TEXT, abroad(zone_${text.id}))")
+        for (text in shown) line("    ${text.id}.setProperty(hmUI.prop.TEXT, abroad(zone_${text.id})${text.behind})")
         line("  }")
         line("  travel()")
         line("  world.addEventListener && world.addEventListener(world.event.MINUTEEND, travel)")
