@@ -1,0 +1,17 @@
+PASS app opens
+tapped Menu
+tapped Settings
+PASS Settings shows build 44
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+gallery-100 ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+tapped Menu
+tapped Settings
+settings-100 ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'Heading size 100%', 'Heading size', 'Text size 100%', 'Text size', 'Wallpaper colors', 'Rotate when pinching', 'Build number', '44', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+PASS both start at 100%
+headings-150 ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+FAIL headings at 150%
+failed ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
