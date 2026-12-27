@@ -23,14 +23,18 @@ import dev.faceforge.core.MagicWand
 import dev.faceforge.core.Mask
 import dev.faceforge.core.MeterFinder
 import dev.faceforge.core.MeterLinker
+import dev.faceforge.core.MeterShape
 import dev.faceforge.core.PreviewRenderer
 import dev.faceforge.core.RgbaImage
 import dev.faceforge.core.TextElement
+import dev.faceforge.core.TouchTarget
+import dev.faceforge.core.WatchApp
 import dev.faceforge.core.WatchfaceLayout
 import dev.faceforge.core.WatchfaceProjectGenerator
 import dev.faceforge.core.ZpkPackager
 import dev.faceforge.core.alignedDate
 import dev.faceforge.core.sameDateLine
+import kotlin.math.max
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -68,6 +72,7 @@ sealed interface Selection {
     data class Hand(val part: HandPart) : Selection
     data class Bar(val id: String) : Selection
     data class Image(val id: String) : Selection
+    data class Target(val id: String) : Selection
 }
 
 enum class HandPart(val label: String, val layer: String) {
@@ -126,7 +131,7 @@ data class FaceState(
     /** Asks whether to save before leaving the editor. */
     val leaving: Boolean = false,
 ) {
-    val hasFace get() = layout.layers.isNotEmpty() || layout.backdrop != null
+    val hasFace get() = layout.layers.isNotEmpty() || layout.backdrop != null || layout.targets.isNotEmpty()
     val work get() = Work(layout, liftHands, handColor)
 
     /** Leaving the editor now would lose something. */
@@ -171,7 +176,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         loadGallery()
         viewModelScope.launch {
             // Where images are and what covers what is known while drawing; only the other parts have to be made.
-            state.map { s -> Look(s.cropped.takeIf { s.step == Step.EDIT && s.layout.isComposed }, s.layout.copy(name = "", images = emptyList(), order = emptyList(), flipByTime = false, flipBackground = false), s.liftHands, s.handColor) }
+            state.map { s -> Look(s.cropped.takeIf { s.step == Step.EDIT && s.layout.isComposed }, s.layout.copy(name = "", images = emptyList(), order = emptyList(), flipByTime = false, flipBackground = false, targets = emptyList()), s.liftHands, s.handColor) }
                 .distinctUntilChanged().collectLatest { look ->
                     if (look.picture == null) { mutable.update { it.copy(parts = null) }; return@collectLatest }
                     delay(60)
@@ -519,6 +524,29 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         select(Selection.Text(element.id))
     }
 
+    /** Over the selected value or bar, otherwise in the middle. */
+    fun addTarget(app: WatchApp) {
+        val layout = state.value.layout
+        val under = when (val s = state.value.selection) {
+            is Selection.Text -> layout.texts.firstOrNull { it.id == s.id }?.box
+            is Selection.Bar -> layout.meters.firstOrNull { it.id == s.id }?.shape?.takeIf { it !is MeterShape.Arc }?.bounds // a ring spans the face
+            else -> null
+        }
+        val w = max(under?.w ?: 0, NEW_TARGET)
+        val h = max(under?.h ?: 0, NEW_TARGET)
+        val number = (layout.targets.mapNotNull { it.id.removePrefix("target_").toIntOrNull() }.maxOrNull() ?: 0) + 1
+        // Beside the last one, so that two never look like one.
+        val aside = if (under == null) (layout.targets.size % 5) * 24 else 0
+        val box = Box((under?.centerX ?: spec.center) - w / 2 + aside, (under?.centerY ?: spec.center) - h / 2 + aside, w, h)
+        val target = TouchTarget("target_$number", clamp(box, TouchTarget.MIN_SIZE), app)
+        editLayout { it.copy(targets = it.targets + target) }
+        select(Selection.Target(target.id))
+    }
+
+    fun updateTarget(id: String, change: (TouchTarget) -> TouchTarget) = editLayout { layout ->
+        layout.copy(targets = layout.targets.map { if (it.id == id) change(it).let { t -> t.copy(box = clamp(t.box, TouchTarget.MIN_SIZE)) } else it })
+    }
+
     /** Takes colour and font from what is under the box now. */
     fun matchPicture(id: String) {
         val image = state.value.cropped ?: return
@@ -643,6 +671,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             is Selection.Hand -> setHand(s.part, null)
             is Selection.Bar -> editLayout { l -> l.copy(meters = l.meters.filterNot { it.id == s.id }) }
             is Selection.Image -> editLayout { l -> l.copy(images = l.images.filterNot { it.id == s.id }) }
+            is Selection.Target -> editLayout { l -> l.copy(targets = l.targets.filterNot { it.id == s.id }) }
             null -> return
         }
         select(null)
@@ -651,9 +680,9 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     private fun editLayout(change: (WatchfaceLayout) -> WatchfaceLayout) =
         mutable.update { it.copy(layout = change(it.layout)) }
 
-    private fun clamp(box: Box): Box {
-        val w = box.w.coerceIn(8, spec.screenSize)
-        val h = box.h.coerceIn(8, spec.screenSize)
+    private fun clamp(box: Box, least: Int = 8): Box {
+        val w = box.w.coerceIn(least, spec.screenSize)
+        val h = box.h.coerceIn(least, spec.screenSize)
         return Box(box.x.coerceIn(0, spec.screenSize - w), box.y.coerceIn(0, spec.screenSize - h), w, h)
     }
 
@@ -850,6 +879,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val LARGEST_IMAGE = 600
+        const val NEW_TARGET = 90
     }
 
     private fun zipFolder(folder: File): ByteArray {

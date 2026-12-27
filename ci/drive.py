@@ -769,5 +769,47 @@ if PART in ("arms", "flip"):
         sh("shell", "date", "0103" + clock + "2027.00"); top_of_page(); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("at-" + clock); back()
     tap("Preview"); time.sleep(2); try_preview("sheet"); back(); to_build(); shot("install")
     names, script = package("arms"); order = [script.index(x) for x in ("anim_prefix: 'image1'", "hand_hour.png", "head.png", "hand_minute.png")]; check(order == sorted(order) and "assets/head.png" in names, "the watch gets the same order")
+if PART == "touch":
+    label_face("label.png"); sh("push", "label.png", "/sdcard/Pictures/face.png")
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
+    sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose(["face.png"], "face.png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); edited("editor opens")
+    def place(x, y):
+        head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
+        top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
+        return str(int(54 + x * 972 / 466)), str(int(top + y * 972 / 466))
+    def touch(x, y): sh("shell", "input", "tap", *place(x, y)); time.sleep(2)
+    def drag(x, y, to_x, to_y): sh("shell", "input", "swipe", *place(x, y), *place(to_x, to_y), "1200"); time.sleep(2)
+    def box(): return list(map(int, re.search(r"x (\d+), y (\d+), (\d+) × (\d+)", " ".join(texts())).groups()))
+    def chip(title, label):
+        for _ in range(12):
+            p = find(title)
+            if p and p[1] < 1900: break
+            sh("shell", "input", "swipe", "15", "1800", "15", "1300", "400"); time.sleep(1)
+        row = p[1] + 133
+        for _ in range(12):
+            q = find(label)
+            if q and q[0] < 1000 and abs(q[1] - row) < 60: sh("shell", "input", "tap", str(q[0]), str(q[1])); time.sleep(3); say("chose", label); return
+            sh("shell", "input", "swipe", "900", str(row), "400", str(row), "400"); time.sleep(1)
+        shot("missing"); check(False, label + " can be chosen")
+    shot("start"); touch(233, 281); check("Steps" in texts(), "steps are selected"); steps = box()
+    down(); shot("add-row"); chip("Add touch target", "Activity"); top_of_page(); shot("added"); check("Opens Activity" in texts(), "a target is added and selected")
+    x, y, w, h = box(); check(abs(x + w / 2 - steps[0] - steps[2] / 2) < 3 and abs(y + h / 2 - steps[1] - steps[3] / 2) < 3 and w >= 90 and h >= 90, f"it covers the steps {steps} {box()}")
+    drag(x + w - 1, y + h - 1, x + w + 40, y + h + 20); b = box(); check(b[:2] == [x, y] and abs(b[2] - w - 40) < 8 and abs(b[3] - h - 20) < 8, f"dragging the corner resizes it {b}")
+    touch(233, 281); check("Steps" in texts() and "Opens Activity" not in texts(), "another tap reaches the steps under it")
+    touch(233, 281); check("Opens Activity" in texts(), "and the next one the target again")
+    touch(233, 30); check("Opens Activity" not in texts(), "a tap beside it selects nothing"); shot("unselected")
+    chip("Add touch target", "Flashlight"); top_of_page(); check("Opens Flashlight" in texts(), "a second target"); x, y, w, h = box()
+    drag(x + w / 2, y + h / 2, 100, 100); b = box(); check(abs(b[0] + b[2] / 2 - 100) < 8 and abs(b[1] + b[3] / 2 - 100) < 8 and b[2:] == [w, h], f"dragging moves it {b}"); shot("moved")
+    def pick(label):
+        for _ in range(6):
+            q = find(label)
+            if q and q[0] < 1000: sh("shell", "input", "tap", str(q[0]), str(q[1])); time.sleep(2); return
+            row = find("Flashlight"); at = str(row[1] if row else at_row); sh("shell", "input", "swipe", "900", at, "400", at, "400"); time.sleep(1)
+    at_row = find("Flashlight")[1]; pick("Workout"); shot("other-app"); check("Opens Workout" in texts(), "the app can be changed")
+    tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("preview"); back()
+    to_build(); shot("install"); names, script = package("touch")
+    check("type: hmUI.data_type.STEP" in script[script.index("widget.IMG_CLICK"):] and "url: 'SportListScreen', native: true" in script and "FlashLightScreen" not in script and "assets/target_2.png" in names, "the watch gets both targets")
+    back(); time.sleep(1); back(); check("Save changes?" in texts(), "asks to save"); tap("Save"); check(wait("Edit My face", 90), "saved"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
+    touch(100, 100); check("Opens Workout" in texts() and box() == b, "the target is kept"); tap("Delete"); check("Opens Workout" not in texts(), "it can be deleted"); shot("deleted"); touch(100, 100); check("Opens Workout" not in texts(), "and is gone")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")

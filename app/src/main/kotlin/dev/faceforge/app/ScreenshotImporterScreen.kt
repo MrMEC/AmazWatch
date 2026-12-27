@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -112,6 +113,8 @@ import dev.faceforge.core.Meter
 import dev.faceforge.core.MeterShape
 import dev.faceforge.core.RgbaImage
 import dev.faceforge.core.TextElement
+import dev.faceforge.core.TouchTarget
+import dev.faceforge.core.WatchApp
 import dev.faceforge.core.WatchfaceLayout
 import kotlin.math.PI
 import kotlin.math.abs
@@ -400,6 +403,7 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
                 var position = Offset.Zero
                 var startElement: TextElement? = null
                 var startImage = dev.faceforge.core.Box(0, 0, 1, 1)
+                var startTarget: TouchTarget? = null
                 var startPoint = Offset.Zero
                 detectDragGestures(
                     onDragStart = { p ->
@@ -410,6 +414,7 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
                         val selection = grab?.first
                         startElement = (selection as? Selection.Text)?.let { s -> current.layout.texts.firstOrNull { it.id == s.id } }
                         (selection as? Selection.Image)?.let { s -> current.layout.images.firstOrNull { it.id == s.id } }?.let { startImage = it.box }
+                        startTarget = (selection as? Selection.Target)?.let { s -> current.layout.targets.firstOrNull { it.id == s.id } }
                         model.select(selection)
                     },
                 ) { change, amount ->
@@ -429,15 +434,10 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
                             } else model.placeImage(selection.id, start.w, start.centerX + moved.x.roundToInt(), start.centerY + moved.y.roundToInt())
                         }
                         is Selection.Text -> startElement?.let { start ->
-                            model.updateText(selection.id) {
-                                it.copy(
-                                    box = if (how == Grab.RESIZE) {
-                                        start.box.copy(w = start.box.w + moved.x.roundToInt(), h = start.box.h + moved.y.roundToInt())
-                                    } else {
-                                        start.box.copy(x = start.box.x + moved.x.roundToInt(), y = start.box.y + moved.y.roundToInt())
-                                    },
-                                )
-                            }
+                            model.updateText(selection.id) { it.copy(box = start.box.dragged(how, moved)) }
+                        }
+                        is Selection.Target -> startTarget?.let { start ->
+                            model.updateTarget(selection.id) { it.copy(box = start.box.dragged(how, moved)) }
                         }
                         is Selection.Hand -> {
                             if (how != Grab.HAND_TIP) return@detectDragGestures
@@ -460,6 +460,7 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
         val scale = size.width / screen
         if (state.layout.isComposed) {
             state.parts?.let { drawParts(state.layout, it, time.value, scale) { clip -> clips.getOrPut(clip) { clip.frames.map { f -> f.toBitmap().asImageBitmap() } } } }
+            drawTargets(state.layout, state.selection, scale)
             drawSelected(state.layout, state.selection, scale)
             return@Canvas
         }
@@ -471,7 +472,16 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
         }
         state.layout.hands?.let { drawHands(it, state.selection, scale) }
         state.layout.texts.forEach { drawBox(it.box, state.selection == Selection.Text(it.id), scale) }
+        drawTargets(state.layout, state.selection, scale)
     }
+}
+
+private fun dev.faceforge.core.Box.dragged(how: Grab, by: Offset) =
+    if (how == Grab.RESIZE) copy(w = w + by.x.roundToInt(), h = h + by.y.roundToInt()) else copy(x = x + by.x.roundToInt(), y = y + by.y.roundToInt())
+
+/** Dashed, because the watch shows nothing there. */
+private fun DrawScope.drawTargets(layout: WatchfaceLayout, selection: Selection?, scale: Float) = layout.targets.forEach { target ->
+    drawBox(target.box, selection == Selection.Target(target.id), scale, dashed = true)
 }
 
 private val SELECTED = Color(0xFF7FD1C0)
@@ -530,7 +540,7 @@ fun DrawScope.drawParts(
 
 private fun DrawScope.drawSelected(layout: WatchfaceLayout, selection: Selection?, scale: Float) {
     when (selection) {
-        null -> Unit
+        null, is Selection.Target -> Unit
         is Selection.Text -> layout.texts.firstOrNull { it.id == selection.id }?.let { drawBox(it.box, true, scale, fill = false) }
         is Selection.Image -> layout.images.firstOrNull { it.id == selection.id }?.let { drawBox(it.box, true, scale, fill = false) }
         is Selection.Bar -> layout.meters.firstOrNull { it.id == selection.id }?.let { drawMeter(it.shape, true, scale) }
@@ -544,12 +554,13 @@ private fun DrawScope.drawSelected(layout: WatchfaceLayout, selection: Selection
     }
 }
 
-private fun DrawScope.drawBox(box: dev.faceforge.core.Box, selected: Boolean, scale: Float, fill: Boolean = true) {
+private fun DrawScope.drawBox(box: dev.faceforge.core.Box, selected: Boolean, scale: Float, fill: Boolean = true, dashed: Boolean = false) {
     val color = if (selected) SELECTED else NORMAL
     val topLeft = Offset(box.x * scale, box.y * scale)
     val area = Size(box.w * scale, box.h * scale)
     if (fill) drawRect(color.copy(alpha = 0.18f), topLeft, area)
-    drawRect(color, topLeft, area, style = Stroke(if (selected) 2.5.dp.toPx() else 1.5.dp.toPx()))
+    val dashes = if (dashed) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())) else null
+    drawRect(color, topLeft, area, style = Stroke(if (selected) 2.5.dp.toPx() else 1.5.dp.toPx(), pathEffect = dashes))
     if (selected) drawCircle(color, 7.dp.toPx(), topLeft + Offset(area.width, area.height))
 }
 
@@ -644,6 +655,20 @@ private fun hitLayer(state: FaceState, p: Offset, slop: Float, moving: Boolean):
 
 /** What is under the finger, in watch pixels. The selected box wins, then hand tips, then small boxes. */
 private fun hit(state: FaceState, p: Offset, slop: Float, moving: Boolean): Pair<Selection, Grab>? {
+    val selected = (state.selection as? Selection.Target)?.id
+    val touched = state.layout.targets.filter { p.x.toInt() in it.box.x..it.box.x + it.box.w && p.y.toInt() in it.box.y..it.box.y + it.box.h }.sortedBy { it.box.w * it.box.h }
+    if (moving && selected != null) {
+        if (state.layout.targets.any { it.id == selected && it.box.holdsCorner(p, slop) }) return Selection.Target(selected) to Grab.RESIZE
+        if (touched.any { it.id == selected }) return Selection.Target(selected) to Grab.MOVE
+    }
+    val under = hitPart(state, p, slop, moving)
+    if (moving && under != null && under.first == state.selection) return under
+    // A target often covers a value. Another tap reaches what lies under the selected one.
+    val next = touched.getOrNull(touched.indexOfFirst { it.id == selected } + 1)
+    return next?.let { Selection.Target(it.id) to Grab.MOVE } ?: under ?: touched.firstOrNull()?.let { Selection.Target(it.id) to Grab.MOVE }
+}
+
+private fun hitPart(state: FaceState, p: Offset, slop: Float, moving: Boolean): Pair<Selection, Grab>? {
     if (state.layout.isComposed) return hitLayer(state, p, slop, moving)
     val texts = state.layout.texts
     val chosen = (state.selection as? Selection.Text)?.let { s -> texts.firstOrNull { it.id == s.id } }
@@ -724,6 +749,15 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
             ChipRow {
                 Meter.KINDS.forEach { kind -> FilterChip(meter.kind == kind, { model.setMeter(meter.id, kind) }, { Text(Meter.label(kind)) }) }
             }
+        }
+        is Selection.Target -> {
+            val target = state.layout.targets.firstOrNull { it.id == selection.id } ?: return
+            val box = target.box
+            PanelTitle("Opens ${target.app.label}", "x ${box.x}, y ${box.y}, ${box.w} × ${box.h}", model)
+            Nudges { dx, dy -> model.updateTarget(target.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
+            // In a fixed order, with the app it had when it was selected first, so chips stay put while choosing.
+            val apps = remember(target.id) { WatchApp.entries.sortedByDescending { it == target.app } }
+            ChipRow { apps.forEach { app -> FilterChip(target.app == app, { model.updateTarget(target.id) { it.copy(app = app) } }, { Text(app.label) }) } }
         }
         is Selection.Image -> {
             val layer = state.layout.images.firstOrNull { it.id == selection.id } ?: return
@@ -916,6 +950,8 @@ private fun AddRow(state: FaceState, model: FaceViewModel, addPicture: (Purpose)
     ChipRow { hands.forEach { purpose -> FilterChip(false, { addPicture(purpose) }, { Text(purpose.label) }) } }
     Text("Add image", style = MaterialTheme.typography.titleMedium)
     ChipRow { others.forEach { purpose -> FilterChip(false, { addPicture(purpose) }, { Text(purpose.label) }) } }
+    Text("Add touch target", style = MaterialTheme.typography.titleMedium)
+    ChipRow { WatchApp.entries.forEach { app -> FilterChip(false, { model.addTarget(app) }, { Text(app.label) }) } }
     Text("Add", style = MaterialTheme.typography.titleMedium)
     ChipRow {
         if (state.canSelectHands && state.layout.hands?.hour == null) FilterChip(false, { model.startPicking(HandPart.HOUR) }, { Text("Select hour hand") })

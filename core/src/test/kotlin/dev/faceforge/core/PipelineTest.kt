@@ -754,6 +754,25 @@ class PipelineTest {
         assertTrue("unit_en: 'battery_unit.png'" in script && "unit_en: 'miles_unit.png'" in script)
     }
 
+    @Test fun opensAppsFromTouchTargets() {
+        val targets = WatchApp.entries.mapIndexed { i, app -> TouchTarget("target_$i", Box(i * 10, 60 + i, 90, 50 + i), app) }
+        val text = TextElement("steps", ComplicationKind.STEPS, Box(180, 200, 90, 30), -1)
+        val plain = WatchfaceLayout("Touch", texts = listOf(text))
+        val layout = plain.copy(targets = targets)
+        val assets = FaceBuilder(spec, awt).build(dial(10, 9, 36), layout, true, -1)
+        assertTrue(PreviewRenderer.render(plain, assets, spec).argb.contentEquals(PreviewRenderer.render(layout, assets, spec).argb), "nothing to see")
+        val dir = File(out, "touch")
+        WatchfaceProjectGenerator(spec).writeProject(layout, assets, 7_000_000, dir)
+        val script = dir.walk().first { it.name == "index.js" && it.parentFile.name == "watchface" }.readText()
+        for (app in WatchApp.entries) assertTrue((app.dataType == null) != (app.screen == null) && (app.screen?.let { "url: '$it'" } ?: "type: hmUI.data_type.${app.dataType}") in script, app.label)
+        assertTrue(script.lastIndexOf("widget.TEXT_IMG") < script.indexOf("widget.IMG_CLICK"), "above the values")
+        for ((target, picture) in targets.map { it to WatchfaceProjectGenerator(spec).imageFiles(layout, assets)["${it.id}.png"] }) {
+            assertEquals(target.app.screen != null, picture != null)
+            if (picture != null) assertTrue(picture.width == target.box.w && picture.height == target.box.h && picture.argb.all { it == 0 })
+        }
+        assertEquals(1, Regex("data:user.hd.step").findAll(dir.walk().first { it.name == "app.json" }.readText()).count())
+    }
+
     @Test fun keepsALabelBeforeItsValue() {
         val red = argbOf(255, 230, 30, 30)
         val style = CaptionStyle(before = true, size = 0.5f, color = red)
