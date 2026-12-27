@@ -10,12 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 private val Light = lightColorScheme(
@@ -48,20 +44,12 @@ private val Dark = darkColorScheme(
     outline = Color(0xFF8E9099), outlineVariant = Color(0xFF44474F),
 )
 
-/** Comes with the app, because phones replace the system font: Samsung's has no medium weight. */
-@OptIn(ExperimentalTextApi::class)
-private val Roboto = FontFamily(
-    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.Bold).map {
-        Font(R.font.roboto, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
-    },
-)
-
 /** [headings] and [text] make those larger, from 1. */
-private fun type(headings: Float, text: Float) = Typography().run {
-    fun TextStyle.sized(by: Float) = copy(fontFamily = Roboto, letterSpacing = 0.sp, fontSize = fontSize * by, lineHeight = lineHeight * by)
-    fun TextStyle.large() = sized(headings)
+private fun type(headings: Float, text: Float, headingFont: FontFamily, textFont: FontFamily) = Typography().run {
+    fun TextStyle.sized(by: Float, font: FontFamily) = copy(fontFamily = font, letterSpacing = 0.sp, fontSize = fontSize * by, lineHeight = lineHeight * by)
+    fun TextStyle.large() = sized(headings, headingFont)
     // Without the extra space between letters, small text can be a little larger, as in the design.
-    fun TextStyle.small() = sized(text).let { it.copy(fontSize = it.fontSize * 1.03f) }
+    fun TextStyle.small() = sized(text, textFont).let { it.copy(fontSize = it.fontSize * 1.03f) }
     Typography(
         displayLarge.large(), displayMedium.large(), displaySmall.large(),
         headlineLarge.large(), headlineMedium.large(), headlineSmall.large(),
@@ -73,12 +61,14 @@ private fun type(headings: Float, text: Float) = Typography().run {
 
 /** Material You. [wallpaper] takes the colours from the phone's wallpaper instead of the app's own blue. */
 @Composable
-fun AmazWatchTheme(dark: Boolean, wallpaper: Boolean, headingSize: Float, textSize: Float, content: @Composable () -> Unit) {
+fun AmazWatchTheme(
+    dark: Boolean, wallpaper: Boolean, headingSize: Float, textSize: Float, headingFont: FontFamily, textFont: FontFamily, content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     val colors = when {
         wallpaper -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         else -> if (dark) Dark else Light
     }
-    val type = remember(headingSize, textSize) { type(headingSize, textSize) }
+    val type = remember(headingSize, textSize, headingFont, textFont) { type(headingSize, textSize, headingFont, textFont) }
     MaterialTheme(colors, typography = type, content = content)
 }

@@ -40,6 +40,32 @@ class Preferences(private val context: Context) {
     val headingSize: StateFlow<Float> = mutableHeadingSize.asStateFlow()
     val textSize: StateFlow<Float> = mutableTextSize.asStateFlow()
 
+    private val mutableAppFont = MutableStateFlow(saved.getString("appFont", null))
+    private val mutableHeadingFont = MutableStateFlow(saved.getString("headingFont", null))
+    private val mutableHiddenFonts = MutableStateFlow(saved.getStringSet("hiddenFonts", null).orEmpty().toSet())
+    /** Null for the app's usual one. */
+    val appFont: StateFlow<String?> = mutableAppFont.asStateFlow()
+    /** Null for the same as [appFont]. */
+    val headingFont: StateFlow<String?> = mutableHeadingFont.asStateFlow()
+    /** Fonts that the editor doesn't offer for watch faces. */
+    val hiddenFonts: StateFlow<Set<String>> = mutableHiddenFonts.asStateFlow()
+
+    fun setAppFont(name: String?) {
+        saved.edit { putString("appFont", name) }
+        mutableAppFont.value = name
+    }
+
+    fun setHeadingFont(name: String?) {
+        saved.edit { putString("headingFont", name) }
+        mutableHeadingFont.value = name
+    }
+
+    fun setFontHidden(name: String, hidden: Boolean) {
+        val now = if (hidden) hiddenFonts.value + name else hiddenFonts.value - name
+        saved.edit { putStringSet("hiddenFonts", now) }
+        mutableHiddenFonts.value = now
+    }
+
     fun setTheme(choice: ThemeChoice) {
         saved.edit { putString("theme", choice.name) }
         mutableTheme.value = choice

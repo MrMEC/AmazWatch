@@ -65,7 +65,11 @@ class MainActivity : ComponentActivity() {
             val wallpaper by model.preferences.wallpaper.collectAsStateWithLifecycle()
             val headingSize by model.preferences.headingSize.collectAsStateWithLifecycle()
             val textSize by model.preferences.textSize.collectAsStateWithLifecycle()
-            AmazWatchTheme(dark, wallpaper, headingSize, textSize) {
+            val appFont by model.preferences.appFont.collectAsStateWithLifecycle()
+            val headingFont by model.preferences.headingFont.collectAsStateWithLifecycle()
+            val roboto = model.fonts.family(ROBOTO)!!
+            val textFamily = appFont?.let(model.fonts::family) ?: roboto
+            AmazWatchTheme(dark, wallpaper, headingSize, textSize, headingFont?.let(model.fonts::family) ?: textFamily, textFamily) {
                 val state by model.state.collectAsStateWithLifecycle()
                 val tabs by model.tabs.collectAsStateWithLifecycle()
                 BackHandler(enabled = state.step != Step.HOME && state.busy == null) { model.back() }
@@ -82,7 +86,7 @@ class MainActivity : ComponentActivity() {
                 }
                 if (settingsOpen) {
                     BackHandler { settingsOpen = false }
-                    SettingsScreen(model.preferences, model.spec.name) { settingsOpen = false }
+                    SettingsScreen(model) { settingsOpen = false }
                 }
             }
         }
