@@ -358,50 +358,7 @@ if PART in ("make", "clock", "panel", "figure"):
             tap("Use as " + part); time.sleep(3); shot("used-" + part[:4]); t = texts(); check(part.capitalize() in t and any(x.startswith("Arm ") for x in t), "selected " + part + " is cut out")
         up(); up(); up()
         tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); shot("install")
-        def canvas_shots(name, gaps):
-    """Screenshots only, close together; reading the page in between would take seconds."""
-    global n
-    out = []
-    for g in gaps:
-        time.sleep(g); n += 1; f = f"shots/{n:02d}-{name}.png"; open(f, "wb").write(sh("exec-out", "screencap", "-p")); out.append(f)
-    say(name, out); return out
-def differ(files):
-    from PIL import Image, ImageChops
-    a, b = [Image.open(f).convert("RGB").crop((0, 300, 1080, 2100)) for f in files[-2:]]
-    return ImageChops.difference(a, b).getbbox() is not None
-def set_clock():
-    sh("root"); time.sleep(5); sh("wait-for-device"); sh("shell", "settings", "put", "global", "auto_time", "0"); sh("shell", "setprop", "persist.sys.timezone", "GMT"); sh("shell", "date", "010315072027.00"); say(sh("shell", "date"))
-def try_preview(tag):
-    check(differ(canvas_shots(tag + "-now", (0, 2.2))), "the clock runs")
-    tap("Fast forward"); check("Stop" in texts(), "fast forward can be stopped"); check(differ(canvas_shots(tag + "-fast", (0, 0.5, 0.5, 0.5))), "the hands race")
-    tap("Stop"); shot(tag + "-stopped"); check("Fast forward" in texts(), "back at the current time")
-def to_build():
-    for _ in range(6): sh("shell", "input", "swipe", "15", "1900", "15", "900", "300")
-    tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(2)
-if PART == "live":
-    files = art(); set_clock(); sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Start empty"); time.sleep(2)
-    add("Background"); choose(files, "dial.png"); tap("Use as background"); time.sleep(3)
-    add("Hour hand"); choose(files, "hour.jpg"); top_of_page(); add("Minute hand"); choose(files, "minute.png"); top_of_page()
-    add("Image or GIF"); choose(files, "ball.gif"); top_of_page();
-    for label in ("Digital time", "Weekday", "Day of month"): tap(label); time.sleep(2); top_of_page()
-    shot("editor"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); try_preview("sheet")
-    back(); check("Edit parts" in texts() and "Fast forward" not in texts(), "preview closes and the editor stays"); shot("closed")
-    to_build(); shot("install"); try_preview("install")
-    for _ in range(3): down()
-    tap("Remove from My Items" if find("Remove from My Items") else "Add to My Items"); time.sleep(1)
-    if "Add to My Items" in texts(): tap("Add to My Items")
-    sh("shell", "am", "force-stop", P); start(); tap("My Items"); time.sleep(1); tap("My face"); check(wait("Fast forward", 60), "a saved face runs too"); time.sleep(1); try_preview("item")
-    back(); tap("Gallery"); time.sleep(4); first = [t for t in texts() if t in known][0]; tap(first); check(wait("Install over Bluetooth", 60), "gallery face opens"); shot("gallery-face"); check("Fast forward" not in texts(), "a gallery face stays a picture")
-if PART == "livepanel":
-    set_clock(); panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
-    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
-    sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose(["face.png"], "face.png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); wait("Edit parts", 90)
-    for _ in range(90):
-        if not {"Detecting parts", "Matching fonts"} & set(texts()): break
-        time.sleep(1)
-    shot("editor"); tap("Hands"); time.sleep(1); top_of_page(); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); try_preview("sheet")
-    back(); to_build(); shot("install"); try_preview("install")
-crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"); check(P not in crash, "no crash logged"); say("ALL PASSED"); sys.exit(0)
+        crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"); check(P not in crash, "no crash logged"); say("ALL PASSED"); sys.exit(0)
     t = texts(); check("Digital time" not in t, "the clock was found, so it is not offered under Add")
     if PART != "make": check("Hands" in t, "no hands were invented on a digital face")
     if not find("Build watch face"): sh("shell", "input", "swipe", "540", "1800", "540", "700", "400")
@@ -571,5 +528,48 @@ if PART == "gif":
     tap("Layers"); time.sleep(1); shot("layers"); back(); top_of_page()
     tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install"); moving("preview moves")
     names, script = package("gif"); check(sum("assets/anim/bg_" in n for n in names) >= 20 and "IMG_ANIM" in script, "face holds the animation")
+def canvas_shots(name, gaps):
+    """Screenshots only, close together; reading the page in between would take seconds."""
+    global n
+    out = []
+    for g in gaps:
+        time.sleep(g); n += 1; f = f"shots/{n:02d}-{name}.png"; open(f, "wb").write(sh("exec-out", "screencap", "-p")); out.append(f)
+    say(name, out); return out
+def differ(files):
+    from PIL import Image, ImageChops
+    a, b = [Image.open(f).convert("RGB").crop((0, 300, 1080, 2100)) for f in files[-2:]]
+    return ImageChops.difference(a, b).getbbox() is not None
+def set_clock():
+    sh("root"); time.sleep(5); sh("wait-for-device"); sh("shell", "settings", "put", "global", "auto_time", "0"); sh("shell", "setprop", "persist.sys.timezone", "GMT"); sh("shell", "date", "010315072027.00"); say(sh("shell", "date"))
+def try_preview(tag):
+    check(differ(canvas_shots(tag + "-now", (0, 2.2))), "the clock runs")
+    tap("Fast forward"); check("Stop" in texts(), "fast forward can be stopped"); check(differ(canvas_shots(tag + "-fast", (0, 0.5, 0.5, 0.5))), "the hands race")
+    tap("Stop"); shot(tag + "-stopped"); check("Fast forward" in texts(), "back at the current time")
+def to_build():
+    for _ in range(6): sh("shell", "input", "swipe", "15", "1900", "15", "900", "300")
+    tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(2)
+if PART == "live":
+    files = art(); set_clock(); sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Start empty"); time.sleep(2)
+    add("Background"); choose(files, "dial.png"); tap("Use as background"); time.sleep(3)
+    add("Hour hand"); choose(files, "hour.jpg"); top_of_page(); add("Minute hand"); choose(files, "minute.png"); top_of_page()
+    add("Image or GIF"); choose(files, "ball.gif"); top_of_page();
+    for label in ("Digital time", "Weekday", "Day of month"): tap(label); time.sleep(2); top_of_page()
+    shot("editor"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); try_preview("sheet")
+    back(); check("Edit parts" in texts() and "Fast forward" not in texts(), "preview closes and the editor stays"); shot("closed")
+    to_build(); shot("install"); try_preview("install")
+    for _ in range(3): down()
+    tap("Remove from My Items" if find("Remove from My Items") else "Add to My Items"); time.sleep(1)
+    if "Add to My Items" in texts(): tap("Add to My Items")
+    sh("shell", "am", "force-stop", P); start(); tap("My Items"); time.sleep(1); tap("My face"); check(wait("Fast forward", 60), "a saved face runs too"); time.sleep(1); try_preview("item")
+    back(); tap("Gallery"); time.sleep(4); first = [t for t in texts() if t in known][0]; tap(first); check(wait("Install over Bluetooth", 60), "gallery face opens"); shot("gallery-face"); check("Fast forward" not in texts(), "a gallery face stays a picture")
+if PART == "livepanel":
+    set_clock(); panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
+    sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose(["face.png"], "face.png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); wait("Edit parts", 90)
+    for _ in range(90):
+        if not {"Detecting parts", "Matching fonts"} & set(texts()): break
+        time.sleep(1)
+    shot("editor"); tap("Hands"); time.sleep(1); top_of_page(); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); try_preview("sheet")
+    back(); to_build(); shot("install"); try_preview("install")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")
