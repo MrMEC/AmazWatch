@@ -99,6 +99,9 @@ flowchart LR
   second, down to 8, and then loses its end. Zepp states no limits; its own animated sample shows 23 full-screen pictures.
 - An animated background stores only what differs from its first picture. Animations stop on the always-on display.
 - A GIF chosen in Create is searched for text only: a hand or bar found in one picture would keep moving in the others.
+- Text keeps to the left, center or right of its box. The watch can hold only one end of a time without a leading zero in
+  place, so such a face has two clocks and shows the one that fits the hour. Old text is wiped out where it was found, also
+  after its box was moved (`Leftovers`).
 - An image for a hand should point up (or be turned with **Turn 90°**). A plain background around it is removed (`Cutout`).
 - Once a face has its own images or layer order, the editor draws the face as the watch will show it (`EditorParts`).
 
