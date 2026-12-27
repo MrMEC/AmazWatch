@@ -15,6 +15,8 @@ enum class ThemeChoice(val label: String, val nightMode: Int) {
 
 enum class Sort(val label: String) { DEFAULT("Default"), NAME("Name"), MAKER("Maker") }
 
+val FONT_SIZES = 1f..1.5f
+
 /** What the user chose in Settings. */
 class Preferences(private val context: Context) {
     private val saved = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -32,6 +34,12 @@ class Preferences(private val context: Context) {
     /** Whether two fingers also turn a picture while fitting it to the circle. */
     val rotate: StateFlow<Boolean> = mutableRotate.asStateFlow()
 
+    private val mutableHeadingSize = MutableStateFlow(saved.getFloat("headingSize", 1f).coerceIn(FONT_SIZES))
+    private val mutableTextSize = MutableStateFlow(saved.getFloat("textSize", 1f).coerceIn(FONT_SIZES))
+    /** How much larger than designed the app's own headings and other text are. */
+    val headingSize: StateFlow<Float> = mutableHeadingSize.asStateFlow()
+    val textSize: StateFlow<Float> = mutableTextSize.asStateFlow()
+
     fun setTheme(choice: ThemeChoice) {
         saved.edit { putString("theme", choice.name) }
         mutableTheme.value = choice
@@ -47,6 +55,16 @@ class Preferences(private val context: Context) {
     fun setRotate(on: Boolean) {
         saved.edit { putBoolean("rotate", on) }
         mutableRotate.value = on
+    }
+
+    fun setHeadingSize(size: Float) {
+        saved.edit { putFloat("headingSize", size) }
+        mutableHeadingSize.value = size
+    }
+
+    fun setTextSize(size: Float) {
+        saved.edit { putFloat("textSize", size) }
+        mutableTextSize.value = size
     }
 
     fun setSort(by: Sort) {

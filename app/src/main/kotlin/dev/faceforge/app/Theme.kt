@@ -7,6 +7,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -55,14 +56,16 @@ private val Roboto = FontFamily(
     },
 )
 
-private val Type = Typography().run {
-    fun TextStyle.roboto() = copy(fontFamily = Roboto, letterSpacing = 0.sp)
+/** [headings] and [text] make those larger, from 1. */
+private fun type(headings: Float, text: Float) = Typography().run {
+    fun TextStyle.sized(by: Float) = copy(fontFamily = Roboto, letterSpacing = 0.sp, fontSize = fontSize * by, lineHeight = lineHeight * by)
+    fun TextStyle.large() = sized(headings)
     // Without the extra space between letters, small text can be a little larger, as in the design.
-    fun TextStyle.small() = roboto().copy(fontSize = fontSize * 1.03f)
+    fun TextStyle.small() = sized(text).let { it.copy(fontSize = it.fontSize * 1.03f) }
     Typography(
-        displayLarge.roboto(), displayMedium.roboto(), displaySmall.roboto(),
-        headlineLarge.roboto(), headlineMedium.roboto(), headlineSmall.roboto(),
-        titleLarge.roboto(), titleMedium.small(), titleSmall.small(),
+        displayLarge.large(), displayMedium.large(), displaySmall.large(),
+        headlineLarge.large(), headlineMedium.large(), headlineSmall.large(),
+        titleLarge.large(), titleMedium.small(), titleSmall.small(),
         bodyLarge.small(), bodyMedium.small(), bodySmall.small(),
         labelLarge.small(), labelMedium.small(), labelSmall.small(),
     )
@@ -70,11 +73,12 @@ private val Type = Typography().run {
 
 /** Material You. [wallpaper] takes the colours from the phone's wallpaper instead of the app's own blue. */
 @Composable
-fun AmazWatchTheme(dark: Boolean, wallpaper: Boolean, content: @Composable () -> Unit) {
+fun AmazWatchTheme(dark: Boolean, wallpaper: Boolean, headingSize: Float, textSize: Float, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val colors = when {
         wallpaper -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         else -> if (dark) Dark else Light
     }
-    MaterialTheme(colors, typography = Type, content = content)
+    val type = remember(headingSize, textSize) { type(headingSize, textSize) }
+    MaterialTheme(colors, typography = type, content = content)
 }
