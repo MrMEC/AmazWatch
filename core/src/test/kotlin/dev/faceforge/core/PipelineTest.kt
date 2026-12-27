@@ -545,11 +545,80 @@ class PipelineTest {
         val (padded, wide) = made(true)
         val (plain, narrow) = made(false)
         assertTrue("hour_zero: 1" in padded && "hour_align: hmUI.align.LEFT" in padded)
-        // Both the normal and the always-on time.
-        assertEquals(2, Regex("hour_zero: 0").findAll(plain).count())
-        assertEquals(2, Regex("hour_align: hmUI.align.RIGHT").findAll(plain).count())
-        // The colon and the minutes stay where they are.
-        assertEquals(wide.x + wide.frames.first().width, narrow.x + narrow.frames.first().width)
+        // Both the normal and the always-on time, each for hours of one and of two digits.
+        assertEquals(4, Regex("hour_zero: 0").findAll(plain).count())
+        assertEquals(4, Regex("hour_align: hmUI.align.RIGHT").findAll(plain).count())
+        assertTrue(plain.lines().none { it.trim().startsWith("[") }, "the script has no semicolons")
+        assertEquals(wide.x + wide.frames.first().width / 2, narrow.x + narrow.frames.first().width / 2)
         assertTrue(narrow.frames.first().width < wide.frames.first().width)
+    }
+
+    @Test fun showsAnyTimeAndDate() {
+        val kinds = listOf(null, ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY)
+        val texts = kinds.mapIndexed { i, kind -> TextElement("text$i", kind, Box(150, 100 + i * 60, 166, 44), -1, leadingZero = false, align = Align.RIGHT) }
+        val layout = WatchfaceLayout("Clock", texts = texts)
+        val assets = FaceBuilder(spec, awt).build(dial(10, 9, 36), layout, true, -1)
+        fun shown(i: Int, hour: Int, date: java.time.LocalDate) = PreviewRenderer.text(texts[i], assets, hour, 5, date)!!
+        val monday = java.time.LocalDate.of(2027, 2, 1)
+        assertTrue(shown(3, 0, monday).frames[0].argb.contentEquals(assets.glyphs.getValue("text3").words[0].argb))
+        assertTrue(shown(2, 0, monday).frames[0].argb.contentEquals(assets.glyphs.getValue("text2").words[1].argb))
+        val digit = assets.glyphs.getValue("text1").digits
+        assertTrue(shown(1, 0, monday).frames[0].part(0, 0, digit[0].width, digit[0].height).argb.contentEquals(digit[0].argb), "the watch pads the day")
+        // Two digits need the room that one leaves empty.
+        assertEquals(digit[0].width, shown(0, 14, monday).frames[0].width - shown(0, 3, monday).frames[0].width)
+        assertEquals(digit[0].width, shown(0, 3, monday).x - shown(0, 14, monday).x)
+    }
+
+    @Test fun keepsTheTimeOnItsSide() {
+        val box = Box(100, 200, 260, 44)
+        for (align in Align.entries) {
+            val time = TextElement("time", null, box, -1, leadingZero = false, align = align)
+            val assets = FaceBuilder(spec, awt).build(dial(10, 9, 36), WatchfaceLayout("Side", texts = listOf(time)), true, -1)
+            for (hour in listOf(9, 10)) {
+                val shown = PreviewRenderer.text(time, assets, hour, 9)!!
+                val width = shown.frames.first().width
+                val (left, right) = shown.x - box.x to box.x + box.w - shown.x - width
+                when (align) {
+                    Align.LEFT -> assertEquals(0, left)
+                    Align.CENTER -> assertTrue(left - right in -1..1)
+                    Align.RIGHT -> assertEquals(0, right)
+                }
+                // The watch puts a single digit in the second of the two places.
+                val p = ClockPlacement.of(time, assets.glyphs.getValue("time"), hour < 10)
+                assertEquals(shown.x, if (hour < 10) p.hourX + assets.glyphs.getValue("time").digits.first().width else p.hourX)
+            }
+        }
+    }
+
+    @Test fun wipesOutTextThatWasMoved() {
+        val paper = Color(0xF2, 0xF4, 0xF8)
+        fun face(text: Boolean): RgbaImage {
+            val image = BufferedImage(466, 466, BufferedImage.TYPE_INT_ARGB)
+            val g = image.createGraphics()
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            g.color = paper; g.fillRect(0, 0, 466, 466)
+            g.color = Color.BLACK; g.font = Font(Font.SANS_SERIF, Font.BOLD, 26)
+            if (text) { g.drawString("18", 214, 115); g.drawString("DEC", 262, 115); g.drawString("20", 330, 315); g.drawOval(366, 296, 5, 5) }
+            return RgbaImage(466, 466, image.getRGB(0, 0, 466, 466, null, 0, 466)).circularMasked()
+        }
+        fun left(day: TextElement, degrees: TextElement): Int {
+            val month = TextElement("month", ComplicationKind.MONTH, Box(263, 96, 56, 19), -1)
+            val clean = FaceBuilder(spec, awt).build(face(true), WatchfaceLayout("Moved", texts = listOf(day, month, degrees)), true, -1).background
+            val empty = face(false)
+            return clean.argb.indices.count { colorDistance(clean.argb[it], empty.argb[it]) > 12 }
+        }
+        val day = TextElement("day", ComplicationKind.DAY, Box(214, 96, 36, 19), -1)
+        val degrees = TextElement("temp", ComplicationKind.TEMPERATURE, Box(330, 296, 42, 19), -1)
+        assertEquals(0, left(day, degrees))
+        // Moved away, and a box that covers only a part of the number and none of its sign.
+        assertEquals(0, left(day.copy(box = Box(150, 180, 36, 19), found = day.box), degrees))
+        assertEquals(0, left(day.copy(box = Box(206, 94, 24, 22)), degrees.copy(box = Box(330, 296, 34, 19))))
+    }
+
+    @Test fun keepsOuterWordsOfADateAwayFromTheDay() {
+        fun text(kind: ComplicationKind, x: Int, w: Int) = TextElement(kind.name, kind, Box(x, 95, w, 20), -1)
+        val date = listOf(text(ComplicationKind.WEEKDAY, 165, 41), text(ComplicationKind.DAY, 214, 27), text(ComplicationKind.MONTH, 251, 52))
+        assertEquals(listOf(Align.RIGHT, Align.CENTER, Align.LEFT), alignedDate(date).map { it.align })
+        assertEquals(listOf(Align.CENTER), alignedDate(date.take(1)).map { it.align })
     }
 }

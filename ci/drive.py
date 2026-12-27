@@ -330,6 +330,12 @@ if PART in ("make", "clock", "panel", "figure"):
             sh("shell", "input", "tap", str(x), str(y)); time.sleep(2); t = texts(); shot(name.replace(" ", "-"))
             check("Progress bar" in t, name + " is a progress bar")
             sh("shell", "input", "tap", "70", str(top + 20)); time.sleep(1)
+        def at(x, y): sh("shell", "input", "tap", str(54 + x), str(top + y)); time.sleep(2)
+        at(500, 430); t = texts(); shot("time"); check("Digital time" in t and "Leading zero" in t and {"Left", "Center", "Right"} <= set(t), "the time can be aligned")
+        tap("Leading zero"); time.sleep(4); shot("time-center")
+        for side in ("Left", "Right", "Center"): tap(side); time.sleep(3); shot("time-" + side.lower())
+        at(480, 234); check("Day of month" in texts(), "the day is selected"); sh("shell", "input", "swipe", str(54 + 480), str(top + 234), str(54 + 480), str(top + 330), "800"); time.sleep(5); shot("day-moved")
+        sh("shell", "input", "swipe", str(54 + 480), str(top + 325), str(54 + 480), str(top + 229), "800"); time.sleep(5); shot("day-back")
     if PART == "figure":
         t = texts(); say(t); check("Hands" not in t, "hands were found")
         head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
@@ -490,7 +496,7 @@ if PART == "zero":
     tap("Leading zero"); time.sleep(3); top_of_page(); shot("without-zero")
     for _ in range(4): sh("shell", "input", "swipe", "15", "1900", "15", "900", "300")
     tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install")
-    names, script = package("zero"); check(script.count("hour_zero: 0") == 2 and "hour_zero: 1" not in script and "align.RIGHT" in script, "the watch leaves the zero out")
+    names, script = package("zero"); check(script.count("hour_zero: 0") == 4 and "MINUTEEND" in script and "hour_zero: 1" not in script and "align.RIGHT" in script, "the watch leaves the zero out")
     top_of_page(); [down() for _ in range(3)]
     tap("Remove from My Items" if find("Remove from My Items") else "Add to My Items"); time.sleep(1)
     if "Add to My Items" in texts(): tap("Add to My Items")

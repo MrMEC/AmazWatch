@@ -50,12 +50,13 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
     val items by model.library.items.collectAsStateWithLifecycle()
     val favorites by model.library.favorites.collectAsStateWithLifecycle()
     var showOthers by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<GalleryFace?>(null) }
+    removing?.let { RemoveDialog(it, model) { removing = null } }
 
     AppFrame(onBack = { model.back() }, actions = { ProfileMenu(listOf(MenuEntry("Settings", onSettings))) }) { space ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = space.calculateTopPadding())) {
-            WatchPicture(
-                state.preview, Modifier.padding(vertical = 24.dp).fillMaxWidth(0.72f).align(Alignment.CenterHorizontally), "Preview of the watch face", state.film,
-            )
+            val place = Modifier.padding(vertical = 24.dp).fillMaxWidth(0.72f).align(Alignment.CenterHorizontally)
+            if (state.live != null) LivePicture(state.live, place) else WatchPicture(state.preview, place, "Preview of the watch face")
             Box {
                 Card(
                     Modifier.padding(top = 28.dp).fillMaxWidth(), MaterialTheme.shapes.extraLarge.copy(bottomStart = CornerSize(0), bottomEnd = CornerSize(0)),
@@ -110,7 +111,8 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                     }
 
                     state.itemId?.let { id ->
-                        if (items.any { it.face.id == id }) TextButton(onClick = { model.removeFromItems(id) }) { Text("Remove from My Items") }
+                        val kept = items.firstOrNull { it.face.id == id }?.face
+                        if (kept != null) TextButton(onClick = { removing = kept }) { Text("Remove from My Items") }
                         else TextButton(onClick = model::addToItems) { Text("Add to My Items") }
                     }
                     TextButton(onClick = { showOthers = !showOthers }) { Text(if (showOthers) "Fewer options" else "More options") }

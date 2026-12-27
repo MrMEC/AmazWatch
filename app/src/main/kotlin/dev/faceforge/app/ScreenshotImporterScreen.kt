@@ -51,6 +51,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -93,6 +94,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.faceforge.core.Align
 import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.Clip
@@ -240,6 +242,7 @@ private fun EditStep(state: FaceState, model: FaceViewModel) {
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Edit parts", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+        TextButton(onClick = model::preview, enabled = state.hasFace) { Text("Preview") }
         TextButton(onClick = { showLayers = true }) { Text("Layers") }
     }
     Text("Tap to select, drag to move", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -248,6 +251,7 @@ private fun EditStep(state: FaceState, model: FaceViewModel) {
     SelectionPanel(state, model, addPicture)
     AddRow(state, model, addPicture)
     if (showLayers) LayerSheet(state, model) { showLayers = false }
+    state.live?.let { PreviewSheet(it, model::closePreview) }
 
     OutlinedTextField(
         value = state.layout.name, onValueChange = model::rename, label = { Text("Name on the watch") },
@@ -260,7 +264,7 @@ private fun EditStep(state: FaceState, model: FaceViewModel) {
     }
     Button(
         onClick = model::build,
-        enabled = state.layout.layers.isNotEmpty() || state.layout.backdrop != null,
+        enabled = state.hasFace,
         modifier = Modifier.fillMaxWidth(),
     ) { Text("Build watch face") }
     TextButton(onClick = { askAi = true }) { Text("Detect with AI") }
@@ -448,8 +452,14 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
 private val SELECTED = Color(0xFF7FD1C0)
 private val NORMAL = Color(0xFFF2B872)
 
-/** Draws the face as the watch will, from the bottom layer to the top. */
-private fun DrawScope.drawParts(layout: WatchfaceLayout, parts: EditorParts, time: Float, scale: Float, pictures: (Clip) -> List<ImageBitmap>) {
+/**
+ * Draws the face as the watch will, from the bottom layer to the top. With a [second], rings that count the seconds
+ * follow it.
+ */
+fun DrawScope.drawParts(
+    layout: WatchfaceLayout, parts: EditorParts, time: Float, scale: Float, pieces: Map<String, EditorParts.Piece> = parts.pieces, second: Float? = null,
+    pictures: (Clip) -> List<ImageBitmap>,
+) {
     fun put(image: ImageBitmap, x: Int, y: Int, w: Int = image.width, h: Int = image.height) {
         val left = (x * scale).roundToInt()
         val top = (y * scale).roundToInt()
@@ -463,7 +473,17 @@ private fun DrawScope.drawParts(layout: WatchfaceLayout, parts: EditorParts, tim
                 val frames = pictures(layer.clip)
                 put(frames[(time * layer.clip.fps).toInt() % frames.size], layer.box.x, layer.box.y, layer.box.w, layer.box.h)
             }
-            val piece = parts.pieces[id] ?: continue
+            val ring = layout.meters.firstOrNull { it.id == id && it.kind == null }
+            val arc = ring?.shape as? MeterShape.Arc
+            if (second != null && ring != null && arc != null) {
+                val radius = arc.radius * scale
+                drawArc(
+                    Color(ring.lit), arc.start - 90f, arc.sweep * second / 60, false,
+                    Offset(arc.centerX * scale - radius, arc.centerY * scale - radius), Size(radius * 2, radius * 2), style = Stroke(arc.width * scale),
+                )
+                continue
+            }
+            val piece = pieces[id] ?: continue
             val text = layout.texts.firstOrNull { it.id == id }
             val hands = layout.hands
             val pose = HandPart.entries.firstOrNull { it.layer == id }?.let { hands?.pose(it) }
@@ -629,6 +649,9 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                 }
                 TextButton(onClick = model::deleteSelection) { Text("Delete") }
             }
+            ChipRow {
+                Align.entries.forEach { side -> FilterChip(element.align == side, { model.updateText(element.id) { it.copy(align = side) } }, { Text(side.label) }) }
+            }
             if (element.kind == null) LabelledSwitch("Leading zero", element.leadingZero) { on -> model.updateText(element.id) { it.copy(leadingZero = on) } }
             Nudges { dx, dy -> model.updateText(element.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
             ChipRow {
@@ -746,6 +769,8 @@ private fun UseAs(now: HandPart?, onImage: () -> Unit, onHand: (HandPart) -> Uni
     }
 }
 
+private val FaceState.hasFace get() = layout.layers.isNotEmpty() || layout.backdrop != null
+
 /** Hands can only be taken from a screenshot, where they stand still. */
 private val FaceState.canSelectHands get() = layout.backdrop?.isSource != true
 
@@ -787,6 +812,15 @@ private fun LayerSheet(state: FaceState, model: FaceViewModel, onClose: () -> Un
                 if (layout.backdrop != null) IconButton(onClick = model::removeBackground) { Icon(painterResource(R.drawable.ic_delete), "Remove background") }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PreviewSheet(face: LiveFace, onClose: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        LivePicture(face, Modifier.padding(vertical = 16.dp).fillMaxWidth(0.8f).align(Alignment.CenterHorizontally))
+        Spacer(Modifier.height(16.dp))
     }
 }
 
