@@ -1,7 +1,7 @@
 PASS app opens
 tapped Menu
 tapped Settings
-PASS Settings shows build 27
+PASS Settings shows build 28
 PASS screen behind Settings is hidden from screen readers
 PASS system back closes Settings
 PASS gallery loads
@@ -15,7 +15,7 @@ crop ['Fit to circle', 'Drag, pinch or twist', 'Rotate when pinching', 'Detect p
 PASS GIF moves while cropping
 tapped Detect parts
 PASS editor opens
-edit ['Edit parts', 'Layers', 'Tap to select, drag to move', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Hands', 'Digital time', 'Battery', 'Steps', 'Heart rate', 'Back', 'AmazWatch', 'Menu', 'Detecting parts']
+edit ['Edit parts', 'Layers', 'Tap to select, drag to move', 'Digital time', 'x 133, y 190, 200 × 70', 'Delete', 'Leading zero', '←', '→', '↑', '↓', 'Sans', 'Bold', 'Light', 'Condensed', 'Mono', 'Back', 'AmazWatch', 'Menu']
 PASS time is added
 PASS background moves in the editor
 tapped Layers
@@ -24,7 +24,7 @@ tapped Build watch face
 PASS watch face builds
 install ['Preview of the watch face', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
 PASS preview moves
-gif 45847 ['assets/bg.png', 'assets/preview.png', 'assets/anim/bg_0.png', 'assets/anim/bg_1.png', 'assets/anim/bg_2.png', 'assets/anim/bg_3.png', 'assets/anim/bg_4.png', 'assets/anim/bg_5.png', 'assets/anim/bg_6.png', 'assets/anim/bg_7.png', 'assets/anim/bg_8.png', 'assets/anim/bg_9.png', 'assets/anim/bg_10.png', 'assets/anim/bg_11.png', 'assets/anim/bg_12.png', 'assets/anim/bg_13.png', 'assets/anim/bg_14.png', 'assets/anim/bg_15.png', 'assets/anim/bg_16.png', 'assets/anim/bg_17.png', 'assets/anim/bg_18.png', 'assets/anim/bg_19.png', 'assets/anim/bg_20.png', 'assets/anim/bg_21.png', 'assets/anim/bg_22.png', 'assets/anim/bg_23.png', 'assets/anim/bg_24.png', 'assets/time_0.png', 'assets/time_1.png', 'assets/time_2.png', 'assets/time_3.png', 'assets/time_4.png', 'assets/time_5.png', 'assets/time_6.png', 'assets/time_7.png', 'assets/time_8.png', 'assets/time_9.png', 'assets/time_colon.png']
+gif 45857 ['assets/bg.png', 'assets/preview.png', 'assets/anim/bg_0.png', 'assets/anim/bg_1.png', 'assets/anim/bg_2.png', 'assets/anim/bg_3.png', 'assets/anim/bg_4.png', 'assets/anim/bg_5.png', 'assets/anim/bg_6.png', 'assets/anim/bg_7.png', 'assets/anim/bg_8.png', 'assets/anim/bg_9.png', 'assets/anim/bg_10.png', 'assets/anim/bg_11.png', 'assets/anim/bg_12.png', 'assets/anim/bg_13.png', 'assets/anim/bg_14.png', 'assets/anim/bg_15.png', 'assets/anim/bg_16.png', 'assets/anim/bg_17.png', 'assets/anim/bg_18.png', 'assets/anim/bg_19.png', 'assets/anim/bg_20.png', 'assets/anim/bg_21.png', 'assets/anim/bg_22.png', 'assets/anim/bg_23.png', 'assets/anim/bg_24.png', 'assets/time_0.png', 'assets/time_1.png', 'assets/time_2.png', 'assets/time_3.png', 'assets/time_4.png', 'assets/time_5.png', 'assets/time_6.png', 'assets/time_7.png', 'assets/time_8.png', 'assets/time_9.png', 'assets/time_colon.png']
 PASS face holds the animation
 PASS no crash logged
 PASS app never froze
