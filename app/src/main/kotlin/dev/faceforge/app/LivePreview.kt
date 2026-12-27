@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.faceforge.core.City
 import dev.faceforge.core.ComplicationKind
@@ -73,8 +74,8 @@ class LiveFace(private val layout: WatchfaceLayout, private val assets: FaceAsse
         return Tap(next, layout.current(cycle, next)?.let { "Shows ${it.label}" })
     }
 
-    fun outline(scope: DrawScope, shown: Map<String, String>, measurer: TextMeasurer) =
-        with(scope) { drawTargets(layout.showing(shown), null, size.width / assets.background.width, measurer) }
+    fun outline(scope: DrawScope, shown: Map<String, String>, measurer: TextMeasurer, labelSize: TextUnit) =
+        with(scope) { drawTargets(layout.showing(shown), null, size.width / assets.background.width, measurer, labelSize) }
 
     /** The last picture made for each part, with what it says. */
     private val made = HashMap<String, Pair<Any, EditorParts.Piece?>>()
@@ -150,6 +151,7 @@ fun ColumnScope.LivePicture(face: LiveFace, modifier: Modifier, testing: Boolean
     var says by remember(face) { mutableStateOf(if (testing && face.hasTargets) "Tap an outlined area" else null) }
     var outlined by remember(face) { mutableStateOf(testing) }
     val measurer = rememberTextMeasurer()
+    val labelSize = MaterialTheme.typography.labelSmall.fontSize
     val moment = rememberMoment(fast, face.moves)
     val twelveHours = !DateFormat.is24HourFormat(LocalContext.current)
     WatchPicture(null, modifier) {
@@ -159,7 +161,7 @@ fun ColumnScope.LivePicture(face: LiveFace, modifier: Modifier, testing: Boolean
             tap.says?.let { says = it }
         } }.semantics { contentDescription = "Preview of the watch face" }) {
             moment.value.let { face.draw(this, it.time, it.second, it.running, twelveHours, shown) }
-            if (outlined && face.hasTargets) face.outline(this, shown, measurer)
+            if (outlined && face.hasTargets) face.outline(this, shown, measurer, labelSize)
         }
     }
     says?.let { Text(it, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp), style = MaterialTheme.typography.titleMedium) }

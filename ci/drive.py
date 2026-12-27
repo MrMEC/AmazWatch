@@ -837,6 +837,31 @@ if PART in ("touch", "cycle"):
     check("type: hmUI.data_type.STEP" in script[script.index("widget.IMG_CLICK"):] and "url: 'SportListScreen', native: true" in script and "FlashLightScreen" not in script and "assets/target_2.png" in names, "the watch gets both targets")
     back(); time.sleep(1); back(); check("Save changes?" not in texts(), "an installed face is saved already"); sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
     touch(100, 100); check("Opens Workout" in texts() and box() == b, "the target is kept"); tap("Delete"); check("Opens Workout" not in texts(), "it can be deleted"); shot("deleted"); touch(100, 100); check("Opens Workout" not in texts(), "and is gone")
+if PART == "fonts":
+    def slide(name, part):
+        for _ in range(6):
+            b = bounds(name)
+            if b and b[1] > 300 and b[3] < 2150: break
+            sh("shell", "input", "swipe", "15", "1500", "15", "1000", "400"); time.sleep(1)
+        a, c = b[0] + 30, b[2] - 30; y = str((b[1] + b[3]) // 2)
+        sh("shell", "input", "swipe", str(a), y, str(int(a + (c - a) * part)), y, "800"); time.sleep(3)
+    shot("gallery-100"); settings(); shot("settings-100"); check("Heading size 100%" in texts() and "Text size 100%" in texts(), "both start at 100%")
+    slide("Heading size", 1); shot("headings-150"); check("Heading size 150%" in texts(), "headings at 150%"); check("Text size 100%" in texts(), "text unchanged")
+    slide("Text size", 1); shot("settings-150"); check("Text size 150%" in texts(), "text at 150%")
+    down(); shot("settings-150-end"); check("Build number" in texts(), "the build number can be reached"); back(); time.sleep(2)
+    shot("gallery-150"); first = [t for t in texts() if t in known][0]; down(); down(); shot("gallery-150-scrolled"); up(); tap("Menu"); shot("menu"); tap("Install a downloaded face"); shot("dialog"); back()
+    tap("Sort and layout"); time.sleep(1); shot("sheet"); tap("3"); back(); time.sleep(3); shot("three"); tap("Search"); sh("shell", "input", "text", "echo"); time.sleep(2); shot("search"); back(); back()
+    top_of_page(); first = [t for t in texts() if t in known][0]; tap(first); time.sleep(4); shot("face"); down(); down(); shot("face-end"); tap("Add to My Faces"); back(); time.sleep(1); tap("My Faces"); time.sleep(3); shot("my-faces"); tap("Remove " + first); shot("remove"); tap("Cancel"); tap("Favorites"); shot("favorites")
+    panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
+    sh("shell", "am", "force-stop", P); start(); time.sleep(5); shot("restarted"); settings(); check("Heading size 150%" in texts() and "Text size 150%" in texts(), "the sizes are remembered"); back()
+    tap("Create"); shot("create"); tap("Choose image or GIF"); choose(["face.png"], "face.png"); check(wait("Detect parts"), "opens in crop"); shot("crop"); tap("Detect parts"); edited("editor opens"); shot("editor"); down(); shot("editor-end"); 
+    for _ in range(3):
+        if find("Cycle values"): break
+        sh("shell", "input", "swipe", "15", "1500", "15", "1000", "400"); time.sleep(1)
+    tap("Cycle values"); top_of_page(); time.sleep(2); shot("cycle"); down(); shot("cycle-panel"); down(); shot("cycle-end"); top_of_page(); tap("Try it in Preview"); wait("Tap an outlined area", 60); time.sleep(2); shot("preview"); back()
+    tap("Layers"); time.sleep(1); shot("layers"); back(); back(); time.sleep(1); shot("save-dialog"); tap("Save"); check(wait("Edit My face", 90), "saved"); time.sleep(2); shot("saved"); tap("My face"); time.sleep(3); shot("install"); down(); shot("install-end"); back()
+    settings(); slide("Text size", 0); b = bounds("Text size"); sh("shell", "input", "tap", str(b[0] + 30), str((b[1] + b[3]) // 2)); time.sleep(2); check("Text size 100%" in texts(), "text can go back to 100%"); shot("text-back")
 if PART == "degrees":
     panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)

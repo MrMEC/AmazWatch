@@ -102,7 +102,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.faceforge.core.Align
 import dev.faceforge.core.AnalogHands
@@ -396,6 +396,7 @@ private fun LayoutCanvas(whole: FaceState, model: FaceViewModel) {
     val cuts = remember(shapes) { shapes.map { (part, cut) -> part to cut.pixels.overlay() } }
     val current by rememberUpdatedState(state)
     val measurer = rememberTextMeasurer()
+    val labelSize = MaterialTheme.typography.labelSmall.fontSize
     val screen = model.spec.screenSize
     val clips = remember { mutableMapOf<Clip, List<ImageBitmap>>() }
     val time = animationTime(state.layout.backdrop.let { it != null && it.frames.size > 1 } || state.layout.images.any { it.clip.moves })
@@ -470,7 +471,7 @@ private fun LayoutCanvas(whole: FaceState, model: FaceViewModel) {
         val scale = size.width / screen
         if (state.layout.isComposed) {
             state.parts?.let { drawParts(state.layout, it, time.value, scale) { clip -> clips.getOrPut(clip) { clip.frames.map { f -> f.toBitmap().asImageBitmap() } } } }
-            drawTargets(state.layout, state.selection, scale, measurer)
+            drawTargets(state.layout, state.selection, scale, measurer, labelSize)
             drawSelected(state.layout, state.selection, scale)
             return@Canvas
         }
@@ -482,7 +483,7 @@ private fun LayoutCanvas(whole: FaceState, model: FaceViewModel) {
         }
         state.layout.hands?.let { drawHands(it, state.selection, scale) }
         state.layout.texts.forEach { drawBox(it.box, state.selection == Selection.Text(it.id), scale) }
-        drawTargets(state.layout, state.selection, scale, measurer)
+        drawTargets(state.layout, state.selection, scale, measurer, labelSize)
     }
 }
 
@@ -490,11 +491,11 @@ private fun dev.faceforge.core.Box.dragged(how: Grab, by: Offset) =
     if (how == Grab.RESIZE) copy(w = w + by.x.roundToInt(), h = h + by.y.roundToInt()) else copy(x = x + by.x.roundToInt(), y = y + by.y.roundToInt())
 
 /** Dashed, because the watch shows nothing there, with what a tap does. */
-fun DrawScope.drawTargets(layout: WatchfaceLayout, selection: Selection?, scale: Float, measurer: TextMeasurer) {
+fun DrawScope.drawTargets(layout: WatchfaceLayout, selection: Selection?, scale: Float, measurer: TextMeasurer, labelSize: TextUnit) {
     layout.targets.sortedBy { it.app != null }.forEach { target -> drawBox(target.box, selection == Selection.Target(target.id), scale, dashed = true) }
     val taken = mutableListOf<Rect>()
     for (target in layout.targets) {
-        val words = measurer.measure(target.label, TextStyle(Color.White, 11.sp, FontWeight.Medium), maxLines = 1, softWrap = false)
+        val words = measurer.measure(target.label, TextStyle(Color.White, labelSize, FontWeight.Medium), maxLines = 1, softWrap = false)
         val pad = 4.dp.toPx()
         val area = Size(words.size.width + pad * 2, words.size.height.toFloat())
         // On an edge, but never off the round screen.
