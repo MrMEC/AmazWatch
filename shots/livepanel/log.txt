@@ -1,7 +1,7 @@
 PASS app opens
 tapped Menu
 tapped Settings
-PASS Settings shows build 29
+PASS Settings shows build 30
 PASS screen behind Settings is hidden from screen readers
 PASS system back closes Settings
 PASS gallery loads
@@ -10,7 +10,7 @@ gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favor
 b'Sun Jan  3 15:07:00 GMT 2027\n'
 tapped Create
 tapped Choose image or GIF
-picker ['Photo taken on Dec 27, 2026, 3:45:24\u202fAM']
+picker ['Photo taken on Dec 27, 2026, 3:58:53\u202fAM']
 PASS opens in crop
 tapped Detect parts
 editor ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Select hour hand', 'Select minute hand', 'Hands', 'Back', 'AmazWatch', 'Menu']
