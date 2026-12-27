@@ -809,7 +809,7 @@ if PART == "touch":
     tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("preview"); back()
     to_build(); shot("install"); names, script = package("touch")
     check("type: hmUI.data_type.STEP" in script[script.index("widget.IMG_CLICK"):] and "url: 'SportListScreen', native: true" in script and "FlashLightScreen" not in script and "assets/target_2.png" in names, "the watch gets both targets")
-    back(); time.sleep(1); back(); check("Save changes?" in texts(), "asks to save"); tap("Save"); check(wait("Edit My face", 90), "saved"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
+    back(); time.sleep(1); back(); check("Save changes?" not in texts(), "an installed face is saved already"); sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
     touch(100, 100); check("Opens Workout" in texts() and box() == b, "the target is kept"); tap("Delete"); check("Opens Workout" not in texts(), "it can be deleted"); shot("deleted"); touch(100, 100); check("Opens Workout" not in texts(), "and is gone")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")
