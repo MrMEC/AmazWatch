@@ -56,6 +56,8 @@ object PreviewRenderer {
         return when (element.kind) {
             null -> {
                 val p = ClockPlacement.of(box, set)
+                // An hour of one digit, or the choice would not show.
+                if (!element.leadingZero) return Motion(listOf(row(listOf(set.digits[minOf(hour, 9)]) + listOfNotNull(set.colon) + listOf(set.digits[minute / 10], set.digits[minute % 10]))), p.hourX + set.digits.first().width, p.y, 0)
                 Motion(listOf(row(listOf(set.digits[hour / 10], set.digits[hour % 10]) + listOfNotNull(set.colon) + listOf(set.digits[minute / 10], set.digits[minute % 10]))), p.hourX, p.y, 0)
             }
             ComplicationKind.WEEKDAY, ComplicationKind.MONTH -> {

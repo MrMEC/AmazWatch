@@ -629,6 +629,7 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                 }
                 TextButton(onClick = model::deleteSelection) { Text("Delete") }
             }
+            if (element.kind == null) LabelledSwitch("Leading zero", element.leadingZero) { on -> model.updateText(element.id) { it.copy(leadingZero = on) } }
             Nudges { dx, dy -> model.updateText(element.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
             ChipRow {
                 element.typefaces.forEach { name ->

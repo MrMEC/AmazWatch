@@ -485,11 +485,24 @@ if PART == "hands":
     for _ in range(5): sh("shell", "input", "swipe", "15", "1900", "15", "900", "300")
     time.sleep(1); shot("editor-end"); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install")
     names, script = package("hands"); check(all(f"assets/hand_{h}.png" in names for h in ("hour", "minute", "second")), "face holds all three hands"); check("IMG_ANIM" not in script, "no image is left behind")
+if PART == "zero":
+    files = art(); tap("Create"); tap("Start empty"); time.sleep(2); tap("Digital time"); time.sleep(3); top_of_page(); shot("with-zero"); check("Leading zero" in texts(), "the time has a leading zero switch")
+    tap("Leading zero"); time.sleep(3); top_of_page(); shot("without-zero")
+    for _ in range(4): sh("shell", "input", "swipe", "15", "1900", "15", "900", "300")
+    tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install")
+    names, script = package("zero"); check(script.count("hour_zero: 0") == 2 and "hour_zero: 1" not in script and "align.RIGHT" in script, "the watch leaves the zero out")
+    top_of_page(); [down() for _ in range(3)]
+    tap("Remove from My Items" if find("Remove from My Items") else "Add to My Items"); time.sleep(1)
+    if "Add to My Items" in texts(): tap("Add to My Items")
+    sh("shell", "am", "force-stop", P); start(); tap("My Items"); time.sleep(1); tap("Edit My face"); check(wait("Edit parts", 60), "face opens again"); time.sleep(4); shot("reopened")
+    head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]; top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
+    sh("shell", "input", "tap", "540", str(top + 470)); time.sleep(2); shot("reopened-time")
+    check(re.search(r'checked="false"', [n for n in re.findall(r"<node[^>]*>", dump()) if 'checkable="true"' in n][0]) is not None, "the zero stays off after reopening")
 if PART == "layers":
     files = art(); tap("Create"); shot("create"); tap("Start empty"); time.sleep(2); shot("empty"); check("Edit parts" in texts(), "starts without a screenshot")
     add("Background"); choose(files, "dial.png"); shot("fit-background"); tap("Use as background"); time.sleep(3); shot("background")
-    add("Hour hand"); choose(files, "hour.jpg"); shot("hour"); down(); shot("hour-end"); check("Remove background" in texts(), "a photo of a hand can lose its background"); top_of_page()
-    add("Minute hand"); choose(files, "minute.png"); shot("minute"); down(); check("Turn 90°" in texts(), "a hand can be turned"); top_of_page()
+    add("Hour hand"); choose(files, "hour.jpg"); shot("hour"); down(); down(); shot("hour-end"); check("Remove background" in texts(), "a photo of a hand can lose its background"); top_of_page()
+    add("Minute hand"); choose(files, "minute.png"); shot("minute"); down(); down(); check("Turn 90°" in texts(), "a hand can be turned"); top_of_page()
     add("Image or GIF"); choose(files, "ball.gif"); shot("gif"); check(any(t == "GIF 1" for t in texts()), "GIF is added"); moving("GIF moves in the editor")
     tap("Layers"); time.sleep(1); shot("layers"); check(layers()[0] == "Move GIF 1 up", "GIF is on top")
     tap("Move GIF 1 down"); tap("Move GIF 1 down"); time.sleep(1); shot("layers-moved"); check(layers()[-1] == "Move GIF 1 up", "GIF is under both hands"); back()
@@ -507,7 +520,11 @@ if PART == "layers":
     tap("Layers"); time.sleep(1); check(layers()[-1] == "Move GIF 1 up", "layer order is kept"); shot("reopened-layers")
 if PART == "gif":
     files = art(); tap("Create"); tap("Choose image or GIF"); choose(files, "scene.gif"); check(wait("Detect parts"), "GIF opens in crop"); shot("crop"); moving("GIF moves while cropping")
-    tap("Detect parts"); check(wait("Digital time", 90), "editor opens"); time.sleep(8); shot("edit"); check("Digital time" in texts(), "time is added"); moving("background moves in the editor")
+    tap("Detect parts"); check(wait("Digital time", 90), "editor opens")
+    for _ in range(30):  # finding parts can take longer on a slow emulator
+        if not any(t.startswith(("Detecting", "Matching")) for t in texts()): break
+        time.sleep(3)
+    shot("edit"); check("Digital time" in texts(), "time is added"); moving("background moves in the editor")
     tap("Layers"); time.sleep(1); shot("layers"); back(); top_of_page()
     tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install"); moving("preview moves")
     names, script = package("gif"); check(sum("assets/anim/bg_" in n for n in names) >= 20 and "IMG_ANIM" in script, "face holds the animation")
