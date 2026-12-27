@@ -334,8 +334,9 @@ if PART in ("make", "clock", "panel", "figure"):
         at(500, 430); t = texts(); shot("time"); check("Digital time" in t and "Leading zero" in t and {"Left", "Center", "Right"} <= set(t), "the time can be aligned")
         tap("Leading zero"); time.sleep(4); shot("time-center")
         for side in ("Left", "Right", "Center"): tap(side); time.sleep(3); shot("time-" + side.lower())
-        at(480, 234); check("Day of month" in texts(), "the day is selected"); sh("shell", "input", "swipe", str(54 + 480), str(top + 234), str(54 + 480), str(top + 330), "800"); time.sleep(5); shot("day-moved")
+        at(480, 234); check("Day of month" in texts(), "the day is selected"); sh("shell", "input", "swipe", str(54 + 480), str(top + 234), str(54 + 480), str(top + 330), "800"); time.sleep(5); shot("day-moved"); moved = [t for t in texts() if t.startswith("x ")][0]; check(moved.endswith("22 × 21") and int(re.search(r"y (\d+)", moved).group(1)) > 135, "dragging a small box moves it")
         sh("shell", "input", "swipe", str(54 + 480), str(top + 325), str(54 + 480), str(top + 229), "800"); time.sleep(5); shot("day-back")
+        sh("shell", "input", "tap", "70", str(top + 20)); time.sleep(1)
     if PART == "figure":
         t = texts(); say(t); check("Hands" not in t, "hands were found")
         head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
