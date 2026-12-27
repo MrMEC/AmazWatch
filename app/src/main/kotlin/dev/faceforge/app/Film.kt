@@ -76,7 +76,12 @@ class EditorParts private constructor(val background: ImageBitmap, val motion: P
                 assets.hands?.minute?.let { put(WatchfaceLayout.MINUTE, it.piece()) }
                 assets.hands?.second?.let { put(WatchfaceLayout.SECOND, it.piece()) }
             }
-            return EditorParts(assets.background.toBitmap().asImageBitmap(), assets.motion?.piece(), pieces)
+            // With what lies around it filled in: drawn larger, the edges of holes would let the first picture shine through.
+            val motion = assets.motion?.let { m ->
+                val under = assets.background.part(m.x, m.y, m.frames.first().width, m.frames.first().height)
+                Motion(m.frames.map { frame -> under.copy().also { it.draw(frame, 0, 0) } }, m.x, m.y, m.fps)
+            }
+            return EditorParts(assets.background.toBitmap().asImageBitmap(), motion?.piece(), pieces)
         }
     }
 }
