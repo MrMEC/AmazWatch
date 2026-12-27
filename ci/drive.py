@@ -811,7 +811,7 @@ if PART in ("touch", "cycle"):
             sh("shell", "input", "tap", str(int(b[0] + (area[0] + area[2] / 2) * w)), str(int(b[1] + (area[1] + area[3] / 2) * w))); time.sleep(2)
         differs = [ImageChops.difference(shots[0], s).getextrema()[1] for s in shots[1:]]; say("differences", differs); check(differs[0] > 60 and differs[1] > 60 and differs[2] < 20, "a tap in the preview shows the next value, and the fourth is the first again"); back()
         to_build(); shot("install"); names, script = package("cycle"); check("const steps_target_2 = ['battery', 'steps', 'temperature']" in script and "target_1.setProperty(hmUI.prop.VISIBLE, showing.steps)" in script and "present()" in script, "the watch gets the cycle")
-        sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
+        time.sleep(6); back(); back(); check("Save changes?" not in texts(), "an installed face is saved already"); sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
         touch(area[0] + area[2] / 2, area[1] + area[3] / 2); shot("reopened-cycle"); check("Cycle values" in texts() and "Next" in texts(), "the cycle is kept")
         check(P not in sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"), "no crash logged"); say("ALL PASSED"); sys.exit(0)
     shot("start"); touch(233, 281); check("Steps" in texts(), "steps are selected"); steps = box()
