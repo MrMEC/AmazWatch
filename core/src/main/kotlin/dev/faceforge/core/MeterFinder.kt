@@ -2,7 +2,9 @@ package dev.faceforge.core
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -32,7 +34,7 @@ object MeterFinder {
             )
         }
         val kept = mutableListOf<Found>()
-        for (found in (flat + upright).sortedByDescending { it.shape.bounds.w * it.shape.bounds.h }) {
+        for (found in (flat + upright + curved(image)).sortedByDescending { it.shape.bounds.w * it.shape.bounds.h }) {
             // Digits are not bars.
             if (values.any { it.overlap(found.shape.bounds) > 0.3 * min(it.w * it.h, found.shape.bounds.w * found.shape.bounds.h) }) continue
             if (kept.none { it.shape.bounds.overlap(found.shape.bounds) > 0 }) kept += found
@@ -137,6 +139,79 @@ object MeterFinder {
         }
         if (spare.isEmpty() || cells.size < 5) return null
         return Found(MeterShape.Blocks(cells), lit, middle(spare), full.toDouble() / cells.size)
+    }
+
+    /** Dots along part of a circle. The empty ones may be open rings. */
+    private fun curved(image: RgbaImage): List<Found> {
+        val blobs = blobs(image).filter { it.box.w in 6..30 && abs(it.box.w - it.box.h) <= 2 + it.box.w / 6 }
+        val found = mutableListOf<Found>()
+        val used = mutableSetOf<Blob>()
+        for (first in blobs) {
+            if (first in used) continue
+            val row = mutableListOf(first)
+            while (true) {
+                val last = row.last()
+                val size = first.box.w
+                val next = blobs.filter { b ->
+                    val step = hypot(b.x - last.x, b.y - last.y)
+                    if (b in used || b in row || step !in size * 1.1..size * 2.6 || !alike(b, first)) return@filter false
+                    if (row.size == 1) return@filter true
+                    // On evenly, and never round a corner.
+                    val before = row[row.size - 2]
+                    abs(step - hypot(last.x - before.x, last.y - before.y)) <= 2 && (b.x - last.x) * (last.x - before.x) + (b.y - last.y) * (last.y - before.y) > 0.8 * step * step
+                }.minByOrNull { hypot(it.x - last.x, it.y - last.y) } ?: break
+                row += next
+            }
+            if (row.size < 3) continue
+            used += row
+            along(image, row)?.let { found += it }
+        }
+        return found
+    }
+
+    private fun along(image: RgbaImage, row: List<Blob>): Found? {
+        // The circle through the first, middle and last one.
+        val (a, b, c) = listOf(row.first(), row[row.size / 2], row.last())
+        val d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y))
+        if (abs(d) < 1) return null
+        fun square(p: Blob) = p.x * p.x + p.y * p.y
+        val cx = (square(a) * (b.y - c.y) + square(b) * (c.y - a.y) + square(c) * (a.y - b.y)) / d
+        val cy = (square(a) * (c.x - b.x) + square(b) * (a.x - c.x) + square(c) * (b.x - a.x)) / d
+        val radius = hypot(a.x - cx, a.y - cy)
+        if (radius > image.width || row.any { abs(hypot(it.x - cx, it.y - cy) - radius) > 2 }) return null
+        fun angle(p: Blob) = atan2(p.x - cx, cy - p.y)
+        fun turn(from: Double, to: Double) = (to - from + 3 * PI).mod(2 * PI) - PI
+        val step = turn(angle(a), angle(c)) / (row.size - 1)
+        val size = row.map { max(it.box.w, it.box.h) }.sorted()[row.size / 2]
+        val lit = middle(row.map { it.color })
+        val paper = paperAround(image, a.box, abs(step) * radius) ?: return null
+        val contrast = colorDistance(lit, paper)
+        if (contrast < 50) return null
+
+        /** The colour of an empty dot at this [angle], filled or open, or null when there is none. */
+        fun spare(angle: Double): Int? {
+            val x = cx + radius * sin(angle)
+            val y = cy - radius * cos(angle)
+            val rim = (0 until 12).map { i ->
+                (1..size / 2 + 1).mapNotNull { r -> patch(image, x + r * sin(i * PI / 6), y + r * cos(i * PI / 6), 0) }.maxByOrNull { colorDistance(it, paper) } ?: return null
+            }
+            if (rim.any { colorDistance(it, paper) < 12 }) return null
+            // Beyond it the background shows again.
+            val beyond = (0 until 12).mapNotNull { i -> patch(image, x + (size / 2 + 3) * sin(i * PI / 6), y + (size / 2 + 3) * cos(i * PI / 6), 0) }
+            if (beyond.count { colorDistance(it, paper) < 12 + contrast / 8 } < 9) return null
+            val center = patch(image, x, y) ?: return null
+            val color = middle(rim)
+            return color.takeIf { colorDistance(center, lit) > contrast * 0.35 && (colorDistance(center, paper) < contrast * 0.4 || colorDistance(center, color) < 30) }
+        }
+        fun spares(from: Double, by: Double): List<Pair<Double, Int>> = generateSequence(from + by) { it + by }.take(24).map { at -> spare(at)?.let { at to it } }.takeWhile { it != null }.toList().filterNotNull()
+        val behind = spares(angle(c), step)
+        val before = spares(angle(a), -step)
+        if (behind.isEmpty() == before.isEmpty()) return null
+        // Lit dots come first.
+        val angles = if (before.isEmpty()) row.indices.map { angle(a) + it * step } + behind.map { it.first } else row.indices.map { angle(c) - it * step } + before.map { it.first }
+        if (angles.size !in 5..24) return null
+        val cells = angles.map { Box((cx + radius * sin(it) - (size - 1) / 2.0).roundToInt(), (cy - radius * cos(it) - (size - 1) / 2.0).roundToInt(), size, size) }
+        return Found(MeterShape.Blocks(cells), lit, middle((behind + before).map { it.second }), row.size.toDouble() / cells.size)
     }
 
     /** The background beside a block, when it is even. */

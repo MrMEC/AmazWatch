@@ -433,7 +433,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 layout = it.layout.copy(texts = emptyList(), hands = null, meters = emptyList(), backdrop = backdrop),
             )
         }
-        runDetector(OnDeviceDetector(spec), image)
+        runDetector(OnDeviceDetector(spec, fonts), image)
     }
 
     fun detectWithAi(apiKey: String) {
@@ -500,7 +500,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     /** Takes colour and font from what is under the box now. */
     fun matchPicture(id: String) {
         val image = state.value.cropped ?: return
-        updateText(id) { it.copy(color = ColorPicker.textColor(image, it.box)) }
+        updateText(id) { it.copy(color = ColorPicker.textColor(image, it.box), shades = ColorPicker.shades(image, it.box)) }
         work("Matching fonts") {
             val matched = fonts.match(image, state.value.layout.texts).firstOrNull { it.id == id } ?: return@work
             updateText(id) { it.copy(typeface = matched.typeface, typefaces = matched.typefaces) }

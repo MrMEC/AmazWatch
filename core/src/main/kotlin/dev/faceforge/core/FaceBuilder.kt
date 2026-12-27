@@ -80,7 +80,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         val (background, motion) = background(clean, layout)
         val images = if (withImages) layout.images.mapNotNull { layer -> Motion.of(layer, spec.screenSize)?.let { layer.id to it } }.toMap() else emptyMap()
         val (head, onImage) = head(background, motion, layout, lift)
-        return FaceAssets(background, layout.texts.associate { it.id to glyphSet(it) }, sprites, painted, motion, images, head, headInBackground = !onImage)
+        return FaceAssets(background, layout.texts.associate { it.id to likePicture(glyphSet(it), it, source) }, sprites, painted, motion, images, head, headInBackground = !onImage)
     }
 
     /** The head of the figure that the hour hand is an arm of, and whether it is on an image under the hands. Otherwise it is in the background. */
@@ -152,7 +152,11 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
     private fun placeOf(text: TextElement) = listOf(text.box, text.found, text.kind)
 
     private fun Mask.addText(source: RgbaImage, text: TextElement) = listOfNotNull(text.box, text.found).distinct().forEach { box ->
-        addBox(box, grow = (box.h * 3 / 10).coerceIn(4, 6)) // commas hang below the digits
+        val grow = (box.h * 3 / 10).coerceIn(4, 6) // commas hang below the digits
+        val kept = Leftovers.beside(source, box, grow)
+        val before = bits.copyOf()
+        addBox(box, grow)
+        for (i in bits.indices) if (kept[i]) bits[i] = before[i]
         Leftovers.around(source, box, text.kind).forEachIndexed { i, on -> if (on) bits[i] = true }
     }
 
@@ -169,10 +173,33 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         return argbOf(255, middle { it.r }, middle { it.g }, middle { it.b })
     }
 
+    /** A time gets the colon of the picture, and digits that are no wider than those there. */
+    private fun likePicture(set: GlyphSet, element: TextElement, source: RgbaImage): GlyphSet {
+        val found = element.found ?: return set
+        if (':' !in element.kind?.sample.orEmpty() && element.kind != null) return set
+        val own = ColonFinder.find(source, found, element.color.takeIf { element.shades.isEmpty() })
+        val height = set.digits.first().height
+        val colon = own?.let {
+            val scaled = it.resized(max(1, it.width * height / it.height), height)
+            val width = max(scaled.width, minOf(set.colon?.width ?: 0, scaled.width * 3 / 2))
+            RgbaImage(width, height).apply { draw(scaled, (width - scaled.width) / 2, 0) }
+        } ?: set.colon ?: return set
+        val wide = set.digits.first().width
+        // Only as far as it does not show.
+        val fits = ((element.box.w * 1.02 - colon.width) / 4).toInt().coerceIn(wide * 85 / 100, wide)
+        return set.copy(colon = colon, digits = set.digits.map { it.resized(fits, height) })
+    }
+
     /** A screenshot only shows a few digits, so all glyphs are redrawn in a matching colour, size and style. */
     private fun glyphSet(element: TextElement): GlyphSet {
         val height = element.box.h.coerceIn(10, 220)
-        fun draw(text: String, cell: Int? = null) = glyphs.render(text, height, element, cell)
+        fun draw(text: String, cell: Int? = null) = glyphs.render(text, height, element, cell).also { glyph ->
+            // The same run of colours from top to bottom as in the picture.
+            if (element.shades.isNotEmpty()) for (i in glyph.argb.indices) {
+                val shade = element.shades[i / glyph.width * element.shades.size / glyph.height]
+                glyph.argb[i] = argbOf(glyph.argb[i].a, shade.r, shade.g, shade.b)
+            }
+        }
         fun digits(): List<RgbaImage> {
             val cell = (0..9).maxOf { draw(it.toString()).width }
             return (0..9).map { draw(it.toString(), cell) }
@@ -189,6 +216,10 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
                 emptyList(),
                 words = words(listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")),
             )
+            ComplicationKind.AM_PM -> GlyphSet(emptyList(), words = words(listOf("AM", "PM")))
+            ComplicationKind.DISTANCE, ComplicationKind.MILES -> GlyphSet(digits(), colon = draw("."))
+            ComplicationKind.SUNRISE, ComplicationKind.SUNSET -> GlyphSet(digits(), colon = draw(":"), noData = draw("--"))
+            ComplicationKind.SECOND_TIME -> GlyphSet(digits(), colon = draw(":"))
             ComplicationKind.DAY -> GlyphSet(digits())
             ComplicationKind.BATTERY -> GlyphSet(digits(), unit = draw("%"))
             ComplicationKind.TEMPERATURE -> GlyphSet(digits(), unit = draw("°"), minus = draw("-"), noData = draw("--"))

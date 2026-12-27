@@ -52,7 +52,7 @@ object PreviewRenderer {
     private val Motion.first get() = frames.first()
 
     /** The time or date, or a sample of any other value, in its place. */
-    fun text(element: TextElement, assets: FaceAssets, hour: Int? = null, minute: Int = 9, date: LocalDate = SAMPLE_DATE): Motion? {
+    fun text(element: TextElement, assets: FaceAssets, hour: Int? = null, minute: Int = 9, date: LocalDate = SAMPLE_DATE, /** Instead of the sample. */ value: String? = null): Motion? {
         val set = assets.glyphs[element.id] ?: return null
         val box = element.box
         /** Side by side. */
@@ -71,14 +71,18 @@ object PreviewRenderer {
                 val picture = row(hours + listOfNotNull(set.colon) + listOf(set.digits[minute / 10], set.digits[minute % 10]))
                 Motion(listOf(picture), if (single) p.hourX + set.digits.first().width else p.hourX, p.y, 0)
             }
+            ComplicationKind.AM_PM -> {
+                val word = set.words[if (value == "PM") 1 else 0]
+                Motion(listOf(word), element.startOf(word.width), box.centerY - word.height / 2, 0)
+            }
             ComplicationKind.WEEKDAY, ComplicationKind.MONTH -> {
                 val word = set.words[if (element.kind == ComplicationKind.WEEKDAY) date.dayOfWeek.value - 1 else date.monthValue - 1]
                 Motion(listOf(word), element.startOf(word.width), box.centerY - word.height / 2, 0)
             }
             else -> {
-                val sample = if (element.kind == ComplicationKind.DAY) "%02d".format(java.util.Locale.ROOT, date.dayOfMonth) else element.kind.sample
-                val value = row(sample.mapNotNull { c -> if (c.isDigit()) set.digits[c - '0'] else set.unit })
-                Motion(listOf(value), element.startOf(value.width), box.centerY - value.height / 2, 0)
+                val sample = if (element.kind == ComplicationKind.DAY) "%02d".format(java.util.Locale.ROOT, date.dayOfMonth) else value ?: element.kind.sample.let { if (element.wholeNumber) it.substringBefore('.') else it }
+                val shown = row(sample.mapNotNull { c -> if (c.isDigit()) set.digits[c - '0'] else set.unit ?: set.colon })
+                Motion(listOf(shown), element.startOf(shown.width), box.centerY - shown.height / 2, 0)
             }
         }
     }

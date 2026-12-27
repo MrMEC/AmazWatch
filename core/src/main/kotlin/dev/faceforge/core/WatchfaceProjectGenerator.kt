@@ -226,6 +226,8 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         }
         js.flip(made, twins)
         js.fit(layout, assets)
+        js.distances(layout.texts)
+        js.secondTimes(layout.texts)
         js.seconds(layout.meters.filter { it.kind == null }, assets)
         js.line("},")
         js.append("onDestroy() {}")
@@ -267,6 +269,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         ComplicationKind.DAY -> day(element, set)
         ComplicationKind.MONTH -> month(element, set)
         ComplicationKind.WEEKDAY -> weekday(element, set)
+        ComplicationKind.AM_PM -> amPm(element, set)
         else -> sensorNumber(element, element.kind, set)
     }
 
@@ -371,7 +374,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         val width = maxOf(box.w, set.digits.first().width * (if (kind == ComplicationKind.STEPS) 5 else 4) + (set.unit?.width ?: 0))
         val options = mutableListOf(
             "x: ${element.startOf(width)}", "y: ${box.centerY - height / 2}", "w: $width", "h: $height",
-            "type: hmUI.data_type.${kind.dataType}",
+            kind.dataType?.let { "type: hmUI.data_type.$it" } ?: "text: ''", // the script fills it in
             "font_array: ${files(element.id, 10)}", "h_space: 0", "align_h: hmUI.align.${if (element.align == Align.CENTER) "CENTER_H" else element.align.name}",
         )
         if (set.unit != null) options += listOf("unit_en", "unit_sc", "unit_tc").map { "$it: '${element.id}_unit.png'" }
@@ -379,9 +382,66 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             options += listOf("imperial_unit_en", "imperial_unit_sc", "imperial_unit_tc").map { "$it: '${element.id}_unit.png'" }
         }
         if (set.minus != null) options += "negative_image: '${element.id}_minus.png'"
+        if (set.colon != null) options += "dot_image: '${element.id}_colon.png'"
+        if (kind == ComplicationKind.SUNRISE || kind == ComplicationKind.SUNSET) options += "padding: true"
         if (set.noData != null) options += "invalid_image: '${element.id}_none.png'"
         options += "show_level: NORMAL"
-        widget("TEXT_IMG", *options.toTypedArray())
+        widget("TEXT_IMG", *options.toTypedArray(), name = element.id.takeIf { kind.dataType == null })
+    }
+
+    /** By hand, because the watch itself only offers one unit, that of its settings. */
+    private fun StringBuilder.distances(texts: List<TextElement>) {
+        val shown = texts.filter { it.kind == ComplicationKind.DISTANCE || it.kind == ComplicationKind.MILES }
+        if (shown.isEmpty()) return
+        line("  const walked = hmSensor.createSensor(hmSensor.id.DISTANCE)")
+        line("  const measure = () => {")
+        for (text in shown) {
+            val unit = if (text.kind == ComplicationKind.MILES) "1609.344" else "1000"
+            line("    ${text.id}.setProperty(hmUI.prop.TEXT, ((walked.current || 0) / $unit).toFixed(${if (text.wholeNumber) 0 else 1}))")
+        }
+        line("  }")
+        line("  measure()")
+        line("  walked.addEventListener && walked.addEventListener(hmSensor.event.CHANGE, measure)")
+        widget("WIDGET_DELEGATE", "resume_call: measure")
+    }
+
+    /** The time elsewhere, from a list of when its clocks change. */
+    private fun StringBuilder.secondTimes(texts: List<TextElement>) {
+        val shown = texts.filter { it.kind == ComplicationKind.SECOND_TIME }
+        if (shown.isEmpty()) return
+        line("  const world = hmSensor.createSensor(hmSensor.id.TIME)")
+        line("  const abroad = offsets => {")
+        line("    const seconds = Math.floor(world.utc / 1000)")
+        line("    let offset = 0")
+        line("    offsets.forEach(o => { if (seconds >= o[0]) offset = o[1] })")
+        line("    const minutes = ((Math.floor(seconds / 60) + offset) % 1440 + 1440) % 1440")
+        line("    const hour = Math.floor(minutes / 60)")
+        line("    const pad = n => (n < 10 ? '0' : '') + n")
+        line("    return pad(hmSetting.getTimeFormat() === 0 ? hour % 12 || 12 : hour) + '.' + pad(minutes % 60)") // the point is drawn as a colon
+        line("  }")
+        for (text in shown) {
+            line("  const zone_${text.id} = ${City.offsets(text.zone ?: City.UTC.zone).joinToString(", ", "[", "]") { (from, offset) -> "[$from, $offset]" }}")
+        }
+        line("  const travel = () => {")
+        for (text in shown) line("    ${text.id}.setProperty(hmUI.prop.TEXT, abroad(zone_${text.id}))")
+        line("  }")
+        line("  travel()")
+        line("  world.addEventListener && world.addEventListener(world.event.MINUTEEND, travel)")
+        widget("WIDGET_DELEGATE", "resume_call: travel")
+    }
+
+    /** Only shows while the watch uses the 12-hour clock. */
+    private fun StringBuilder.amPm(element: TextElement, set: GlyphSet) {
+        val word = set.words.first()
+        val x = element.startOf(word.width)
+        val y = element.box.centerY - word.height / 2
+        widget(
+            "IMG_TIME",
+            *listOf("am", "pm").flatMapIndexed { i, half ->
+                listOf("${half}_x: $x", "${half}_y: $y") + listOf("sc", "tc", "en").map { "${half}_${it}_path: '${element.id}_word_$i.png'" }
+            }.toTypedArray(),
+            "show_level: NORMAL",
+        )
     }
 
     private fun StringBuilder.day(element: TextElement, set: GlyphSet) {

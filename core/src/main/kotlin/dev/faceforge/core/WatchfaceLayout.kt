@@ -21,6 +21,12 @@ enum class ComplicationKind(
     DAY("Day of month", null, null, "25"),
     MONTH("Month", null, null, "DEC"),
     WEEKDAY("Weekday", null, null, "FRI"),
+    AM_PM("AM or PM", null, null, "AM"),
+    DISTANCE("Kilometers", null, "data:user.hd.distance", "6.6"),
+    MILES("Miles", null, "data:user.hd.distance", "4.1"),
+    SUNRISE("Sunrise", "SUN_RISE", "data:os.weather", "06:41"),
+    SUNSET("Sunset", "SUN_SET", "data:os.weather", "18:52"),
+    SECOND_TIME("Second time zone", null, null, "15:09"),
 }
 
 enum class FontStyle(val label: String) { SANS("Sans"), BOLD("Bold"), LIGHT("Light"), CONDENSED("Condensed"), MONO("Mono"), SERIF("Serif") }
@@ -50,6 +56,10 @@ data class TextElement(
     val found: Box? = null,
     /** The user changed it, so the picture no longer shows how it will look. */
     val edited: Boolean = false,
+    /** The colour of each row from top to bottom, when the text is not in one colour. */
+    val shades: List<Int> = emptyList(),
+    /** For [ComplicationKind.SECOND_TIME]: whose time it is, such as "Europe/London". */
+    val zone: String? = null,
 ) {
     /** The left edge of something [width] wide in this box. */
     fun startOf(width: Int): Int = when (align) {
@@ -57,6 +67,9 @@ data class TextElement(
         Align.CENTER -> box.centerX - width / 2
         Align.RIGHT -> box.x + box.w - width
     }
+
+    /** A distance that the picture shows without a decimal. */
+    val wholeNumber: Boolean get() = (kind == ComplicationKind.DISTANCE || kind == ComplicationKind.MILES) && read.isNotEmpty() && '.' !in read && ',' !in read
 
     val label: String get() = kind?.label ?: "Digital time"
     val number: Int? get() = read.filter(Char::isDigit).take(6).toIntOrNull()
@@ -164,11 +177,12 @@ data class HandSprites(val hour: HandSprite?, val minute: HandSprite?, val secon
 /** Glyph images for one text element. Digits must share one width and one height. */
 data class GlyphSet(
     val digits: List<RgbaImage>,
+    /** Also the point in a distance. */
     val colon: RgbaImage? = null,
     val unit: RgbaImage? = null,
     val minus: RgbaImage? = null,
     val noData: RgbaImage? = null,
-    /** 7 weekday images (Monday first) or 12 month images. */
+    /** 7 weekday images (Monday first), 12 month images, or AM and PM. */
     val words: List<RgbaImage> = emptyList(),
 )
 

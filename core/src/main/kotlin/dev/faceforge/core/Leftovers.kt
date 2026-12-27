@@ -51,6 +51,40 @@ object Leftovers {
         return out
     }
 
+    /** Shapes that only touch the margin of [grow] pixels around [box], such as the marks of the dial. They are not part of the text. */
+    fun beside(image: RgbaImage, box: Box, grow: Int): BooleanArray {
+        val out = BooleanArray(image.argb.size)
+        val seen = BooleanArray(image.argb.size)
+        val paper = ColorPicker.background(image, box)
+        fun inside(x: Int, y: Int, by: Int) = x in box.x - by until box.x + box.w + by && y in box.y - by until box.y + box.h + by
+        val reach = grow + 24
+        val open = ArrayDeque<Int>()
+        for (y in max(0, box.y - grow) until min(image.height, box.y + box.h + grow)) for (x in max(0, box.x - grow) until min(image.width, box.x + box.w + grow)) {
+            val from = y * image.width + x
+            if (seen[from] || inside(x, y, 0) || colorDistance(image.argb[from], paper) < INK) continue
+            val shape = ArrayList<Int>()
+            var text = false
+            seen[from] = true; open += from
+            while (open.isNotEmpty()) {
+                val i = open.removeLast()
+                shape += i
+                val px = i % image.width; val py = i / image.width
+                if (inside(px, py, 0)) text = true
+                for (dy in -1..1) for (dx in -1..1) {
+                    val nx = px + dx; val ny = py + dy
+                    if (!image.contains(nx, ny) || !inside(nx, ny, reach)) continue
+                    val n = ny * image.width + nx
+                    if (!seen[n] && colorDistance(image.argb[n], paper) >= INK) { seen[n] = true; open += n }
+                }
+            }
+            if (!text && shape.size >= 6) for (i in shape) for (dy in -2..2) for (dx in -2..2) {
+                val nx = i % image.width + dx; val ny = i / image.width + dy
+                if (image.contains(nx, ny) && !inside(nx, ny, 0)) out[ny * image.width + nx] = true
+            }
+        }
+        return out
+    }
+
     /**
      * The pixels that must not colour what is filled in: all but those along the edge of [mask], which would let a dark
      * rim far away shine in, and those that stand out from the others there.

@@ -75,7 +75,8 @@ flowchart LR
 
 1. **Crop.** Pan, zoom and rotate under a round window, then render at 466 x 466.
 2. **Detect.** ML Kit reads text; `TextClassifier` decides what each piece means. `ClockFinder` finds a digital
-   clock by its shape, tall characters around a colon, so digits that nobody can read still count. `HandDetector`
+   clock by its shape, tall characters around a colon, so digits that nobody can read still count. `ShapeReader`
+   compares short values with the open source fonts and finds those that ML Kit skips. `HandDetector`
    compares each ring of the dial with its median colour, then picks the hour and minute hands that
    agree with each other.
    `FigureHandFinder` looks for a figure whose arms are the hands: narrow arms that end in wider hands and run into

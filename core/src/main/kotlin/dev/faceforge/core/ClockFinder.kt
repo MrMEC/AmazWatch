@@ -13,7 +13,7 @@ object ClockFinder {
     /** [confidence] is low when there was no colon to go by. */
     data class Found(val box: Box, val confidence: Float)
 
-    private class Shape(val left: Int, val top: Int, val right: Int, val bottom: Int, val fill: Double) {
+    internal class Shape(val left: Int, val top: Int, val right: Int, val bottom: Int, val fill: Double) {
         val w get() = right - left + 1
         val h get() = bottom - top + 1
         val cx get() = (left + right) / 2.0
@@ -55,7 +55,9 @@ object ClockFinder {
                 if (next.left <= upper.left || size > h * 0.36 || size < h * 0.06) continue
                 if (abs(upper.cx - lower.cx) > h * 0.12) continue // slanted digits have a slanted colon
                 if (upper.top < next.top - h * 0.05 || lower.bottom > next.bottom + h * 0.05) continue
-                if (upper.cy > next.cy || lower.cy < next.cy || lower.top - upper.bottom < h * 0.1) continue
+                if (upper.cy > next.cy || lower.cy < next.cy || lower.top - upper.bottom < max(2.0, h * 0.04)) continue
+                // Dots this close together are large and square. Stripes are not.
+                if (lower.top - upper.bottom < h * 0.1 && (size < h * 0.1 || min(upper.h, upper.w) < size * 0.75 || min(upper.fill, lower.fill) < 0.8)) continue
                 val right = run(tall, next, upper.right, h, 1) ?: continue
                 val before = tall.filter { sameLine(it, next) && it.right < max(upper.right, lower.right) }.maxByOrNull { it.right } ?: continue
                 val left = run(tall, before, upper.left, h, -1) ?: continue
@@ -107,7 +109,7 @@ object ClockFinder {
     }
 
     /** Areas of touching pixels for which [inside] holds. Pixels up to twice [gap] apart count as touching. */
-    private fun shapes(width: Int, height: Int, gap: Int, inside: (Int) -> Boolean): List<Shape> {
+    internal fun shapes(width: Int, height: Int, gap: Int, inside: (Int) -> Boolean): List<Shape> {
         var todo = BooleanArray(width * height) { inside(it) }
         if (gap > 0) todo = grow(grow(todo, width, height, gap, 1), width, height, gap, width)
         val stack = IntArray(width * height)
