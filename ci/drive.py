@@ -786,7 +786,7 @@ if PART in ("touch", "cycle"):
             if p and p[1] < 1900: break
             sh("shell", "input", "swipe", "15", "1800", "15", "1300", "400"); time.sleep(1)
         row = p[1] + 133
-        for _ in range(12):
+        for _ in range(24):
             q = find(label)
             if q and q[0] < 1000 and abs(q[1] - row) < 60: sh("shell", "input", "tap", str(q[0]), str(q[1])); time.sleep(3); say("chose", label); return
             sh("shell", "input", "swipe", "900", str(row), "400", str(row), "400"); time.sleep(1)
@@ -800,14 +800,16 @@ if PART in ("touch", "cycle"):
             return Image.open(io.BytesIO(sh("exec-out", "screencap", "-p"))).convert("L").crop((int(b[0] + x0 * w), int(b[1] + y0 * w), int(b[0] + x1 * w), int(b[1] + y1 * w)))
         touch(180, 363); shot("steps"); check("Steps" in texts(), "steps are selected"); down(); chip("Add touch target", "Activity"); top_of_page(); check("Opens Activity" in texts(), "steps have a touch target")
         touch(233, 60); chip("Add touch target", "Cycle values"); top_of_page(); time.sleep(3); shot("cycle"); t = texts(); check("Cycle values" in t and "Next" in t and "Same place" in t, "a cycle with the values of the face"); area = box(); say("area", area)
-        tap("Next"); time.sleep(1); shot("next-steps"); tap("Next"); time.sleep(1); shot("next-weather"); tap("Next")
+        head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]; top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40; c = [54, top, 1026, top + 972]
+        views = [picture(c, 162, 286, 222, 312)]; tap("Next"); time.sleep(1); shot("next-steps"); views.append(picture(c, 162, 286, 222, 312)); tap("Next"); time.sleep(1); shot("next-weather"); tap("Next"); time.sleep(1); views.append(picture(c, 162, 286, 222, 312))
+        d = [ImageChops.difference(views[0], v).getextrema()[1] for v in views[1:]]; say("editor", d); check(d[0] > 60 and d[1] < 20, "the editor shows one value at a time")
         tap("Same place"); time.sleep(3); shot("same-place"); check("Same place" not in texts(), "they share a place"); check(box() == area, "the area stays"); tap("Next"); time.sleep(1); shot("same-place-steps"); tap("Next"); tap("Next")
         tap("Heart rate"); time.sleep(3); shot("four"); check("Same place" in texts(), "heart rate joins"); tap("Heart rate"); time.sleep(2); check("Same place" not in texts(), "and leaves"); shot("three")
         tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); b = bounds("Preview of the watch face"); say("preview", b); shots = []
         for i in range(4):
-            shot(f"preview-{i}"); shots.append(picture(b, 60, 280, 400, 400)); w = (b[2] - b[0]) / 466
+            shot(f"preview-{i}"); shots.append(picture(b, 162, 286, 222, 312)); w = (b[2] - b[0]) / 466
             sh("shell", "input", "tap", str(int(b[0] + (area[0] + area[2] / 2) * w)), str(int(b[1] + (area[1] + area[3] / 2) * w))); time.sleep(2)
-        differs = [max(ImageChops.difference(shots[0], s).getextrema()) for s in shots[1:]]; say("differences", differs); check(differs[0] > 60 and differs[1] > 60 and differs[2] < 20, "a tap in the preview shows the next value, and the fourth is the first again"); back()
+        differs = [ImageChops.difference(shots[0], s).getextrema()[1] for s in shots[1:]]; say("differences", differs); check(differs[0] > 60 and differs[1] > 60 and differs[2] < 20, "a tap in the preview shows the next value, and the fourth is the first again"); back()
         to_build(); shot("install"); names, script = package("cycle"); check("const steps_target_2 = ['battery', 'steps', 'temperature']" in script and "target_1.setProperty(hmUI.prop.VISIBLE, showing.steps)" in script and "present()" in script, "the watch gets the cycle")
         sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
         touch(area[0] + area[2] / 2, area[1] + area[3] / 2); shot("reopened-cycle"); check("Cycle values" in texts() and "Next" in texts(), "the cycle is kept")
