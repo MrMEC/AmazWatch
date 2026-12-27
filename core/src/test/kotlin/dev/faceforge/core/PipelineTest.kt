@@ -469,6 +469,18 @@ class PipelineTest {
         assertEquals(447424, TgaEncoder.encode(RgbaImage(466, 466).circularMasked(), premultiplied = true).size)
     }
 
+    @Test fun readsPicturesFromAFace() {
+        val solid = RgbaImage(20, 10).also { for (i in it.argb.indices) it.argb[i] = if (i % 20 < 7) 0xFFFF0000.toInt() else 0xFF0000FF.toInt() }
+        val clear = solid.copy().also { it[3, 4] = 0 }
+        for (image in listOf(solid, clear)) {
+            val read = TgaDecoder.decode(TgaEncoder.encode(image, premultiplied = true))
+            assertEquals(listOf(20, 10), listOf(read.width, read.height))
+            assertTrue(image.argb.contentEquals(read.argb))
+        }
+        val packages = ZpkPackager.open(ZpkPackager.zip(mapOf("app.json" to """{"app":{"icon":"a.png"}}""".toByteArray(), "assets/a.png" to TgaEncoder.encode(solid, true))))
+        assertTrue(solid.argb.contentEquals(assertNotNull(ZpkPackager.picture(packages)).argb))
+    }
+
     @Test fun multipliesColourByAlphaForGtr4() {
         // Zepp's packager turns red at alpha 136 into 136,0,0,136 for the GTR 4 and 255,0,0,136 for the Active 2.
         val image = RgbaImage(16, 1).apply { this[0, 0] = argbOf(136, 255, 0, 0) }
