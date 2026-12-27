@@ -1,0 +1,700 @@
+import re, subprocess, sys, time, os
+def sh(*a, **k): return subprocess.run(["adb", *a], capture_output=True, timeout=90, **k).stdout
+P = "dev.faceforge.app"; n = 0
+os.makedirs("shots", exist_ok=True)
+log = open("shots/log.txt", "w")
+def say(*a): print(*a, flush=True); print(*a, file=log, flush=True)
+def dump():
+    for _ in range(5):
+        sh("shell", "rm", "-f", "/sdcard/u.xml"); sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
+        x = sh("shell", "cat", "/sdcard/u.xml").decode("utf8", "replace")
+        if "<node" in x: return x
+        time.sleep(2)
+    return ""
+def texts(): return [t or d for t, d in re.findall(r' text="([^"]*)".*? content-desc="([^"]*)"', dump()) if t or d]
+def find(label):
+    for node in re.findall(r"<node[^>]*>", dump()):
+        if f'text="{label}"' in node or f'content-desc="{label}"' in node:
+            b = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups()))
+            if b[3] > b[1]: return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
+def tap(label, tries=8):
+    for i in range(tries):
+        p = find(label)
+        if p: sh("shell", "input", "tap", str(p[0]), str(p[1])); time.sleep(2); say("tapped", label); return
+        if i > 1: sh("shell", "input", "swipe", "540", "1800", "540", "900", "400")
+        time.sleep(1)
+    shot("missing"); say("FAIL: not found", label, texts()); sys.exit(1)
+def shot(name):
+    global n; n += 1
+    open(f"shots/{n:02d}-{name}.png", "wb").write(sh("exec-out", "screencap", "-p")); say(name, texts())
+def check(ok, what):
+    say("PASS" if ok else "FAIL", what)
+    if not ok: shot("failed"); sys.exit(1)
+def wait(label, secs=60):
+    end = time.time() + secs
+    while time.time() < end:
+        if label in texts(): return True
+        time.sleep(1)
+    return False
+want, PART = sys.argv[1:3]
+sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")  # a slow emulator reports its own System UI
+sh("logcat", "-c")
+sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity")
+def settings(): tap("Menu"); tap("Settings"); time.sleep(1)
+def back(): sh("shell", "input", "keyevent", "4"); time.sleep(2)
+def pixel(x, y):
+    from PIL import Image; import io
+    return Image.open(io.BytesIO(sh("exec-out", "screencap", "-p"))).convert("RGB").getpixel((x, y))
+def down(): sh("shell", "input", "swipe", "540", "1700", "540", "900", "300"); time.sleep(2)
+def up(): sh("shell", "input", "swipe", "540", "1000", "540", "1300", "300"); time.sleep(2)
+check(wait("My Faces"), "app opens")
+if PART not in ("look", "themes"):
+    settings(); t = texts(); check("Build number" in t and want in t, f"Settings shows build {want}")
+    check("My Faces" not in t, "screen behind Settings is hidden from screen readers"); back()
+    check("My Faces" in texts(), "system back closes Settings")
+def swipes(k):
+    for _ in range(k): sh("shell", "input", "swipe", "540", "1900", "540", "700", "300")
+    time.sleep(4)
+import json; known = {f["name"] for f in json.load(open("gallery/catalog.json"))["faces"]}
+if os.path.exists("ci/gallery-offline"):
+    check("Try again" in texts(), "gallery explains a failed download"); shot("gallery-error"); sys.exit(0)
+for _ in range(15):
+    if any("Open source (" in t for t in texts()): break
+    time.sleep(1)
+check(any("Open source (" in t for t in texts()), "gallery loads")
+check(not any("Free faces" in t for t in texts()), "tutorial text is gone"); time.sleep(8); shot("gallery")
+# The published app reads the real community list, which this check must leave alone.
+if PART == "community":
+    tap("Community (3)"); time.sleep(8); shot("community")
+    tap("Stand-in one"); time.sleep(5); shot("community-face"); t = texts()
+    check(any("from amazfitwatchfaces.com" in x for x in t) and "Italian" in t, "linked face downloads and shows its versions")
+    tap("Italian"); time.sleep(5); shot("community-version")
+    check("Install on your watch" in texts(), "other version downloads")
+    for _ in range(3): sh("shell", "input", "swipe", "540", "1800", "540", "700", "300")
+    time.sleep(1); check("Use online link" not in texts(), "linked face is never uploaded")
+    sh("shell", "input", "keyevent", "4"); time.sleep(2)
+    tap("Stand-in web page"); time.sleep(4); shot("community-blocked")
+    check("Open its page" in texts(), "blocked download offers the page"); tap("OK")
+    tap("Stand-in missing"); time.sleep(4); check(any("404" in x for x in texts()), "missing file is explained"); tap("OK")
+if PART == "count":
+    check("Community (241)" in texts(), "app lists 241 community faces")
+if PART == "look":
+    check("Back" not in texts(), "home has no back arrow")
+    down(); check(not find("My Faces") and not find("AmazWatch"), "bars hide when scrolling down"); shot("scrolled-down")
+    up(); check(find("My Faces") and find("AmazWatch"), "bars return when scrolling up"); shot("scrolled-up")
+    for _ in range(3): up()
+    tap("Add to Favorites"); shot("hearted")
+    first = [t for t in texts() if t in known][0]; second = [t for t in texts() if t in known][1]
+    tap(second); time.sleep(4); shot("face"); tap("Add to Favorites"); down(); shot("face-scrolled"); down()
+    tap("Add to My Faces"); shot("face-end"); check("Remove from My Faces" in texts(), "face can be added by hand"); back()
+    tap("Favorites"); time.sleep(1); shot("favorites"); t = texts(); check(first in t and second in t, "favorites lists both faces")
+    tap("My Faces"); time.sleep(1); shot("items"); check(second in texts() and first not in texts(), "My Faces lists the added face")
+    tap("Back"); check("Install a downloaded face" not in texts() and first in texts(), "arrow returns to Favorites")
+    tap("Back"); check("Back" not in texts() and any("Open source (" in t for t in texts()), "arrow returns to Gallery")
+    tap("Create"); shot("create"); back(); check("Back" not in texts(), "system back leaves Create")
+if PART == "themes":
+    first = [t for t in texts() if t in known][0]; second = first
+    tap("Add to Favorites"); tap(first); time.sleep(4); down(); down(); tap("Add to My Faces"); back()
+    settings(); shot("settings"); check(want in texts(), "build number"); tap("Dark"); time.sleep(1); shot("settings-dark"); check(sum(pixel(20, 1500)) < 150, "dark theme")
+    tap("3"); tap("Back"); time.sleep(4); shot("dark-3")
+    xs = {re.search(r'bounds="\[(\d+),', n).group(1) for n in re.findall(r"<node[^>]*>", dump()) if 'clickable="true"' in n and re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n) and 200 < int(re.search(r'bounds="\[(\d+),\d+\]\[(\d+)', n).group(2)) - int(re.search(r'bounds="\[(\d+)', n).group(1)) < 400}
+    say("card columns", xs)
+    down(); shot("dark-3-scrolled"); up()
+    tap("Favorites"); shot("dark-favorites"); tap(second); time.sleep(3); shot("dark-face"); tap("Back"); check(first in texts(), "face page returns to Favorites")
+    tap("My Faces"); tap(second); time.sleep(3); check("Install over Bluetooth" in texts(), "saved face opens again"); back()
+    tap("Create"); shot("dark-create")
+    sh("shell", "am", "force-stop", P); sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity"); wait("My Faces"); time.sleep(5)
+    check(sum(pixel(4, 1500)) < 150, "dark theme is remembered"); tap("Favorites"); check(first in texts(), "favorites are remembered")
+    tap("My Faces"); check(second in texts(), "My Faces is remembered"); tap("Gallery")
+    settings(); tap("Light"); time.sleep(1); tap("Back"); shot("light-3"); check(sum(pixel(4, 1500)) > 700, "light theme")
+    settings(); tap("System"); tap("2"); sh("shell", "cmd", "uimode", "night", "yes"); time.sleep(3); shot("system-dark"); check(sum(pixel(20, 1500)) < 150, "system theme follows dark phone")
+    sh("shell", "cmd", "uimode", "night", "no"); time.sleep(3); check(sum(pixel(20, 1500)) > 700, "system theme follows light phone")
+    tap("Back"); shot("light-2")
+    tap("Search"); sh("shell", "input", "text", "echo"); time.sleep(2); shot("search"); check("Echo" in texts() and "ASCII" not in texts(), "search filters")
+    back(); back(); check("Open source (60)" in texts(), "search closes")
+    tap("Sort and layout"); time.sleep(1); shot("sheet"); tap("Maker"); back(); time.sleep(1); shot("by-maker"); check("EveryMeter" in texts(), "sorted by maker"); tap("Sort and layout"); tap("Default"); back()
+    settings(); tap("Wallpaper colors"); tap("Back"); time.sleep(1); shot("wallpaper")
+    tap("Menu"); shot("menu"); back(); y = find("Community (241)")[1]; sh("shell", "input", "swipe", "900", str(y), "200", str(y), "400"); time.sleep(1); tap("More"); shot("more"); back()
+    tap("Community (241)"); time.sleep(2); check(not any("Free faces" in t for t in texts()), "no tutorial text on Community")
+if PART == "own":
+    tap("My Faces"); shot("own-items-empty")
+    sh("shell", "mkdir", "-p", "/sdcard/Download/flarix/inner")
+    subprocess.run(["unzip", "-qo", "ci/site/device.zip", "-d", "face"]); sh("push", "face/.", "/sdcard/Download/flarix/")
+    sh("push", "ci/site/device.zip", "/sdcard/Download/My-face.zip")
+    tap("Install a downloaded face"); shot("own-dialog"); tap("Folder"); time.sleep(4); shot("own-folder-picker")
+    def pick_into(name):
+        """From the storage root, Recents or the folder used last."""
+        if name not in texts():
+            if "Download" not in texts():
+                tap("Show roots"); tap([t for t in texts() if t.startswith("sdk_")][-1])
+            tap("Download")
+        say(texts()); tap(name); time.sleep(2)
+    pick_into("flarix"); shot("own-folder"); tap("USE THIS FOLDER" if find("USE THIS FOLDER") else "Use this folder"); time.sleep(2)
+    tap("ALLOW" if find("ALLOW") else "Allow"); time.sleep(4); shot("own-folder-install")
+    check("From your phone" in texts() and "Install over Bluetooth" in texts(), "extracted folder opens the install screen")
+    sh("shell", "input", "keyevent", "4"); time.sleep(2)
+    tap("Install a downloaded face"); tap("Zip file"); time.sleep(4); pick_into("My-face.zip"); time.sleep(4); shot("own-zip-install")
+    check("From your phone" in texts(), "downloaded zip opens the install screen")
+    down(); down(); tap("Add to My Faces"); back(); shot("own-items"); check("From your phone" in texts(), "downloaded face is kept in My Faces")
+    sh("shell", "input", "keyevent", "4"); time.sleep(2)
+if PART == "gallery":
+    swipes(1); shot("gallery-scrolled"); swipes(14); shot("gallery-end")
+    name = [t for t in texts() if t in known][-1]
+    tap(name); time.sleep(5)
+    check(any("· GPL" in t or "· MIT" in t for t in texts()), "tapped face opens the install screen: " + name); shot("gallery-face")
+    tap("Install over Bluetooth"); tap("Allow"); time.sleep(3); shot("gallery-bluetooth")
+    check(any("found" in t or "Turn on Bluetooth" in t for t in texts()), "explains that no watch is connected")
+    tap("Use online link"); time.sleep(3)
+    for _ in range(4): sh("shell", "input", "swipe", "540", "900", "540", "1800", "200")
+    tap("Save and open Zepp"); time.sleep(2)
+    names = sorted(sh("shell", "ls", "/sdcard/Pictures/AmazWatch").decode().split())
+    sh("pull", "/sdcard/Pictures/AmazWatch/" + names[-1], "qr.png")
+    link = subprocess.run(["zbarimg", "-q", "--raw", "qr.png"], capture_output=True, text=True).stdout.strip(); say(link)
+    r = subprocess.run(["curl", "-sSL", "-o", "g.zpk", "-w", "%{http_code}", link.replace("zpkd1://", "https://")], capture_output=True, text=True)
+    check(r.stdout == "200" and "device.zip" in subprocess.run(["unzip", "-l", "g.zpk"], capture_output=True, text=True).stdout, "online link of a gallery face works")
+    sh("shell", "input", "keyevent", "4"); time.sleep(2); shot("gallery-back")
+    check(name in texts(), "back returns to the same place in the gallery")
+if PART == "share":
+    sh("push", "ci/site/device.zip", "/sdcard/Download/My-face.zip")
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
+    rows = sh("shell", "content", "query", "--uri", "content://media/external/file", "--projection", "_id:_display_name").decode(); say(rows[-300:])
+    uri = "content://media/external/file/" + re.search(r"_id=(\d+), _display_name=My-face.zip", rows).group(1)
+    for action, extra in (("VIEW", ["-d", uri]), ("SEND", ["--eu", "android.intent.extra.STREAM", uri])):
+        sh("shell", "am", "force-stop", P)
+        say(sh("shell", "am", "start", "-W", "--grant-read-uri-permission", "-a", "android.intent.action." + action, "-t", "application/zip", *extra, "-n", f"{P}/.MainActivity").decode())
+        time.sleep(5); shot(action.lower())
+        check("From your phone" in texts(), f"zip opens in the app with {action}")
+def start(): sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity"); wait("My Faces"); time.sleep(4)
+def edited(expect):
+    """Waits until the editor has settled."""
+    check(wait("Edit parts", 90), expect)
+    for _ in range(90):
+        if not {"Detecting parts", "Matching fonts"} & set(texts()): break
+        time.sleep(1)
+    time.sleep(2)
+def rename(name):
+    for _ in range(4):
+        m = [n for n in re.findall(r"<node[^>]*>", dump()) if "EditText" in n]
+        if m: break
+        sh("shell", "input", "swipe", "540", "1900", "540", "1100", "400"); time.sleep(1)
+    b = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m[0]).groups()))
+    sh("shell", "input", "tap", str(b[2] - 60), str((b[1] + b[3]) // 2)); time.sleep(1)
+    sh("shell", "input", "keyevent", "123"); [sh("shell", "input", "keyevent", *["67"] * 10) for _ in range(3)]
+    sh("shell", "input", "text", name); time.sleep(1); back()
+if PART == "items":
+    first, second = [t for t in texts() if t in known][:2]
+    for name in (first, second): tap(name); time.sleep(4); down(); down(); tap("Add to My Faces"); back()
+    tap("My Faces"); time.sleep(2); shot("items-2"); t = texts()
+    check(all(f"{w} {n}" in t for w in ("Edit", "Remove") for n in (first, second)), "every face has edit and remove")
+    tap("Remove " + second); shot("remove-dialog"); check("It stays on your watch." in texts(), "removing is explained")
+    tap("Cancel"); check("Remove " + second in texts(), "cancel keeps the face")
+    tap("Remove " + second); tap("Remove"); time.sleep(1); t = texts(); shot("removed"); check("Remove " + second not in t and "Remove " + first in t, "only that face is removed")
+    tap("Edit " + first); check(wait("Detect parts"), "a gallery face opens as a picture"); time.sleep(1); shot("gallery-crop")
+    tap("Detect parts"); edited("its parts are looked for"); shot("gallery-edit")
+    rename("Mine"); shot("renamed"); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "the copy builds"); time.sleep(1); shot("copy-install")
+    maker = [t for t in texts() if t != "Made by you"]; check("Mine" in maker, "the copy has its new name")
+    back()
+    if "Edit parts" in texts(): back()
+    if "Fit to circle" in texts(): back()
+    time.sleep(1); shot("copy-in-items"); t = texts(); check("Edit Mine" in t and "Edit " + first in t, "copy and original are both in My Faces")
+    sh("shell", "am", "force-stop", P); start(); tap("My Faces"); time.sleep(1)
+    tap("Edit Mine"); edited("the copy opens in the editor right away"); check("Detect parts" not in texts(), "no cropping again"); shot("draft-edit")
+    before = [t for t in texts() if t not in ("Back", "Menu")]; say("draft", before)
+    rename("Again"); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "the edited face builds"); back(); shot("back-to-editor"); check("Edit parts" in texts(), "back returns to the editor"); back(); time.sleep(1); shot("replaced")
+    t = texts(); check("Edit Again" in t and "Edit Mine" not in t, "the edit replaces the earlier version")
+    sh("root"); time.sleep(5); sh("wait-for-device"); say(sh("shell", "ls -la /data/data/%s/files/items" % P).decode())
+    sh("shell", "rm /data/data/%s/files/items/*.json" % P); tap("Edit Again"); edited("a face without a draft opens too"); shot("older-face"); back(); time.sleep(1)
+    check("Edit Again" in texts(), "back leaves it as it was")
+    tap("Sort and layout"); time.sleep(1); tap("3"); back(); time.sleep(1); shot("items-3"); check("Edit Again" in texts() and "Remove Again" in texts(), "three per row has both icons")
+    settings(); tap("Dark"); tap("Back"); time.sleep(1); shot("items-3-dark")
+    tap("Gallery"); time.sleep(2); shot("gallery-plain"); check(not any(t.startswith("Edit ") for t in texts()), "gallery has no edit icons")
+def block_clock(path):
+    """A light face with big angular digits, which text recognition fails to read."""
+    from PIL import Image, ImageDraw
+    im = Image.new("RGB", (466, 466), "white"); d = ImageDraw.Draw(im); x = 100
+    d.ellipse([4, 4, 461, 461], outline="black", width=14); d.rectangle([60, 140, 400, 270], outline="gray", width=2)
+    bars = {"a": (0, 0, 51, 14), "g": (0, 32, 51, 46), "d": (0, 65, 51, 79), "b": (37, 0, 51, 44), "c": (37, 35, 51, 79), "f": (0, 0, 14, 44), "e": (0, 35, 14, 79)}
+    for c in "10:26":
+        if c == ":": d.rectangle([x, 188, x + 15, 203], fill="black"); d.rectangle([x, 222, x + 15, 237], fill="black"); x += 28; continue
+        for b in {"0": "abcdef", "1": "bc", "2": "abged", "6": "acdefg"}[c]: l, t, r, e = bars[b]; d.rectangle([x + l, 165 + t, x + r, 165 + e], fill="black")
+        x += 62
+    d.text((190, 95), "FRI 18 DEC", fill="black", font_size=20); d.text((150, 300), "49%", fill="black", font_size=24); d.text((250, 300), "1,979", fill="black", font_size=24)
+    im.save(path)
+def panel_face(path):
+    """A panel face like the ones people pick: small values with labels, icons and three kinds of progress bar, slightly blurred."""
+    import urllib.request, math
+    from PIL import Image, ImageDraw, ImageFont, ImageFilter
+    if not os.path.exists("cp.ttf"): urllib.request.urlretrieve("https://raw.githubusercontent.com/google/fonts/main/ofl/chakrapetch/ChakraPetch-Bold.ttf", "cp.ttf")
+    S = 972; im = Image.new("RGB", (S, S), "black"); d = ImageDraw.Draw(im)
+    ink, line, pale, hot = (38, 34, 30), (196, 198, 202), (221, 222, 225), (250, 92, 18)
+    F = lambda size: ImageFont.truetype("cp.ttf", size)
+    def text(s, box, color=ink):  # fits the text's own height and left edge into the box
+        size = 10
+        while True:
+            l, t, r, b = d.textbbox((0, 0), s.replace(",", ""), font=F(size))
+            if b - t >= box[3] - box[1]: break
+            size += 1
+        d.text((box[0] - l, box[1] - t), s, font=F(size), fill=color)
+    d.ellipse([10, 10, 962, 962], fill=(28, 28, 28)); d.ellipse([42, 36, 938, 932], fill=(246, 247, 250)); cx, cy = 490, 484
+    for i in range(120):
+        a = i * math.pi / 60; r = 412 if i % 10 == 0 else 420
+        d.line([cx + 438 * math.sin(a), cy - 438 * math.cos(a), cx + r * math.sin(a), cy - r * math.cos(a)], fill="black", width=7 if i % 10 == 0 else 3)
+    d.ellipse([cx - 403, cy - 403, cx + 403, cy + 403], outline=line, width=2); d.arc([cx - 404, cy - 404, cx + 404, cy + 404], -90, 0, fill=hot, width=4)
+    d.rectangle([143, 285, 838, 575], outline=line, width=2); d.rectangle([318, 575, 664, 836], outline=line, width=2); d.line([100, 707, 880, 707], fill=line, width=2)
+    text("FRI", (360, 217, 432, 252)); text("18", (455, 217, 503, 252)); text("DEC", (528, 217, 624, 252)); text("10:26", (217, 345, 797, 515))
+    text("60", (168, 610, 230, 646)); text("BPM", (242, 632, 281, 645)); text("HEART RATE", (166, 667, 278, 680), (150, 152, 156))
+    text("49%", (342, 610, 450, 646)); text("20°", (690, 610, 765, 646)); text("WEATHER", (687, 665, 775, 678), (150, 152, 156))
+    text("1,979", (342, 740, 462, 776)); text("STEPS", (341, 796, 399, 809), (150, 152, 156))
+    d.rectangle([608, 600, 638, 616], outline=ink, width=3); [d.rectangle([613 + 6 * i, 605, 615 + 6 * i, 611], fill=ink) for i in range(3)]
+    d.polygon([(285, 620), (274, 609), (275, 601), (282, 600), (285, 604), (289, 600), (296, 601), (296, 609)], outline=ink)
+    for i in range(14): d.rounded_rectangle([340 + 22 * i, 663, 356 + 22 * i, 684], 2, fill=hot if i < 7 else pale)
+    for j in range(6):
+        for i in range(6): d.rectangle([564 + 14.5 * i, 803 - 14.5 * j, 572 + 14.5 * i, 811 - 14.5 * j], fill=hot if j == 0 or (j == 1 and i == 0) else pale)
+    im.resize((466, 466), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.5)).resize((S, S), Image.BICUBIC).save(path)
+def sports_face(path):
+    """A dark sports face with a two-tone clock, small values with captions, a second time zone and battery dots on a curve."""
+    import urllib.request, math
+    from PIL import Image, ImageDraw, ImageFont, ImageFilter
+    for name, at in (("na.ttf", "newamsterdam/NewAmsterdam-Regular.ttf"), ("sg.ttf", "specialgothiccondensedone/SpecialGothicCondensedOne-Regular.ttf")):
+        if not os.path.exists(name): urllib.request.urlretrieve("https://raw.githubusercontent.com/google/fonts/main/ofl/" + at, name)
+    S = 932; im = Image.new("RGB", (S, S), (32, 32, 32)); d = ImageDraw.Draw(im); d.ellipse([0, 0, S - 1, S - 1], fill=(14, 14, 14))
+    grey, white, hot = (165, 165, 165), (222, 222, 222), (205, 112, 28)
+    def text(s, x, y, h, color, font="na.ttf", to=d):
+        size = 10
+        while True:
+            f = ImageFont.truetype(font, size); l, t, r, b = f.getbbox("0" if s[0].isdigit() else s)
+            if b - t >= h: break
+            size += 1
+        to.text((x - f.getbbox(s)[0], y - t), s, font=f, fill=color); return x + f.getbbox(s)[2] - f.getbbox(s)[0]
+    for i in range(60):
+        a = i * math.pi / 30; r = 430 if i % 5 else 415
+        d.line([S / 2 + 455 * math.sin(a), S / 2 - 455 * math.cos(a), S / 2 + r * math.sin(a), S / 2 - r * math.cos(a)], fill=white, width=4 if i % 5 else 16)
+    text("KM", 302, 118, 26, hot, "sg.ttf"); text("6.5", 370, 106, 36, grey); d.rectangle([463, 95, 466, 146], fill=hot); text("4", 524, 106, 36, grey); text("MI", 588, 118, 26, hot, "sg.ttf")
+    text("8523", 392, 176, 62, grey); text("STEPS", 426, 258, 26, hot, "sg.ttf"); text("LON", 670, 177, 26, hot, "sg.ttf"); text("18:49", 172, 230, 48, white); text("10:09", 646, 230, 48, white)
+    mask = Image.new("L", (S, S)); m = ImageDraw.Draw(mask)
+    for s, x in (("1", 110), ("0", 222), ("0", 498), ("9", 690)): text(s, x, 306, 318, 255, to=m)
+    m.rounded_rectangle([412, 404, 458, 454], 6, fill=255); m.rounded_rectangle([412, 476, 458, 528], 6, fill=255)
+    tones = Image.new("RGB", (S, S)); t = ImageDraw.Draw(tones)
+    for y in range(S):
+        k = (y - 306) / 102 if y < 408 else (y - 408) / 216; k = min(1, max(0, k)); a, b = (((255, 98, 25), (255, 150, 92)) if y < 408 else ((150, 60, 0), (255, 85, 0)))
+        t.line([0, y, S, y], fill=tuple(int(p + (q - p) * k) for p, q in zip(a, b)))
+    im.paste(tones, mask=mask); text("AM", 414, 334, 34, white, "sg.ttf")
+    text("WED", 248, 656, 38, white, "sg.ttf"); text("28", 428, 644, 62, white); text("FEB", 602, 656, 38, white, "sg.ttf"); d.rectangle([372, 672, 402, 678], fill=hot); d.rectangle([528, 672, 558, 678], fill=hot)
+    d.polygon([(470, 726), (448, 762), (464, 762), (462, 788), (484, 750), (468, 750)], fill=hot)
+    for i in range(10):
+        a = math.radians(209 - 6.45 * i); x, y = S / 2 + 372 * math.sin(a), S / 2 - 372 * math.cos(a)
+        d.ellipse([x - 15, y - 15, x + 15, y + 15], outline=(100, 100, 100), width=4, fill=(100, 100, 100) if i < 7 else None)
+    im.filter(ImageFilter.GaussianBlur(1.2)).save(path)
+def figure_face(path):
+    """A drawn figure whose arms show ten past ten, on a dial with numerals and a date."""
+    import math
+    from PIL import Image, ImageDraw, ImageFont
+    S = 1864; k = 4; im = Image.new("RGB", (S, S), "black"); d = ImageDraw.Draw(im); c = 233
+    for r in range(200, 0, -1): v = int(120 * (1 - r / 200)); d.ellipse([(c - r) * k, (c - r) * k, (c + r) * k, (c + r) * k], fill=(v, v, v))
+    F = lambda n: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", n * k)
+    for i in range(1, 13): a = math.radians(i * 30); d.text(((c + 176 * math.sin(a)) * k, (c - 176 * math.cos(a)) * k), str(i), font=F(32), fill=(245, 235, 215), anchor="mm")
+    for i in range(60):
+        a = math.radians(i * 6); d.line([((c + r * math.sin(a)) * k, (c - r * math.cos(a)) * k) for r in (204, 216)], fill="white" if i % 5 == 0 else "gray", width=(4 if i % 5 == 0 else 2) * k)
+    d.text((282 * k, 233 * k), "MON, FEB 17", font=F(13), fill="white", anchor="lm")
+    def dot(x, y, r, f): d.ellipse([(x - r) * k, (y - r) * k, (x + r) * k, (y + r) * k], fill=f)
+    def stroke(points, w, f):
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            n = int(max(abs(x1 - x0), abs(y1 - y0)) * 2) + 1
+            for i in range(n + 1): dot(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w / 2, f)
+    for s in (-1, 1):
+        q = [((1-t)**2*20 + 2*t*(1-t)*60 + t*t*88, (1-t)**2*225 + 2*t*(1-t)*222 + t*t*200) for t in [i / 20 for i in range(21)]]
+        stroke([(c + s * x, y) for x, y in q], 15, "black")
+        for grow, f in ((3, "black"), (0, "white")): dot(c + s * 98, 187, 21 + grow, f); stroke([(c + s * 98, 180), (c + s * 128, 155)], 11 + 2 * grow, f)
+    def oval(x, y, w, h, f):
+        for g, col in ((3, "black"), (0, f)): d.ellipse([(x - g) * k, (y - g) * k, (x + w + g) * k, (y + h + g) * k], fill=col)
+    oval(195, 200, 76, 110, (208, 40, 40)); oval(188, 115, 90, 95, (240, 200, 144)); oval(165, 330, 62, 32, (240, 184, 48)); oval(239, 330, 62, 32, (240, 184, 48))
+    for x in (205, 238): d.rectangle([x * k, 290 * k, (x + 24) * k, 338 * k], fill=(128, 72, 32))
+    for x in (215, 251): oval(x - 7, 140, 14, 22, "white"); dot(x, 155, 5, "black")
+    im.resize((932, 932), Image.LANCZOS).save(path)
+def twist(cx, cy, r, start, turn, grow=1.0):
+    """Two fingers opposite each other, turning by some degrees."""
+    import math
+    dev = re.search(r"add device \d+: (\S+)\n\s+name:\s+\"virtio_input_multi_touch_1\"", sh("shell", "getevent", "-p").decode()).group(1)
+    L = []; ev = lambda t, c, v: L.append(f"sendevent {dev} {t} {c} {v}")
+    def put(slot, a, rr): x = cx + rr * math.sin(math.radians(a)); y = cy - rr * math.cos(math.radians(a)); ev(3, 47, slot); ev(3, 53, int(x / 1080 * 32767)); ev(3, 54, int(y / 2340 * 32767))
+    for slot in (0, 1): ev(3, 47, slot); ev(3, 57, slot + 5); put(slot, start + 180 * slot, r); ev(3, 58, 50)
+    ev(1, 330, 1); ev(0, 0, 0)
+    for i in range(1, 21):
+        for slot in (0, 1): put(slot, start + 180 * slot + turn * i / 20, r * (1 + (grow - 1) * i / 20))
+        ev(0, 0, 0)
+    for slot in (0, 1): ev(3, 47, slot); ev(3, 57, -1)
+    ev(1, 330, 0); ev(0, 0, 0)
+    open("t.sh", "w").write("\n".join(L)); sh("push", "t.sh", "/data/local/tmp/t.sh"); say("twist", sh("shell", "sh", "/data/local/tmp/t.sh").decode()[-200:]); time.sleep(1)
+if PART in ("make", "clock", "panel", "figure", "sports"):
+    for _ in range(14): sh("shell", "input", "swipe", "540", "700", "540", "1900", "200")
+    time.sleep(1)
+    sh("shell", "rm", "-rf", "/sdcard/Pictures/AmazWatch")  # so the newest picture is the face, not the QR code
+    if PART == "clock": block_clock("clock.png"); sh("push", "clock.png", "/sdcard/Pictures/face.png")
+    elif PART == "figure": sh("root"); time.sleep(5); sh("wait-for-device"); figure_face("figure.png"); sh("push", "figure.png", "/sdcard/Pictures/face.png")
+    elif PART == "sports": sports_face("sports.png"); sh("push", "sports.png", "/sdcard/Pictures/face.png")
+    elif PART == "panel": panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
+    else: sh("push", "sample/preview.png", "/sdcard/Pictures/face.png")
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
+    tap("Create"); shot("create"); tap("Choose image or GIF"); time.sleep(4); shot("picker")
+    m = [n for n in re.findall(r"<node[^>]*>", dump()) if re.search(r'content-desc="(Photo|Media|Screenshot)[^"]* (on|taken)', n)]
+    if not m: say("FAIL picker", dump()[:6000]); sys.exit(1)
+    x = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m[0]).groups()))
+    sh("shell", "input", "tap", str((x[0] + x[2]) // 2), str((x[1] + x[3]) // 2)); time.sleep(2)
+    check(wait("Detect parts"), "picked picture opens in crop")
+    sh("shell", "input", "swipe", "300", "900", "480", "1000", "500"); time.sleep(1); shot("crop-moved")
+    if PART == "figure":
+        tap("Reset"); y = find("Drag, pinch or twist")[1] + 480
+        twist(540, y, 200, 45, 40, 1.4); shot("twist-on")
+        tap("Reset"); tap("Rotate when pinching"); check("Drag or pinch" in texts(), "switch turns twisting off")
+        twist(540, y, 200, 45, 40, 1.4); shot("twist-off")
+    settings(); tap("Dark"); shot("settings-over-crop"); tap("Back"); shot("crop-after-settings")
+    tap("Reset"); tap("Detect parts")
+    wait("Edit parts", 90)
+    for _ in range(90):
+        if not {"Detecting parts", "Matching fonts"} & set(texts()): break
+        time.sleep(1)
+    check(not {"Detecting parts", "Matching fonts"} & set(texts()), "detection finishes"); time.sleep(2); shot("edit")
+    say(sh("logcat", "-d", "-s", "AmazWatch").decode("utf8", "replace")[-3000:])
+    if PART == "panel":
+        t = texts(); say(t)
+        for part in ("Battery", "Heart rate", "Steps", "Temperature", "Weekday", "Month", "Day of month"): check(part not in t, part + " was found")
+        # Tap the battery bar, the dots and the ring: each must open as a progress bar. The picture starts 12 dp under the hint.
+        hint = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
+        top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', hint).group(1)) + 40
+        for name, x, y in (("battery bar", 54 + 420, top + 673), ("step dots", 54 + 603, top + 770), ("ring", 54 + 776, top + 198)):
+            sh("shell", "input", "tap", str(x), str(y)); time.sleep(2); t = texts(); shot(name.replace(" ", "-"))
+            check("Progress bar" in t, name + " is a progress bar")
+            sh("shell", "input", "tap", "70", str(top + 20)); time.sleep(1)
+    if PART == "figure":
+        t = texts(); say(t); check("Hands" not in t, "hands were found")
+        head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
+        top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
+        for name, x in (("Hour hand", 135), ("Minute hand", 331)):
+            sh("shell", "input", "tap", str(int(54 + x * 972 / 466)), str(int(top + 187 * 972 / 466))); time.sleep(2); shot(name.replace(" ", "-"))
+            t = texts(); check(name in t and any(x.startswith("Size ") for x in t), name + " is cut out")
+        sh("shell", "input", "tap", str(int(54 + 293 * 972 / 466)), str(int(top + 211 * 972 / 466))); time.sleep(2); check("Progress bar" not in texts(), "the sleeve is no progress bar")
+        for part, x in (("Hour hand", 135), ("Minute hand", 331)):
+            sh("shell", "input", "tap", str(int(54 + x * 972 / 466)), str(int(top + 187 * 972 / 466))); time.sleep(1); tap("Delete")
+        shot("no-hands"); check("Hands" in texts(), "both hands are deleted")
+        for part, flip in (("minute hand", 0), ("hour hand", 1)):
+            tap("Select " + part); time.sleep(4)
+            head = [n for n in re.findall(r"<node[^>]*>", dump()) if "Tap the hand" in n][0]
+            edge = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
+            def touch(x, y): sh("shell", "input", "tap", str(int(54 + (466 - x if flip else x) * 972 / 466)), str(int(edge + y * 972 / 466))); time.sleep(2)
+            touch(331, 187); shot("tapped-" + part[:4])
+            if not flip:
+                m = [n for n in re.findall(r"<node[^>]*>", dump()) if 'text="Tolerance ' in n][0]
+                y = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', m).group(1)) + 75
+                sh("shell", "input", "swipe", "340", str(y), "800", str(y), "600"); time.sleep(2); shot("tolerance"); check("Tolerance 32" not in texts(), "the slider sets the tolerance")
+                sh("shell", "input", "swipe", "800", str(y), "340", str(y), "600"); time.sleep(2)
+                tap("Undo"); shot("undone"); twist(540, edge + 480, 150, 45, 0, 2.0)
+                sh("shell", "input", "swipe", "800", str(edge + 400), "400", str(edge + 500), "500"); time.sleep(1); shot("zoomed-moved"); check("Undo" in texts(), "dragging moves the picture"); twist(540, edge + 480, 400, 45, 0, 0.2)
+                touch(290, 221); shot("tapped-arm"); tap("Remove"); touch(290, 221); shot("removed-arm"); tap("Add"); touch(352, 162); shot("tapped-again")
+            tap("Use as " + part); time.sleep(3); shot("used-" + part[:4]); t = texts(); check(part.capitalize() in t and any(x.startswith("Arm ") for x in t), "selected " + part + " is cut out")
+        up(); up(); up()
+        tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); shot("install")
+        crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"); check(P not in crash, "no crash logged"); say("ALL PASSED"); sys.exit(0)
+    t = texts(); check("Digital time" not in t, "the clock was found, so it is not offered under Add")
+    if PART != "make": check("Hands" in t, "no hands were invented on a digital face")
+    if not find("Build watch face"): sh("shell", "input", "swipe", "540", "1800", "540", "700", "400")
+    if PART == "sports":
+        t = texts(); say(t)
+        for part in ("Digital time", "Battery", "Steps", "Weekday", "Month", "Day of month", "AM or PM", "Kilometers", "Miles", "Sunset", "Second time zone"): say("PASS" if part not in t or part == "Battery" else "FAIL", part + " was found")
+        head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
+        top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
+        def touch(x, y): sh("shell", "input", "tap", str(int(54 + x * 972 / 466)), str(int(top + y * 972 / 466))); time.sleep(2)
+        touch(233, 395); shot("battery-dots"); check("Progress bar" in texts(), "the dots are a progress bar")
+        touch(354, 127); shot("second-time"); check("Second time zone" in texts() and "London" in texts(), "the second time is that of London")
+        touch(120, 240); shot("clock"); check("Digital time" in texts(), "the clock is selected")
+        tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("preview"); back()
+    tap("Build watch face")
+    check(wait("Install over Bluetooth", 90), "watch face builds"); shot("install")
+    if PART == "panel":  # what the watch gets
+        tap("Save and open Zepp"); time.sleep(2)
+        sh("shell", "am", "start", "-n", f"{P}/.MainActivity"); time.sleep(2)
+    if PART != "make": say("ALL PASSED"); sys.exit(0)
+    tap("Install over Bluetooth"); tap("Allow"); time.sleep(3); shot("bluetooth")
+    check(any("found" in t or "Turn on Bluetooth" in t for t in texts()), "explains that no watch is connected")
+    up(); up(); up(); settings(); tap("Light"); shot("settings-from-install"); tap("Back")
+    check("Made by you" in texts(), "returns to Install")
+    def qr():
+        names = sorted(sh("shell", "ls", "/sdcard/Pictures/AmazWatch").decode().split())
+        say("gallery", names)
+        sh("pull", "/sdcard/Pictures/AmazWatch/" + names[-1], "qr.png")
+        return subprocess.run(["zbarimg", "-q", "--raw", "qr.png"], capture_output=True, text=True).stdout.strip(), len(names)
+    tap("Save and open Zepp"); shot("saved")
+    link, _ = qr(); say(link)
+    check(link.startswith("zpkd1://127.0.0.1:"), "QR code holds the local link")
+    sh("shell", "input", "keyevent", "3"); time.sleep(75)
+    port, path = re.match(r"zpkd1://127.0.0.1:(\d+)(/.*)", link).groups()
+    sh("forward", "tcp:9000", "tcp:" + port)
+    r = subprocess.run(["curl", "-sS", "-o", "local.zpk", "-w", "%{http_code}", "http://127.0.0.1:9000" + path + "?x=1"], capture_output=True, text=True); say(r.stdout, r.stderr)
+    check(r.stdout == "200" and subprocess.run(["unzip", "-tq", "local.zpk"]).returncode == 0, "face downloads while the app is in the background")
+    sh("shell", "am", "start", "-n", f"{P}/.MainActivity"); time.sleep(2); sh("shell", "input", "swipe", "540", "1800", "540", "1000", "400"); time.sleep(1); shot("after-download")
+    check(any("Zepp has the face" in t for t in texts()), "app reports the download")
+    tap("Use online link")
+    ok = False
+    for _ in range(40):
+        t = texts()
+        if any("Online link ready" in x for x in t): ok = True; break
+        if any("file host" in x for x in t): break
+        time.sleep(1)
+    shot("online"); say("ONLINE", ok, texts())
+    if ok:
+        for _ in range(4): sh("shell", "input", "swipe", "540", "900", "540", "1800", "200")
+        tap("Save and open Zepp"); link, count = qr(); say(link)
+        check(count == 1, "older QR code was replaced")
+        r = subprocess.run(["curl", "-sSL", "-o", "online.zpk", "-w", "%{http_code}", link.replace("zpkd1://", "https://")], capture_output=True, text=True); say(r.stdout, r.stderr)
+        check(open("online.zpk", "rb").read() == open("local.zpk", "rb").read(), "online link returns the same face")
+    check(ok, "online link is made")
+    tap("Remove from My Faces"); tap("Add to My Faces"); tap("More options"); shot("other")
+    for _ in range(3): back()
+    tap("My Faces"); shot("made-item"); check("Made by you" in texts(), "made face is in My Faces after Zepp fetched it")
+    sh("shell", "am", "force-stop", P); sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity"); wait("My Faces"); time.sleep(4); tap("My Faces"); time.sleep(1)
+    name = [t for t in texts() if t.startswith("Edit ")][0]; tap(name); check(wait("Edit parts"), "made face opens in the editor"); time.sleep(2); shot("made-edit")
+    tap("Build watch face"); check(wait("Install over Bluetooth", 90), "made face builds again"); shot("made-rebuilt")
+def art():
+    """The user's own images: a dial, two hands, a small GIF with see-through parts and a wide GIF scene."""
+    import math
+    from PIL import Image, ImageDraw, ImageFont
+    F = lambda n: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", n)
+    dial = Image.new("RGB", (900, 900), (24, 60, 70)); d = ImageDraw.Draw(dial)
+    for i in range(1, 13): a = math.radians(i * 30); d.text((450 + 370 * math.sin(a), 450 - 370 * math.cos(a)), str(i), font=F(70), fill=(250, 240, 215), anchor="mm")
+    dial.save("dial.png")
+    hour = Image.new("RGB", (200, 600), "white"); d = ImageDraw.Draw(hour); d.polygon([(100, 20), (150, 200), (120, 580), (80, 580), (50, 200)], fill=(210, 40, 40)); hour.save("hour.jpg", quality=92)
+    minute = Image.new("RGBA", (800, 120), (0, 0, 0, 0)); d = ImageDraw.Draw(minute); d.polygon([(790, 60), (600, 10), (20, 45), (20, 75), (600, 110)], fill=(250, 200, 60, 255)); minute.save("minute.png")
+    balls = []
+    for i in range(12):
+        im = Image.new("RGBA", (240, 240), (0, 0, 0, 0)); d = ImageDraw.Draw(im); a = i * math.pi / 6; x, y = 120 + 70 * math.sin(a), 120 - 70 * math.cos(a)
+        d.ellipse([20, 20, 220, 220], outline=(90, 220, 130, 255), width=12); d.ellipse([x - 34, y - 34, x + 34, y + 34], fill=(230, 90, 230, 255)); balls.append(im)
+    balls[0].save("ball.gif", save_all=True, append_images=balls[1:], duration=100, loop=0, disposal=2)
+    scene = []
+    for i in range(24):
+        im = Image.new("RGB", (640, 480), (30, 40, 90)); d = ImageDraw.Draw(im)
+        for y in range(300, 480): d.line([0, y, 640, y], fill=(20, 90 + (y - 300) // 3, 60))
+        d.ellipse([110 + i * 15, 250 - int(110 * abs(math.sin(i * math.pi / 12))), 190 + i * 15, 330 - int(110 * abs(math.sin(i * math.pi / 12)))], fill=(250, 150, 40)); scene.append(im)
+    scene[0].save("scene.gif", save_all=True, append_images=scene[1:], duration=80, loop=0)
+    files = ["scene.gif", "ball.gif", "minute.png", "hour.jpg", "dial.png"]  # the picker shows the newest first
+    for i, f in enumerate(files[::-1]):
+        sh("push", f, "/sdcard/Pictures/" + f); sh("shell", "touch", "-t", "2026122%d1200" % (5 - i), "/sdcard/Pictures/" + f)
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
+    return files[::-1]
+def choose(files, name):
+    time.sleep(3); m = [n for n in re.findall(r"<node[^>]*>", dump()) if re.search(r'content-desc="(Photo|Media|Screenshot|GIF|Image)[^"]* (on|taken)', n)]
+    say("picker", [re.search(r'content-desc="([^"]*)"', n).group(1) for n in m])
+    x = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m[files.index(name)]).groups()))
+    sh("shell", "input", "tap", str((x[0] + x[2]) // 2), str((x[1] + x[3]) // 2)); time.sleep(4)
+def moving(what):
+    from PIL import Image, ImageChops; import io
+    a, b = [Image.open(io.BytesIO(sh("exec-out", "screencap", "-p"))).convert("RGB").crop((0, 300, 1080, 1500)) for _ in range(2)]
+    check(ImageChops.difference(a, b).getbbox() is not None, what)
+def package(tag):
+    """Fetches the face through the local link in the QR code."""
+    import zipfile, io
+    for _ in range(6):
+        open("q.png", "wb").write(sh("exec-out", "screencap", "-p"))
+        link = subprocess.run(["zbarimg", "-q", "--raw", "q.png"], capture_output=True, text=True).stdout.strip()
+        if link: break
+        sh("shell", "input", "swipe", "540", "1700", "540", "1100", "300"); time.sleep(1)
+    port, path = re.match(r"zpkd1://127.0.0.1:(\d+)(/.*)", link).groups(); sh("forward", "tcp:9000", "tcp:" + port)
+    data = subprocess.run(["curl", "-sS", "http://127.0.0.1:9000" + path], capture_output=True).stdout; open(f"shots/{tag}.zpk", "wb").write(data)
+    z = zipfile.ZipFile(io.BytesIO(zipfile.ZipFile(io.BytesIO(data)).read("device.zip"))); say(tag, len(data), [n for n in z.namelist() if "assets" in n])
+    return z.namelist(), z.read("watchface/index.js").decode()
+def top_of_page():
+    for _ in range(4): sh("shell", "input", "swipe", "15", "900", "15", "1900", "200")  # beside the picture, which takes drags itself
+    time.sleep(1)
+def layers(): return [t for t in texts() if t.startswith("Move ") and t.endswith(" up")]
+def add(label):
+    """Taps a chip under "Add hand image" or "Add image"; the panel above them can have the same words."""
+    for i in range(8):
+        nodes = re.findall(r"<node[^>]*>", dump()); at = [k for k, n in enumerate(nodes) if 'text="Add hand image"' in n]
+        for node in nodes[at[0]:] if at else []:
+            b = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups()))
+            if f'text="{label}"' in node and b[3] > b[1] and b[3] < 2250: sh("shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); time.sleep(2); say("added", label); return
+        sh("shell", "input", "swipe", "15", "1800", "15", "1200", "400"); time.sleep(1)
+    shot("missing"); say("FAIL: not found", label, texts()); sys.exit(1)
+def title(): t = texts(); return t[t.index("Use as") - 3:t.index("Use as")] if "Use as" in t else []
+if PART == "hands":
+    files = art(); tap("Create"); tap("Start empty"); time.sleep(2); shot("empty"); check("Add hand image" in texts(), "hand images have their own place")
+    add("Background"); choose(files, "dial.png"); tap("Use as background"); time.sleep(3)
+    add("Image or GIF"); choose(files, "hour.jpg"); shot("image"); check("Image 1" in texts() and "Use as" in texts(), "an image can be used as a hand")
+    tap("Hour hand"); time.sleep(4); shot("image-to-hour"); check("Hour hand" in title(), "image became the hour hand")
+    tap("Layers"); time.sleep(1); check(layers() == ["Move Hour hand up"], "the image itself is gone"); back()
+    tap("Minute hand"); time.sleep(3); shot("hour-to-minute"); check("Minute hand" in title(), "picture moved to the minute hand")
+    top_of_page(); tap("Layers"); time.sleep(1); check(layers() == ["Move Minute hand up"], "only the minute hand is left"); back()
+    top_of_page(); tap("Image"); time.sleep(3); shot("hand-to-image"); check("Image 1" in texts(), "hand became an image again")
+    tap("Minute hand"); time.sleep(4); top_of_page()
+    add("Hour hand"); choose(files, "minute.png"); shot("both"); check("Hour hand" in title(), "hand image is added directly"); top_of_page()
+    tap("Minute hand"); time.sleep(3); shot("swapped"); tap("Layers"); time.sleep(1); check(len(layers()) == 2, "both hands are still there after a swap"); back()
+    top_of_page(); add("Image or GIF"); choose(files, "ball.gif"); shot("gif"); tap("Second hand"); time.sleep(5); shot("gif-to-second"); check("Second hand" in title(), "a GIF can be a hand")
+    for _ in range(5): sh("shell", "input", "swipe", "15", "1900", "15", "900", "300")
+    time.sleep(1); shot("editor-end"); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install")
+    names, script = package("hands"); check(all(f"assets/hand_{h}.png" in names for h in ("hour", "minute", "second")), "face holds all three hands"); check("IMG_ANIM" not in script, "no image is left behind")
+if PART == "zero":
+    files = art(); tap("Create"); tap("Start empty"); time.sleep(2); tap("Digital time"); time.sleep(3); top_of_page(); shot("with-zero"); check("Leading zero" in texts(), "the time has a leading zero switch")
+    tap("Leading zero"); time.sleep(3); top_of_page(); shot("without-zero")
+    for _ in range(4): sh("shell", "input", "swipe", "15", "1900", "15", "900", "300")
+    tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install")
+    names, script = package("zero"); check(script.count("hour_zero: 0") == 2 and "hour_zero: 1" not in script and "align.RIGHT" in script, "the watch leaves the zero out")
+    top_of_page(); [down() for _ in range(3)]
+    tap("Remove from My Faces" if find("Remove from My Faces") else "Add to My Faces"); time.sleep(1)
+    if "Add to My Faces" in texts(): tap("Add to My Faces")
+    sh("shell", "am", "force-stop", P); start(); tap("My Faces"); time.sleep(1); tap("Edit My face"); check(wait("Edit parts", 60), "face opens again"); time.sleep(4); shot("reopened")
+    head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]; top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
+    sh("shell", "input", "tap", "540", str(top + 470)); time.sleep(2); shot("reopened-time")
+    check(re.search(r'checked="false"', [n for n in re.findall(r"<node[^>]*>", dump()) if 'checkable="true"' in n][0]) is not None, "the zero stays off after reopening")
+if PART == "layers":
+    files = art(); tap("Create"); shot("create"); tap("Start empty"); time.sleep(2); shot("empty"); check("Edit parts" in texts(), "starts without a screenshot")
+    add("Background"); choose(files, "dial.png"); shot("fit-background"); tap("Use as background"); time.sleep(3); shot("background")
+    add("Hour hand"); choose(files, "hour.jpg"); shot("hour"); down(); down(); shot("hour-end"); check("Remove background" in texts(), "a photo of a hand can lose its background"); top_of_page()
+    add("Minute hand"); choose(files, "minute.png"); shot("minute"); down(); down(); check("Turn 90°" in texts(), "a hand can be turned"); top_of_page()
+    add("Image or GIF"); choose(files, "ball.gif"); shot("gif"); check(any(t == "GIF 1" for t in texts()), "GIF is added"); moving("GIF moves in the editor")
+    tap("Layers"); time.sleep(1); shot("layers"); check(layers()[0] == "Move GIF 1 up", "GIF is on top")
+    tap("Move GIF 1 down"); tap("Move GIF 1 down"); time.sleep(1); shot("layers-moved"); check(layers()[-1] == "Move GIF 1 up", "GIF is under both hands"); back()
+    top_of_page(); head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
+    top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
+    sh("shell", "input", "swipe", "540", str(top + 330), "540", str(top + 580), "600"); time.sleep(1); shot("gif-dragged")
+    for _ in range(3): sh("shell", "input", "swipe", "540", "1900", "540", "900", "300")
+    shot("editor-end"); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install"); moving("preview moves")
+    names, script = package("layers"); check("assets/anim/image1_11.png" in names and "assets/hand_hour.png" in names, "face holds the GIF and the hands")
+    check(0 < script.index("IMG_ANIM") < script.index("hand_hour.png") < script.index("hand_minute.png"), "layers keep their order on the watch")
+    top_of_page(); [down() for _ in range(3)]
+    tap("Remove from My Faces" if find("Remove from My Faces") else "Add to My Faces"); time.sleep(1)
+    if "Add to My Faces" in texts(): tap("Add to My Faces")
+    sh("shell", "am", "force-stop", P); start(); tap("My Faces"); time.sleep(1); tap("Edit My face"); check(wait("Edit parts", 60), "face opens again"); time.sleep(4); shot("reopened"); moving("GIF still moves")
+    tap("Layers"); time.sleep(1); check(layers()[-1] == "Move GIF 1 up", "layer order is kept"); shot("reopened-layers")
+if PART == "gif":
+    files = art(); tap("Create"); tap("Choose image or GIF"); choose(files, "scene.gif"); check(wait("Detect parts"), "GIF opens in crop"); shot("crop"); moving("GIF moves while cropping")
+    tap("Detect parts"); check(wait("Digital time", 90), "editor opens")
+    for _ in range(30):  # finding parts can take longer on a slow emulator
+        if not any(t.startswith(("Detecting", "Matching")) for t in texts()): break
+        time.sleep(3)
+    shot("edit"); check("Digital time" in texts(), "time is added"); moving("background moves in the editor")
+    tap("Layers"); time.sleep(1); shot("layers"); back(); top_of_page()
+    tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install"); moving("preview moves")
+    names, script = package("gif"); check(sum("assets/anim/bg_" in n for n in names) >= 20 and "IMG_ANIM" in script, "face holds the animation")
+def canvas_shots(name, gaps):
+    """Screenshots only, close together; reading the page in between would take seconds."""
+    global n
+    out = []
+    for g in gaps:
+        time.sleep(g); n += 1; f = f"shots/{n:02d}-{name}.png"; open(f, "wb").write(sh("exec-out", "screencap", "-p")); out.append(f)
+    say(name, out); return out
+def differ(files):
+    from PIL import Image, ImageChops
+    a, b = [Image.open(f).convert("RGB").crop((0, 300, 1080, 2100)) for f in files[-2:]]
+    return ImageChops.difference(a, b).getbbox() is not None
+def set_clock():
+    sh("root"); time.sleep(5); sh("wait-for-device"); sh("shell", "settings", "put", "global", "auto_time", "0"); sh("shell", "setprop", "persist.sys.timezone", "GMT"); sh("shell", "date", "010315072027.00"); say(sh("shell", "date"))
+def try_preview(tag):
+    check(differ(canvas_shots(tag + "-now", (0, 2.2))), "the clock runs")
+    tap("Fast forward"); check("Stop" in texts(), "fast forward can be stopped"); check(differ(canvas_shots(tag + "-fast", (0, 0.5, 0.5, 0.5))), "the hands race")
+    tap("Stop"); shot(tag + "-stopped"); check("Fast forward" in texts(), "back at the current time")
+def add_value(label):
+    """The chips for values run off the right edge."""
+    for _ in range(12):
+        p = find("Add")
+        if p and p[1] < 1900: break
+        sh("shell", "input", "swipe", "15", "1800", "15", "1200", "400"); time.sleep(1)
+    row = p[1] + 133  # the chips under that title
+    for _ in range(6):
+        q = find(label)
+        if q and abs(q[1] - row) < 60 and q[0] < 1000: sh("shell", "input", "tap", str(q[0]), str(q[1])); time.sleep(3); say("added", label); return
+        sh("shell", "input", "swipe", "900", str(row), "400", str(row), "400"); time.sleep(1)
+    shot("missing"); say("FAIL: not found", label, texts()); sys.exit(1)
+def to_build():
+    for _ in range(6): sh("shell", "input", "swipe", "15", "1900", "15", "900", "300")
+    tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(2)
+if PART == "live":
+    files = art(); set_clock(); sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Start empty"); time.sleep(2)
+    add("Background"); choose(files, "dial.png"); tap("Use as background"); time.sleep(3)
+    add("Hour hand"); choose(files, "hour.jpg"); top_of_page(); add("Minute hand"); choose(files, "minute.png"); top_of_page()
+    add("Image or GIF"); choose(files, "ball.gif"); top_of_page();
+    for label in ("Digital time", "Day of month", "Weekday"): add_value(label); top_of_page()
+    shot("editor"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); try_preview("sheet")
+    back(); check("Edit parts" in texts() and "Fast forward" not in texts(), "preview closes and the editor stays"); shot("closed")
+    to_build(); shot("install"); try_preview("install")
+    for _ in range(3): down()
+    tap("Remove from My Faces" if find("Remove from My Faces") else "Add to My Faces"); time.sleep(1)
+    if "Add to My Faces" in texts(): tap("Add to My Faces")
+    sh("shell", "am", "force-stop", P); start(); tap("My Faces"); time.sleep(1); tap("My face"); check(wait("Fast forward", 60), "a saved face runs too"); time.sleep(1); try_preview("item")
+    back(); tap("Gallery"); time.sleep(4); first = [t for t in texts() if t in known][0]; tap(first); check(wait("Install over Bluetooth", 60), "gallery face opens"); shot("gallery-face"); check("Fast forward" not in texts(), "a gallery face stays a picture")
+if PART == "livepanel":
+    set_clock(); panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
+    sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose(["face.png"], "face.png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); wait("Edit parts", 90)
+    for _ in range(90):
+        if not {"Detecting parts", "Matching fonts"} & set(texts()): break
+        time.sleep(1)
+    shot("editor"); tap("Hands"); time.sleep(1); top_of_page(); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); try_preview("sheet")
+    back(); to_build(); shot("install"); try_preview("install")
+if PART in ("arms", "flip"):
+    from PIL import Image, ImageDraw
+    files = art(); S = 2
+    def arm(name, side):
+        """A bent black sleeve with a white glove, leaning as in a drawing."""
+        im = Image.new("RGBA", (300 * S, 240 * S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        q = [((1-t)**2*30 + 2*t*(1-t)*110 + t*t*165, (1-t)**2*205 + 2*t*(1-t)*205 + t*t*135) for t in [i / 40 for i in range(41)]]
+        for x, y in q: d.ellipse([(x - 13) * S, (y - 13) * S, (x + 13) * S, (y + 13) * S], fill="black")
+        for g, f in ((5, "black"), (0, "white")):
+            d.ellipse([(180 - 38 - g) * S, (105 - 38 - g) * S, (180 + 38 + g) * S, (105 + 38 + g) * S], fill=f); d.line([190 * S, 90 * S, 265 * S, 40 * S], fill=f, width=(22 + 2 * g) * S)
+            d.ellipse([(265 - 11 - g) * S, (40 - 11 - g) * S, (265 + 11 + g) * S, (40 + 11 + g) * S], fill=f)
+        (im if side > 0 else im.transpose(Image.FLIP_LEFT_RIGHT)).save(name)
+    arm("right.png", 1); arm("left.png", -1); frames = []
+    for i in range(4):  # an armless figure that taps its foot
+        im = Image.new("RGBA", (900, 900), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        for x in (400, 470): d.rectangle([x, 600, x + 40, 690], fill="black")
+        d.ellipse([310, 670, 445, 730], fill=(240, 220, 60, 255)); d.ellipse([465, 670 - 12 * i, 600, 730 - 12 * i], fill=(240, 220, 60, 255))
+        d.ellipse([360, 490, 560, 640], fill=(200, 30, 40, 255)); d.rectangle([395, 400, 510, 520], fill="black"); d.ellipse([320, 190, 580, 420], fill=(250, 240, 220, 255), outline="black", width=6)
+        for x in (400, 470): d.ellipse([x, 260, x + 30, 320], fill="black")
+        if PART == "flip": d.ellipse([540, 315, 640, 365], fill="black")  # a nose, to see which way it faces
+        frames.append(im)
+    frames[0].save("figure.gif", save_all=True, append_images=frames[1:], duration=150, loop=0, disposal=2)
+    names = ["left.png", "right.png", "figure.gif"]
+    for i, f in enumerate(names): sh("push", f, "/sdcard/Pictures/" + f); sh("shell", "touch", "-t", "2026122%d1200" % (8 - i), "/sdcard/Pictures/" + f)
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3); files = names + files
+    set_clock(); sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Start empty"); time.sleep(2)
+    add("Background"); choose(files, "dial.png"); tap("Use as background"); time.sleep(3)
+    add("Image or GIF"); choose(files, "figure.gif"); tap("Fill screen"); time.sleep(2); top_of_page()
+    add("Hour hand"); choose(files, "left.png"); shot("hour"); down(); check("Behind the head" in texts(), "the hour arm can go behind the head"); shot("hour-panel"); down(); check("Turn around" in texts() and "Turning point 100%" in texts(), "an arm turns on its end"); top_of_page()
+    add("Minute hand"); choose(files, "right.png"); shot("minute"); check("Behind the head" not in texts(), "the minute arm stays in front"); top_of_page()
+    tap("Layers"); time.sleep(1); tap("Move GIF 1 down"); tap("Move GIF 1 down"); time.sleep(1); check(layers()[-1] == "Move GIF 1 up", "the figure is under both arms"); back(); time.sleep(2); shot("editor")
+    if PART == "flip":
+        def switches():
+            """The flip switches: on, off, or missing."""
+            out = {}; nodes = re.findall(r"<node[^>]*>", dump())
+            for name in ("Flip from 12:00 to 6:00", "Flip background"):
+                for i, node in enumerate(nodes):
+                    if f'text="{name}"' in node:
+                        out[name] = next(('checked="true"' in m for m in nodes[i::-1] if 'checkable="true"' in m), None); break
+            say("switches", out); return out
+        def to_switch(label="Flip from 12:00 to 6:00"):
+            for _ in range(10):
+                p = find(label)
+                if p and p[1] < 2000: return
+                sh("shell", "input", "swipe", "15", "1700", "15", "1200", "400"); time.sleep(1)
+        def at(clock, tag):
+            sh("shell", "date", "0103" + clock[:4] + "2027." + (clock[4:] or "00")); top_of_page(); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(1); shot(tag); back(); time.sleep(1)
+        to_switch(); shot("switch-off"); check(switches() == {"Flip from 12:00 to 6:00": False}, "off to begin with")
+        at("1420", "off-1420")
+        to_switch(); tap("Flip from 12:00 to 6:00"); time.sleep(1); to_switch("Flip background"); shot("switch-on"); check(switches() == {"Flip from 12:00 to 6:00": True, "Flip background": False}, "the background stays by itself")
+        for clock in ("1420", "0220", "1020", "2220"): at(clock, "on-" + clock)
+        sh("shell", "date", "010317592027.40"); top_of_page(); tap("Preview"); wait("Fast forward", 60); shot("before-six"); time.sleep(20); shot("after-six")
+        tap("Fast forward"); canvas_shots("fast", (0, 3, 3, 3, 3)); tap("Stop"); back()
+        to_switch("Flip background"); tap("Flip background"); at("1420", "background-1420"); to_switch("Flip background"); tap("Flip background")
+        sh("shell", "date", "010314202027.00"); to_build(); shot("install")
+        names, script = package("flip"); check({"assets/hand_hour_flipped.png", "assets/hand_minute_flipped.png", "assets/head_flipped.png", "assets/anim/image1_flipped_3.png"} <= set(names) and "assets/bg_flipped.png" not in names, "the watch gets both sides")
+        check("today.hour % 12 < 6" in script and "MINUTEEND, flip" in script, "the watch turns them over by itself")
+        top_of_page(); [down() for _ in range(3)]
+        tap("Remove from My Faces" if find("Remove from My Faces") else "Add to My Faces"); time.sleep(1)
+        if "Add to My Faces" in texts(): tap("Add to My Faces")
+        sh("shell", "am", "force-stop", P); start(); tap("My Faces"); time.sleep(2); tap("Duplicate My face"); time.sleep(3); tap("Edit My face copy"); check(wait("Edit parts", 60), "a copy opens"); time.sleep(4); to_switch("Flip background"); shot("copy")
+        check(switches() == {"Flip from 12:00 to 6:00": True, "Flip background": False}, "a copy keeps the choice")
+        crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"); check(P not in crash, "no crash logged"); say("ALL PASSED"); sys.exit(0)
+    from PIL import ImageStat
+    for clock in ("0008", "1220", "1000", "0645"):
+        sh("shell", "date", "0103" + clock + "2027.00"); top_of_page(); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("at-" + clock); back()
+    tap("Preview"); time.sleep(2); try_preview("sheet"); back(); to_build(); shot("install")
+    names, script = package("arms"); order = [script.index(x) for x in ("anim_prefix: 'image1'", "hand_hour.png", "head.png", "hand_minute.png")]; check(order == sorted(order) and "assets/head.png" in names, "the watch gets the same order")
+crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
+check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")
