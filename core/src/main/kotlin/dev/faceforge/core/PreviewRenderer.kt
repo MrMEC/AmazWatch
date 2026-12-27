@@ -30,17 +30,20 @@ object PreviewRenderer {
         val out = assets.background.copy()
         assets.motion?.let { out.draw(it.at(time), it.x, it.y) }
         val m = minute + second / 60.0
-        for (id in layout.layers) when (id) {
-            WatchfaceLayout.HOUR -> out.hand(assets.hands?.hour, layout.hands, ((hour ?: 10) % 12 + m / 60) * 30)
-            WatchfaceLayout.MINUTE -> out.hand(assets.hands?.minute, layout.hands, m * 6)
-            WatchfaceLayout.SECOND -> out.hand(assets.hands?.second, layout.hands, second * 6.0)
-            else -> {
-                val meter = layout.meters.firstOrNull { it.id == id }
-                val element = layout.texts.firstOrNull { it.id == id }
-                val part = if (meter != null) meter(meter, assets, second) else if (element != null) text(element, assets, hour, minute) else null
-                part?.let { out.draw(it.first, it.x, it.y) }
-                assets.images[id]?.let { out.draw(it.at(time), it.x, it.y) }
+        for (id in layout.layers) {
+            when (id) {
+                WatchfaceLayout.HOUR -> out.hand(assets.hands?.hour, layout.hands, ((hour ?: 10) % 12 + m / 60) * 30)
+                WatchfaceLayout.MINUTE -> out.hand(assets.hands?.minute, layout.hands, m * 6)
+                WatchfaceLayout.SECOND -> out.hand(assets.hands?.second, layout.hands, second * 6.0)
+                else -> {
+                    val meter = layout.meters.firstOrNull { it.id == id }
+                    val element = layout.texts.firstOrNull { it.id == id }
+                    val part = if (meter != null) meter(meter, assets, second) else if (element != null) text(element, assets, hour, minute) else null
+                    part?.let { out.draw(it.first, it.x, it.y) }
+                    assets.images[id]?.let { out.draw(it.at(time), it.x, it.y) }
+                }
             }
+            if (id == WatchfaceLayout.HOUR) assets.head?.let { out.draw(it.at(time), it.x, it.y) }
         }
         return out.circularMasked()
     }

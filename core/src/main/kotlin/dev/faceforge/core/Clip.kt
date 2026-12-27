@@ -17,16 +17,31 @@ data class HandPicture(
     val clip: Clip,
     /** Quarter turns clockwise that make it point up. */
     val turns: Int = 0,
-    /** Where it turns, from 0 at the tip to 1 at the other end. */
-    val pivot: Double = 0.85,
+    /** Where it turns, from 0 at the tip to 1 at the other end. Null leaves it to the shape. */
+    val pivot: Double? = null,
     /** The hand in the screenshot that it takes the place of. */
     val replaces: HandPose? = null,
 ) {
     /** Pointing up, without empty edges. */
     val upright: RgbaImage by lazy { clip.first.trimmed().turned(turns) }
+    private val limb by lazy { Limb.of(upright) }
 
+    /** Bent or leaning, such as the arm of a figure. It ends where it turns; an ordinary hand often has a tail. */
+    val isArm: Boolean get() = limb != null
+    val turningPoint: Double get() = pivot ?: if (isArm) 1.0 else 0.85
+
+    /** The other way up when the wide end, the glove, points down. */
+    fun gloveUp(): HandPicture {
+        val half = upright.argb.size / 2
+        val top = upright.argb.take(half).count { it.a >= 128 }
+        val bottom = upright.argb.drop(half).count { it.a >= 128 }
+        return if (isArm && bottom > top * 1.25) copy(turns = turns + 2) else this
+    }
+
+    /** With the tip [length] above the point it turns on. */
     fun sprite(length: Int): HandSprite {
-        val height = (length / pivot).toInt().coerceAtLeast(2)
+        limb?.let { return it.sprite(length, turningPoint) }
+        val height = (length / turningPoint).toInt().coerceAtLeast(2)
         val width = (upright.width.toLong() * height / upright.height).toInt().coerceAtLeast(1) or 1 // the watch wants an odd width
         return HandSprite(upright.resized(width, height), width / 2, length.coerceAtMost(height))
     }

@@ -583,5 +583,40 @@ if PART == "livepanel":
         time.sleep(1)
     shot("editor"); tap("Hands"); time.sleep(1); top_of_page(); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); try_preview("sheet")
     back(); to_build(); shot("install"); try_preview("install")
+if PART == "arms":
+    from PIL import Image, ImageDraw
+    files = art(); S = 2
+    def arm(name, side):
+        """A bent black sleeve with a white glove, leaning as in a drawing."""
+        im = Image.new("RGBA", (300 * S, 240 * S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        q = [((1-t)**2*30 + 2*t*(1-t)*110 + t*t*165, (1-t)**2*205 + 2*t*(1-t)*205 + t*t*135) for t in [i / 40 for i in range(41)]]
+        for x, y in q: d.ellipse([(x - 13) * S, (y - 13) * S, (x + 13) * S, (y + 13) * S], fill="black")
+        for g, f in ((5, "black"), (0, "white")):
+            d.ellipse([(180 - 38 - g) * S, (105 - 38 - g) * S, (180 + 38 + g) * S, (105 + 38 + g) * S], fill=f); d.line([190 * S, 90 * S, 265 * S, 40 * S], fill=f, width=(22 + 2 * g) * S)
+            d.ellipse([(265 - 11 - g) * S, (40 - 11 - g) * S, (265 + 11 + g) * S, (40 + 11 + g) * S], fill=f)
+        (im if side > 0 else im.transpose(Image.FLIP_LEFT_RIGHT)).save(name)
+    arm("right.png", 1); arm("left.png", -1); frames = []
+    for i in range(4):  # an armless figure that taps its foot
+        im = Image.new("RGBA", (900, 900), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        for x in (400, 470): d.rectangle([x, 600, x + 40, 690], fill="black")
+        d.ellipse([310, 670, 445, 730], fill=(240, 220, 60, 255)); d.ellipse([465, 670 - 12 * i, 600, 730 - 12 * i], fill=(240, 220, 60, 255))
+        d.ellipse([360, 490, 560, 640], fill=(200, 30, 40, 255)); d.rectangle([395, 400, 510, 520], fill="black"); d.ellipse([320, 190, 580, 420], fill=(250, 240, 220, 255), outline="black", width=6)
+        for x in (400, 470): d.ellipse([x, 260, x + 30, 320], fill="black")
+        frames.append(im)
+    frames[0].save("figure.gif", save_all=True, append_images=frames[1:], duration=150, loop=0, disposal=2)
+    names = ["left.png", "right.png", "figure.gif"]
+    for i, f in enumerate(names): sh("push", f, "/sdcard/Pictures/" + f); sh("shell", "touch", "-t", "2026122%d1200" % (8 - i), "/sdcard/Pictures/" + f)
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3); files = names + files
+    set_clock(); sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Start empty"); time.sleep(2)
+    add("Background"); choose(files, "dial.png"); tap("Use as background"); time.sleep(3)
+    add("Image or GIF"); choose(files, "figure.gif"); tap("Fill screen"); time.sleep(2); top_of_page()
+    add("Hour hand"); choose(files, "left.png"); shot("hour"); down(); check("Behind the head" in texts(), "the hour arm can go behind the head"); shot("hour-panel"); down(); check("Turn around" in texts() and "Turning point 100%" in texts(), "an arm turns on its end"); top_of_page()
+    add("Minute hand"); choose(files, "right.png"); shot("minute"); check("Behind the head" not in texts(), "the minute arm stays in front"); top_of_page()
+    tap("Layers"); time.sleep(1); tap("Move GIF 1 down"); tap("Move GIF 1 down"); time.sleep(1); check(layers()[-1] == "Move GIF 1 up", "the figure is under both arms"); back(); time.sleep(2); shot("editor")
+    from PIL import ImageStat
+    for clock in ("0008", "1220", "1000", "0645"):
+        sh("shell", "date", "0103" + clock + "2027.00"); top_of_page(); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("at-" + clock); back()
+    tap("Preview"); time.sleep(2); try_preview("sheet"); back(); to_build(); shot("install")
+    names, script = package("arms"); order = [script.index(x) for x in ("anim_prefix: 'image1'", "hand_hour.png", "head.png", "hand_minute.png")]; check(order == sorted(order) and "assets/head.png" in names, "the watch gets the same order")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")
