@@ -49,7 +49,11 @@ def down(): sh("shell", "input", "swipe", "540", "1700", "540", "900", "300"); t
 def up(): sh("shell", "input", "swipe", "540", "1000", "540", "1300", "300"); time.sleep(2)
 check(wait("My Faces"), "app opens")
 if PART not in ("look", "themes"):
-    settings(); t = texts(); check("Build number" in t and want in t, f"Settings shows build {want}")
+    settings(); t = texts()
+    for _ in range(4):
+        if "Build number" in t: break
+        sh("shell", "input", "swipe", "15", "1900", "15", "700", "300"); time.sleep(2); t = texts()
+    check("Build number" in t and want in t, f"Settings shows build {want}")
     check("My Faces" not in t, "screen behind Settings is hidden from screen readers"); back()
     check("My Faces" in texts(), "system back closes Settings")
 def swipes(k):
