@@ -171,32 +171,6 @@ def edited(expect):
     for _ in range(90):
         if not {"Detecting parts", "Matching fonts"} & set(texts()): break
         time.sleep(1)
-    if PART == "save":
-        asked = lambda: "Save changes?" in texts()
-        def found():
-            wait("Edit parts", 90)
-            for _ in range(90):
-                if not {"Detecting parts", "Matching fonts"} & set(texts()): break
-                time.sleep(1)
-        def zero(): return 'checked="true"' in [n for n in re.findall(r"<node[^>]*>", dump()) if 'checkable="true"' in n][0]
-        back(); check(not asked() and "Detect parts" in texts(), "nothing changed, so back asks nothing")
-        tap("Detect parts"); found(); check(zero(), "zero is on"); tap("Leading zero"); time.sleep(3)
-        back(); shot("ask"); check(asked(), "system back asks after a change")
-        back(); check(not asked() and "Edit parts" in texts(), "back closes the question"); check(not zero(), "the change is still there")
-        tap("Back"); check(asked(), "the arrow asks too"); tap("Cancel"); check("Edit parts" in texts() and not zero(), "Cancel goes on editing")
-        tap("Back"); tap("Discard"); shot("discarded"); check("Detect parts" in texts() and not asked(), "Discard leaves the editor")
-        tap("Detect parts"); found(); check(zero(), "the change is gone"); tap("Leading zero"); time.sleep(3)
-        back(); tap("Save"); check(wait("Edit My face", 90), "Save puts the face in My Faces"); time.sleep(2); shot("saved")
-        def edit(): tap("Edit My face"); check(wait("Edit parts", 60), "face opens"); time.sleep(4)
-        edit(); shot("reopened"); check(not zero(), "the saved change is there"); back(); check(not asked() and "Edit My face" in texts(), "an unchanged face asks nothing")
-        edit(); tap("Leading zero"); time.sleep(2); check(zero(), "zero is on again"); back(); check(asked(), "editing a saved face asks"); tap("Discard"); check(wait("Edit My face"), "back in My Faces")
-        edit(); check(not zero(), "the discarded change is gone"); tap("Leading zero"); time.sleep(2); back(); tap("Save"); check(wait("Edit My face", 90), "saved again"); check(sum(t == "Edit My face" for t in texts()) == 1, "it is still one face")
-        edit(); check(zero(), "the second save is there"); tap("Leading zero"); time.sleep(2); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(2)
-        back(); check("Edit parts" in texts(), "back to the editor"); back(); check(not asked() and "Edit My face" in texts(), "a built face from My Faces is saved already")
-        tap("Create"); tap("Start empty"); time.sleep(2); back(); check(not asked() and "Start empty" in texts(), "an empty face asks nothing")
-        tap("Start empty"); time.sleep(2); tap("Digital time"); time.sleep(3); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "new face builds"); time.sleep(2)
-        back(); check("Edit parts" in texts(), "back to the editor"); back(); shot("ask-built"); check(asked(), "a built face that is not in My Faces asks"); tap("Save"); check(wait("Edit My face", 90), "it is saved")
-        check(P not in sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"), "no crash logged"); say("ALL PASSED"); sys.exit(0)
     time.sleep(2)
 def rename(name):
     for _ in range(4):
@@ -383,6 +357,32 @@ if PART in ("make", "clock", "panel", "figure", "sports", "save"):
         if not {"Detecting parts", "Matching fonts"} & set(texts()): break
         time.sleep(1)
     check(not {"Detecting parts", "Matching fonts"} & set(texts()), "detection finishes"); time.sleep(2); shot("edit")
+    if PART == "save":
+        asked = lambda: "Save changes?" in texts()
+        def found():
+            wait("Edit parts", 90)
+            for _ in range(90):
+                if not {"Detecting parts", "Matching fonts"} & set(texts()): break
+                time.sleep(1)
+        def zero(): return 'checked="true"' in [n for n in re.findall(r"<node[^>]*>", dump()) if 'checkable="true"' in n][0]
+        back(); check(not asked() and "Detect parts" in texts(), "nothing changed, so back asks nothing")
+        tap("Detect parts"); found(); check(zero(), "zero is on"); tap("Leading zero"); time.sleep(3)
+        back(); shot("ask"); check(asked(), "system back asks after a change")
+        back(); check(not asked() and "Edit parts" in texts(), "back closes the question"); check(not zero(), "the change is still there")
+        tap("Back"); check(asked(), "the arrow asks too"); tap("Cancel"); check("Edit parts" in texts() and not zero(), "Cancel goes on editing")
+        tap("Back"); tap("Discard"); shot("discarded"); check("Detect parts" in texts() and not asked(), "Discard leaves the editor")
+        tap("Detect parts"); found(); check(zero(), "the change is gone"); tap("Leading zero"); time.sleep(3)
+        back(); tap("Save"); check(wait("Edit My face", 90), "Save puts the face in My Faces"); time.sleep(2); shot("saved")
+        def edit(): tap("Edit My face"); check(wait("Edit parts", 60), "face opens"); time.sleep(4)
+        edit(); shot("reopened"); check(not zero(), "the saved change is there"); back(); check(not asked() and "Edit My face" in texts(), "an unchanged face asks nothing")
+        edit(); tap("Leading zero"); time.sleep(2); check(zero(), "zero is on again"); back(); check(asked(), "editing a saved face asks"); tap("Discard"); check(wait("Edit My face"), "back in My Faces")
+        edit(); check(not zero(), "the discarded change is gone"); tap("Leading zero"); time.sleep(2); back(); tap("Save"); check(wait("Edit My face", 90), "saved again"); check(sum(t == "Edit My face" for t in texts()) == 1, "it is still one face")
+        edit(); check(zero(), "the second save is there"); tap("Leading zero"); time.sleep(2); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(2)
+        back(); check("Edit parts" in texts(), "back to the editor"); back(); check(not asked() and "Edit My face" in texts(), "a built face from My Faces is saved already")
+        tap("Create"); tap("Start empty"); time.sleep(2); back(); check(not asked() and "Start empty" in texts(), "an empty face asks nothing")
+        tap("Start empty"); time.sleep(2); tap("Digital time"); time.sleep(3); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "new face builds"); time.sleep(2)
+        back(); check("Edit parts" in texts(), "back to the editor"); back(); shot("ask-built"); check(asked(), "a built face that is not in My Faces asks"); tap("Save"); check(wait("Edit My face", 90), "it is saved")
+        check(P not in sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"), "no crash logged"); say("ALL PASSED"); sys.exit(0)
     say(sh("logcat", "-d", "-s", "AmazWatch").decode("utf8", "replace")[-3000:])
     if PART == "panel":
         t = texts(); say(t)
