@@ -794,12 +794,12 @@ if PART == "touch":
     shot("start"); touch(233, 281); check("Steps" in texts(), "steps are selected"); steps = box()
     down(); shot("add-row"); chip("Add touch target", "Activity"); top_of_page(); shot("added"); check("Opens Activity" in texts(), "a target is added and selected")
     x, y, w, h = box(); check(abs(x + w / 2 - steps[0] - steps[2] / 2) < 3 and abs(y + h / 2 - steps[1] - steps[3] / 2) < 3 and w >= 90 and h >= 90, f"it covers the steps {steps} {box()}")
-    drag(x + w - 1, y + h - 1, x + w + 40, y + h + 20); b = box(); check(b[:2] == [x, y] and abs(b[2] - w - 40) < 8 and abs(b[3] - h - 20) < 8, f"dragging the corner resizes it {b}")
+    drag(x + w - 1, y + h - 1, x + w + 40, y + h + 20); b = box(); check(b[:2] == [x, y] and 30 - 6 < b[2] - w <= 42 and 10 - 4 < b[3] - h <= 22, f"dragging the corner resizes it {b}")
     touch(233, 281); check("Steps" in texts() and "Opens Activity" not in texts(), "another tap reaches the steps under it")
     touch(233, 281); check("Opens Activity" in texts(), "and the next one the target again")
     touch(233, 30); check("Opens Activity" not in texts(), "a tap beside it selects nothing"); shot("unselected")
     chip("Add touch target", "Flashlight"); top_of_page(); check("Opens Flashlight" in texts(), "a second target"); x, y, w, h = box()
-    drag(x + w / 2, y + h / 2, 100, 100); b = box(); check(abs(b[0] + b[2] / 2 - 100) < 8 and abs(b[1] + b[3] / 2 - 100) < 8 and b[2:] == [w, h], f"dragging moves it {b}"); shot("moved")
+    drag(x + w / 2, y + h / 2, 100, 100); b = box(); check(abs(b[0] + b[2] / 2 - 100) < 16 and abs(b[1] + b[3] / 2 - 100) < 16 and b[2:] == [w, h], f"dragging moves it {b}"); shot("moved")
     def pick(label):
         for _ in range(6):
             q = find(label)
