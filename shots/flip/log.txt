@@ -67,7 +67,7 @@ tapped Flip background
 tapped Build watch face
 PASS watch face builds
 install ['Preview of the watch face', 'Fast forward', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
-flip 67856 ['assets/bg.png', 'assets/preview.png', 'assets/anim/image1_0.png', 'assets/anim/image1_1.png', 'assets/anim/image1_2.png', 'assets/anim/image1_3.png', 'assets/head.png', 'assets/hand_hour.png', 'assets/hand_minute.png', 'assets/anim/image1_flipped_0.png', 'assets/anim/image1_flipped_1.png', 'assets/anim/image1_flipped_2.png', 'assets/anim/image1_flipped_3.png', 'assets/head_flipped.png', 'assets/hand_hour_flipped.png', 'assets/hand_minute_flipped.png']
+flip 67854 ['assets/bg.png', 'assets/preview.png', 'assets/anim/image1_0.png', 'assets/anim/image1_1.png', 'assets/anim/image1_2.png', 'assets/anim/image1_3.png', 'assets/head.png', 'assets/hand_hour.png', 'assets/hand_minute.png', 'assets/anim/image1_flipped_0.png', 'assets/anim/image1_flipped_1.png', 'assets/anim/image1_flipped_2.png', 'assets/anim/image1_flipped_3.png', 'assets/head_flipped.png', 'assets/hand_hour_flipped.png', 'assets/hand_minute_flipped.png']
 PASS the watch gets both sides
 PASS the watch turns them over by itself
 tapped Remove from My Faces
