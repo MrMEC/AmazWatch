@@ -20,6 +20,7 @@ import dev.faceforge.core.FontStyle
 import dev.faceforge.core.HandDetector
 import dev.faceforge.core.HandPose
 import dev.faceforge.core.RgbaImage
+import dev.faceforge.core.ShapeReader
 import dev.faceforge.core.TextBoxSnapper
 import dev.faceforge.core.TextClassifier
 import dev.faceforge.core.TextElement
@@ -42,11 +43,11 @@ fun interface FaceDetector {
 }
 
 /** Default: runs entirely on the phone. ML Kit reads the text, [ClockFinder] and [HandDetector] find the time by its shape. */
-class OnDeviceDetector(private val spec: DeviceSpec) : FaceDetector {
+class OnDeviceDetector(private val spec: DeviceSpec, private val fonts: Fonts) : FaceDetector {
     override suspend fun detect(image: RgbaImage): Detection {
         val bitmap = image.toBitmap()
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val hits = try {
+        val read = try {
             // Once as a whole, then closer up in overlapping parts, because small values are easily missed.
             val part = image.width * 3 / 5
             val far = image.width - part
@@ -55,12 +56,14 @@ class OnDeviceDetector(private val spec: DeviceSpec) : FaceDetector {
         } finally {
             recognizer.close()
         }
-        Log.i("AmazWatch", "Read: " + hits.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" })
+        val shapes = fonts.read(image)
+        val hits = ShapeReader.join(read, shapes)
+        Log.i("AmazWatch", "Read: " + read.joinToString { it.text } + "; by shape: " + shapes.joinToString { it.text } + "; joined: " + hits.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" })
         return withContext(Dispatchers.Default) {
             val clock = ClockFinder.find(image)
             val guesses = TextClassifier.classify(hits, spec, clock)
             val texts = guesses.map { guess ->
-                val box = if (guess.box == clock?.box) guess.box else TextBoxSnapper.snap(image, guess.box, guesses.map { it.box })
+                val box = if (guess.exact) guess.box else TextBoxSnapper.snap(image, guess.box, guesses.map { it.box })
                 TextElement(
                     id = idFor(guess.kind),
                     kind = guess.kind,
@@ -69,6 +72,8 @@ class OnDeviceDetector(private val spec: DeviceSpec) : FaceDetector {
                     font = if (guess.kind == null) FontStyle.BOLD else FontStyle.SANS,
                     confidence = guess.confidence,
                     read = guess.text,
+                    shades = ColorPicker.shades(image, box),
+                    zone = guess.zone,
                     // Lined up with its caption: a longer value then grows to the right.
                     align = if (guess.kind != null && hits.any { abs(it.box.x - box.x) <= 3 && abs(it.box.centerY - box.centerY) in box.h * 2 / 3..box.h * 2 && it.box.w != box.w }) Align.LEFT else Align.CENTER,
                 )
@@ -168,7 +173,7 @@ class VisionModelDetector(private val apiKey: String, private val spec: DeviceSp
             val y = b.getInt(1).coerceIn(0, spec.screenSize - 8)
             val box = Box(x, y, b.getInt(2).coerceIn(8, spec.screenSize - x), b.getInt(3).coerceIn(8, spec.screenSize - y))
             val font = FontStyle.entries.firstOrNull { it.name == item.optString("font") } ?: FontStyle.SANS
-            texts += TextElement(idFor(kind), kind, box, ColorPicker.textColor(image, box), font, item.optDouble("confidence", 0.8).toFloat())
+            texts += TextElement(idFor(kind), kind, box, ColorPicker.textColor(image, box), font, item.optDouble("confidence", 0.8).toFloat(), shades = ColorPicker.shades(image, box))
         }
 
         val hands = json.optJSONObject("hands")?.let { h ->
@@ -214,7 +219,8 @@ class VisionModelDetector(private val apiKey: String, private val spec: DeviceSp
             }
 
             Rules:
-            - kind is one of TIME, BATTERY, STEPS, HEART_RATE, CALORIES, TEMPERATURE, DAY, MONTH, WEEKDAY.
+            - kind is one of TIME, BATTERY, STEPS, HEART_RATE, CALORIES, TEMPERATURE, DAY, MONTH, WEEKDAY,
+              AM_PM, DISTANCE (kilometers), MILES, SUNRISE, SUNSET, SECOND_TIME (the time in another place).
               Use nearby icons to tell bare numbers apart. Use each kind at most once.
             - TIME covers hours and minutes together, without seconds or AM/PM.
             - box must hug the glyphs tightly and must not include icons or labels.

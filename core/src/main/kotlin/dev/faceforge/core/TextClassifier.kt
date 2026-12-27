@@ -5,13 +5,27 @@ import kotlin.math.hypot
 import kotlin.math.max
 
 /** One line of recognised text. [words] holds the exact place of each word when the reader knows it. */
-data class TextHit(val text: String, val box: Box, val words: List<TextHit> = emptyList()) {
+data class TextHit(
+    val text: String, val box: Box, val words: List<TextHit> = emptyList(),
+    /** Found by [ShapeReader], so [box] is exact. */
+    val byShape: Boolean = false,
+    /** Text recognition saw something here too. */
+    val alsoRead: Boolean = false,
+) {
     companion object {
+        private val DASHES = setOf("-", "–", "—", "_", "~")
+
         /** Readers run separate values on one line together, such as "60" and "49%" into "6049%". Splits [letters] at the wide gaps. */
         fun words(letters: List<TextHit>): List<TextHit> {
             val height = letters.maxOf { it.box.h }
             val groups = mutableListOf(mutableListOf<TextHit>())
-            for (letter in letters.sortedBy { it.box.x }) {
+            // A dash beside a value, as in "WED - 28 - FEB", is decoration. In "-5" it stands right before the digit.
+            val row = letters.sortedBy { it.box.x }
+            val text = row.filterIndexed { i, dash ->
+                val next = row.getOrNull(i + 1)
+                dash.text !in DASHES || next != null && next.text.first().isDigit() && next.box.x - dash.box.x - dash.box.w < height * 0.25 && (i == 0 || dash.box.x - row[i - 1].box.x - row[i - 1].box.w > height * 0.25)
+            }
+            for (letter in text) {
                 val last = groups.last().lastOrNull()?.box
                 val gap = if (last == null) 0 else letter.box.x - last.x - last.w
                 // "60" and a small "BPM" stand closer together than two values.
@@ -20,7 +34,7 @@ data class TextHit(val text: String, val box: Box, val words: List<TextHit> = em
                 if (gap > height * 0.6 || unit) groups += mutableListOf<TextHit>()
                 groups.last() += letter
             }
-            return groups.map { group ->
+            return groups.filter { it.isNotEmpty() }.map { group ->
                 val x = group.minOf { it.box.x }
                 val y = group.minOf { it.box.y }
                 val box = Box(x, y, group.maxOf { it.box.x + it.box.w } - x, group.maxOf { it.box.y + it.box.h } - y)
@@ -43,39 +57,51 @@ object TextClassifier {
     private val TIME = Regex("""(\d{1,2})\s?[:.;·]\s?(\d{2})""")
     private val LOOKALIKES = mapOf('O' to '0', 'Q' to '0', 'D' to '0', 'I' to '1', 'L' to '1', '|' to '1', 'Z' to '2', 'S' to '5', 'G' to '6', 'B' to '8')
 
-    data class Guess(val kind: ComplicationKind?, val box: Box, val confidence: Float, val text: String = "")
+    /** Words that change with the time, not captions. */
+    val VALUES: Set<String> = WEEKDAYS + MONTHS + listOf("AM", "PM")
+
+    /** Every word that means something on a face. */
+    val WORDS: Set<String> by lazy { (WEEKDAYS + MONTHS + LABELS.keys + City.byName.keys + listOf("AM", "PM", "SUNRISE", "SUNSET")).filter { w -> w.all { it in 'A'..'Z' } }.toSet() }
+
+    data class Guess(val kind: ComplicationKind?, val box: Box, val confidence: Float, val text: String = "", /** The box needs no correction. */ val exact: Boolean = false, val zone: String? = null)
 
     /** [found] is the clock as seen by [ClockFinder], which counts even when nobody could read its digits. */
     fun classify(hits: List<TextHit>, spec: DeviceSpec, found: ClockFinder.Found? = null): List<Guess> {
         val guesses = mutableListOf<Guess>()
-        val labels = hits.flatMap { hit -> hit.words.ifEmpty { listOf(hit) } }.flatMap { words(it.text.trim().uppercase(), it.box) }
-            .mapNotNull { (word, box) -> LABELS[word.trim(':', '.')]?.let { it to box } }
+        val parts = hits.flatMap { hit -> hit.words.ifEmpty { listOf(hit) } }.flatMap { words(it.text.trim().uppercase(), it.box) }
+        val labels = parts.mapNotNull { (word, box) -> LABELS[word.trim(':', '.')]?.let { it to box } }
         val numerals = hits.filter { isDialNumeral(it.text.trim(), it.box, spec) }.distinctBy { it.text.trim() }.size
         for (hit in hits) {
             val text = hit.text.trim().uppercase()
-            if (isTime(text)) { guesses += Guess(null, hit.box, 0.95f); continue }
+            if (isTime(text)) { guesses += Guess(null, hit.box, 0.95f, clean(text), hit.byShape); continue }
             // A minute track has many numbers. One on its own is a value.
             if (isDialNumeral(text, hit.box, spec) && (numerals > 2 || text.toInt() <= 12) && labelled(hit.box, text, labels) == null) continue
             // The reader often breaks up a percent or degree sign.
             val whole = unit(text)
             if (whole != null) { guesses += Guess(whole.first, hit.box, 0.85f, whole.second); continue }
             guesses += hit.words.ifEmpty { listOf(hit) }.flatMap { words(it.text.trim().uppercase(), it.box) }.mapNotNull { (word, box) ->
-                if (isTime(word)) return@mapNotNull Guess(null, box, 0.9f, word)
+                if (isTime(word)) return@mapNotNull Guess(null, box, 0.9f, clean(word), hit.byShape)
                 unit(word)?.let { (kind, digits) -> return@mapNotNull Guess(kind, box, 0.85f, digits) }
-                labelled(box, word, labels)?.let { return@mapNotNull Guess(it, box, 0.8f, word) }
+                labelled(box, word, labels)?.let { return@mapNotNull Guess(it, box, 0.8f, word, hit.byShape) }
                 if (isDialNumeral(word, box, spec) && word.toInt() <= 12) return@mapNotNull null // read together with something beside it
-                kindOf(word)?.let { (kind, confidence) -> Guess(kind, box, confidence, word) }
+                if (word.length == 1) return@mapNotNull null // a lone digit without a caption can be anything
+                kindOf(word)?.let { (kind, confidence) -> Guess(kind, box, confidence, word, hit.byShape) }
             }
         }
         // A number on the line of the weekday or month is the day.
         val words = guesses.filter { it.kind == ComplicationKind.WEEKDAY || it.kind == ComplicationKind.MONTH }
         for ((i, guess) in guesses.withIndex()) {
-            if (guess.kind == ComplicationKind.DAY && words.any { abs(it.box.centerY - guess.box.centerY) <= it.box.h / 2 }) guesses[i] = guess.copy(confidence = 0.8f)
+            if (guess.kind == ComplicationKind.DAY && guess.box.h < 2 * (words.maxOfOrNull { it.box.h } ?: 0) && words.any { abs(it.box.centerY - guess.box.centerY) <= it.box.h / 2 }) guesses[i] = guess.copy(confidence = 0.8f)
         }
+        // What only the shapes suggest needs a second sign: a caption, or the weekday or month beside it.
+        val doubtful = hits.filter { it.byShape && !it.alsoRead }.map { it.box }
+        guesses.removeAll { it.kind != null && it.confidence < 0.75f && it.box in doubtful }
         // Keep the tallest clock and the most confident guess for each complication.
         val clock = clock(guesses.filter { it.kind == null }.maxByOrNull { it.box.h }, found)
         // Digits of the clock itself are not a day or a heart rate.
-        val rest = guesses.filter { it.kind != null && (clock == null || !clock.box.holds(it.box)) }.groupBy { it.kind }.values.map { g -> g.maxBy { it.confidence } }
+        val others = times(guesses.filter { it.kind == null }, clock, parts)
+        // Without a clock on the face, "AM" can be anything.
+        val rest = (guesses.filter { clock != null || it.kind != ComplicationKind.AM_PM } + others).filter { it.kind != null && (clock == null || it.kind == ComplicationKind.AM_PM || !clock.box.holds(it.box)) }.groupBy { it.kind }.values.map { g -> g.maxBy { it.confidence } }
         // The same text can be read twice, with and without its sign.
         val kept = rest.sortedByDescending { it.confidence }.fold(emptyList<Guess>()) { kept, guess ->
             if (kept.any { it.box.holds(guess.box) || guess.box.holds(it.box) }) kept else kept + guess
@@ -83,16 +109,46 @@ object TextClassifier {
         return listOfNotNull(clock) + kept
     }
 
+    /** The smaller times on a face with a [clock]: those of another place, or of the sun. */
+    private fun times(read: List<Guess>, clock: Guess?, parts: List<Pair<String, Box>>): List<Guess> {
+        if (clock == null) return emptyList()
+        val minute = clock.text.substringAfter(':', "").toIntOrNull()
+        val small = read.filter { it.box.h < clock.box.h * 0.8 && !clock.box.holds(it.box) && !it.box.holds(clock.box) }
+            .sortedByDescending { if (it.exact) 1 else 0 }.fold(emptyList<Guess>()) { kept, one -> if (kept.any { it.box.holds(one.box) || one.box.holds(it.box) }) kept else kept + one }
+        // Sunrise and sunset are often shown side by side.
+        val evening = small.filter { it.text.substringBefore(':').toIntOrNull() in 1..11 }.takeIf { it.size == 2 }?.maxByOrNull { it.box.x }
+        return small.mapNotNull { time ->
+            fun caption(words: Set<String>) = parts.filter { it.first.trim(':', '.') in words && near(time.box, it.second) != null }.minByOrNull { near(time.box, it.second)!! }?.first?.trim(':', '.')
+            val hour = time.text.substringBefore(':').toIntOrNull() ?: 0
+            val apart = if (minute == null) null else (time.text.substringAfter(':').toIntOrNull() ?: 0) - minute
+            val city = caption(City.byName.keys)?.let { City.byName.getValue(it) }
+            when {
+                caption(setOf("SLEEP", "ALARM", "TIMER")) != null -> null
+                city != null -> time.copy(kind = ComplicationKind.SECOND_TIME, confidence = 0.9f, zone = city.zone)
+                caption(setOf("SUNRISE", "RISE")) != null -> time.copy(kind = ComplicationKind.SUNRISE, confidence = 0.9f)
+                caption(setOf("SUNSET", "SET")) != null -> time.copy(kind = ComplicationKind.SUNSET, confidence = 0.9f)
+                // Time zones differ by whole hours, or by quarters of one.
+                apart != null && apart % 15 == 0 -> time.copy(kind = ComplicationKind.SECOND_TIME, confidence = 0.55f, zone = City.UTC.zone)
+                else -> time.copy(kind = if (hour < 12 && time !== evening) ComplicationKind.SUNRISE else ComplicationKind.SUNSET, confidence = 0.55f)
+            }
+        }
+    }
+
+    /** "1O;09" as "10:09". */
+    private fun clean(text: String): String =
+        TIME.matchEntire(text.map { LOOKALIKES[it] ?: it }.joinToString(""))?.destructured?.let { (hours, minutes) -> "$hours:$minutes" } ?: text
+
     private fun clock(read: Guess?, found: ClockFinder.Found?): Guess? {
         if (found == null) return read
-        val seen = Guess(null, found.box, found.confidence)
+        val seen = Guess(null, found.box, found.confidence, exact = true)
         if (read == null) return seen
         if (!read.box.holds(found.box) && !found.box.holds(read.box)) {
             // Two different places: a real clock is the larger one, but a guess never beats text that was read.
-            return if (found.confidence > 0.6f && found.box.h > read.box.h) seen else read
+            // One that is far larger is no guess any more: small times beside the clock show the sun or another place.
+            return if (found.box.h > read.box.h * (if (found.confidence > 0.6f) 1.0 else 1.6)) seen else read
         }
         // Same place. The shape has the exact edges, unless something such as a hand cut a digit off.
-        return if (read.box.w > found.box.w * 1.2) read else seen.copy(confidence = 0.95f)
+        return if (read.box.w > found.box.w * 1.2) read else seen.copy(confidence = 0.95f, text = read.text)
     }
 
     private fun Box.holds(other: Box) = other.centerX in x until x + w && other.centerY in y until y + h
@@ -109,7 +165,7 @@ object TextClassifier {
     private fun words(text: String, box: Box): List<Pair<String, Box>> {
         if (text.isEmpty()) return emptyList()
         val perChar = box.w.toDouble() / text.length
-        return Regex("""\d+(?=(?:BPM|K?CAL|STEPS?)$)|(?:[^\s,|/·•]|(?<=\d),(?=\d{3}))+""").findAll(text).map {
+        return Regex("""\d+(?=(?:BPM|K?CAL|STEPS?)$)|[\d.]+(?=(?:KM|MI)$)|(?:[^\s,|/·•]|(?<=\d),(?=\d{3}))+""").findAll(text).map {
             it.value to Box((box.x + it.range.first * perChar).toInt(), box.y, (it.value.length * perChar).toInt().coerceAtLeast(1), box.h)
         }.toList()
     }
@@ -119,6 +175,8 @@ object TextClassifier {
         "STEPS" to ComplicationKind.STEPS, "STEP" to ComplicationKind.STEPS,
         "KCAL" to ComplicationKind.CALORIES, "CAL" to ComplicationKind.CALORIES, "CALORIES" to ComplicationKind.CALORIES, "CALS" to ComplicationKind.CALORIES,
         "BATTERY" to ComplicationKind.BATTERY, "BATT" to ComplicationKind.BATTERY, "BAT" to ComplicationKind.BATTERY, "POWER" to ComplicationKind.BATTERY,
+        "KM" to ComplicationKind.DISTANCE, "KMS" to ComplicationKind.DISTANCE, "KILOMETERS" to ComplicationKind.DISTANCE, "DISTANCE" to ComplicationKind.DISTANCE, "DIST" to ComplicationKind.DISTANCE,
+        "MI" to ComplicationKind.MILES, "MILE" to ComplicationKind.MILES, "MILES" to ComplicationKind.MILES,
         "WEATHER" to ComplicationKind.TEMPERATURE, "TEMP" to ComplicationKind.TEMPERATURE, "TEMPERATURE" to ComplicationKind.TEMPERATURE,
     )
 
@@ -127,20 +185,24 @@ object TextClassifier {
         val number = word.replace(",", "").replace(".", "").toIntOrNull() ?: return null
         return labels.filter { (kind, _) ->
             when (kind) {
+                ComplicationKind.DISTANCE, ComplicationKind.MILES -> word.replace(',', '.').toDoubleOrNull().let { it != null && it < 100 }
                 ComplicationKind.BATTERY -> number <= 100
                 ComplicationKind.HEART_RATE -> number in 25..230
                 ComplicationKind.TEMPERATURE -> number <= 130
                 else -> true
             }
-        }.mapNotNull { (kind, label) ->
-            val aside = max(label.x - box.x - box.w, box.x - label.x - label.w)
-            val apart = max(label.y - box.y - box.h, box.y - label.y - label.h)
-            when {
-                apart < 0 && aside in -box.h..box.h * 3 / 2 -> kind to aside
-                aside < 0 && apart in -box.h / 2..box.h * 3 / 2 -> kind to apart
-                else -> null
-            }
-        }.minByOrNull { it.second }?.first
+        }.mapNotNull { (kind, label) -> near(box, label)?.let { kind to it } }.minByOrNull { it.second }?.first
+    }
+
+    /** How far a [label] is from the value in [box], when it is close enough to belong to it. */
+    private fun near(box: Box, label: Box): Int? {
+        val aside = max(label.x - box.x - box.w, box.x - label.x - label.w)
+        val apart = max(label.y - box.y - box.h, box.y - label.y - label.h)
+        return when {
+            apart < 0 && aside in -box.h..max(box.h * 3 / 2, 24) -> aside
+            aside < 0 && apart in -box.h / 2..box.h * 3 / 2 -> apart
+            else -> null
+        }
     }
 
     /** "49%" and "20°", also when the sign was read as something like it. */
@@ -160,9 +222,11 @@ object TextClassifier {
     private fun kindOf(word: String): Pair<ComplicationKind, Float>? {
         val bare = word.trimEnd('.')
         if (bare in WEEKDAYS) return ComplicationKind.WEEKDAY to 0.95f
+        if (bare == "AM" || bare == "PM") return ComplicationKind.AM_PM to 0.9f
         if (bare in MONTHS) return ComplicationKind.MONTH to 0.9f
         if (Regex("""\d{1,3}%""").matches(word)) return ComplicationKind.BATTERY to 0.85f
         if (Regex("""-?\d{1,3}[°º][CF]?""").matches(word)) return ComplicationKind.TEMPERATURE to 0.9f
+        if (Regex("""\d{1,2}\.\d{1,2}""").matches(word)) return ComplicationKind.DISTANCE to 0.6f
         val number = word.replace(",", "").toIntOrNull() ?: return null
         // Bare numbers are ambiguous: these are starting guesses for the editor, not facts.
         return when {
@@ -201,6 +265,29 @@ fun alignedDate(texts: List<TextElement>): List<TextElement> {
 }
 
 object ColorPicker {
+    /** The colour of each row of the letters in [box], from top to bottom. Empty when they are in one colour, or too small to tell. */
+    fun shades(image: RgbaImage, box: Box): List<Int> {
+        if (box.h < 24) return emptyList()
+        val paper = background(image, box)
+        val rows = (box.y until box.y + box.h).map { y ->
+            if (y !in 0 until image.height) return@map null
+            val pixels = columns(image, box).map { image[it, y] }.sortedByDescending { colorDistance(it, paper) }
+            // The strongest pixels, without the few of something else in between, such as a small "AM" beside the colon.
+            val ink = pixels.filter { colorDistance(it, paper) > max(40, colorDistance(pixels[pixels.size / 25], paper) * 6 / 10) }
+            if (ink.size < box.w / 20) null else ink.take(max(1, ink.size * 2 / 3)).let { top ->
+                fun mid(channel: (Int) -> Int) = top.map(channel).sorted()[top.size / 2]
+                argbOf(255, mid { it.r }, mid { it.g }, mid { it.b })
+            }
+        }
+        // The outermost rows are blurred into the background.
+        val edge = 1 + box.h / 25
+        val known = rows.indices.filter { it in edge until rows.size - edge && rows[it] != null }
+        if (known.size < rows.size / 2) return emptyList()
+        val all = rows.indices.map { row -> rows[known.minBy { abs(it - row) }]!! }
+        val strongest = all.maxBy { colorDistance(it, paper) }
+        return if (all.count { colorDistance(it, strongest) > 40 } > all.size / 8) all else emptyList()
+    }
+
     /** Text colour inside a box: the average of the pixels furthest from the colour just above and below it. */
     fun textColor(image: RgbaImage, box: Box): Int {
         val xs = columns(image, box)

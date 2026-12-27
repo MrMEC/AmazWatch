@@ -15,12 +15,12 @@ class FontMatcher(index: InputStream) {
     /** [name] is "Family@weight", or a file in this project's fonts folder. A lower [distance] is a better match. */
     data class Match(val name: String, val distance: Double)
 
-    private class Font(val name: String, val digits: List<Glyph>, val letters: List<Glyph>)
+    internal class Font(val name: String, val digits: List<Glyph>, val letters: List<Glyph>)
 
     /** Ink in a tight grid, 0..15 a cell, and width divided by height. */
-    private class Glyph(val ink: ByteArray, val shape: Double)
+    internal class Glyph(val ink: ByteArray, val shape: Double)
 
-    private val fonts: List<Font> = DataInputStream(GZIPInputStream(index).buffered(1 shl 16)).use { input ->
+    internal val fonts: List<Font> = DataInputStream(GZIPInputStream(index).buffered(1 shl 16)).use { input ->
         fun glyph(cells: Int): Glyph {
             val shape = input.readUnsignedByte() / 100.0
             val packed = ByteArray(cells / 2).also(input::readFully)
@@ -35,16 +35,25 @@ class FontMatcher(index: InputStream) {
 
     /** Gives every text its font and the runners-up. */
     fun match(image: RgbaImage, texts: List<TextElement>): List<TextElement> {
-        val clock = texts.firstOrNull { it.kind == null }?.let { rank(image, it) }.orEmpty()
+        val ranks = texts.associateWith { rank(image, it) }
+        val clock = texts.firstOrNull { it.kind == null }?.let { ranks[it] }.orEmpty()
         val clockFamily = clock.firstOrNull()?.takeIf { it.distance < SURE }?.name?.substringBefore('@')
+        // Small text says little about its font, and a face seldom mixes many. So the small numbers together choose one, and so do the words.
+        val shared = texts.filter { it.kind != null }.groupBy { isWord(it) }.mapValues { (_, group) ->
+            val sums = HashMap<String, Double>()
+            val known = group.mapNotNull { ranks[it]?.takeIf(List<Match>::isNotEmpty)?.to(it.read.length.coerceIn(1, 5)) }
+            for ((ranked, weight) in known) for (match in ranked) sums.merge(match.name, match.distance * weight, Double::plus)
+            sums.minByOrNull { it.value }?.key
+        }
         return texts.map { element ->
-            val ranked = if (element.kind == null) clock else rank(image, element)
+            val ranked = ranks.getValue(element)
             val best = ranked.firstOrNull()
-            // Small text says little about its font, and a face seldom mixes many: prefer the font of the clock.
             val same = ranked.firstOrNull { it.name.substringBefore('@') == clockFamily }
+            val common = ranked.firstOrNull { it.name == shared[isWord(element)] }
             val chosen = when {
                 best == null -> clock.firstOrNull()
                 same != null && same.distance < best.distance * 2 + 0.01 -> same
+                element.kind != null && common != null && common.distance < best.distance * 2 + 0.03 -> common
                 else -> best
             } ?: return@map element
             val others = ranked.distinctBy { it.name.substringBefore('@') }.filter { it.name.substringBefore('@') != chosen.name.substringBefore('@') }
@@ -52,8 +61,10 @@ class FontMatcher(index: InputStream) {
         }
     }
 
+    private fun isWord(element: TextElement) = element.kind == ComplicationKind.MONTH || element.kind == ComplicationKind.WEEKDAY || element.kind == ComplicationKind.AM_PM
+
     private fun rank(image: RgbaImage, element: TextElement): List<Match> {
-        val words = element.kind == ComplicationKind.MONTH || element.kind == ComplicationKind.WEEKDAY
+        val words = isWord(element)
         val seen = glyphs(image, element, words)
         if (seen.isEmpty()) return emptyList()
         return fonts.filter { !words || it.letters.isNotEmpty() }.map { font ->
@@ -62,7 +73,7 @@ class FontMatcher(index: InputStream) {
         }.sortedBy { it.distance }
     }
 
-    private fun distance(a: Glyph, b: Glyph): Double {
+    internal fun distance(a: Glyph, b: Glyph): Double {
         var sum = 0
         for (i in a.ink.indices) { val d = a.ink[i] - b.ink[i]; sum += d * d }
         val shape = ln(a.shape / b.shape)
@@ -81,7 +92,9 @@ class FontMatcher(index: InputStream) {
         val paper = ColorPicker.background(image, box)
         val ink = colorDistance(element.color, paper).toDouble()
         if (ink < 20) return emptyList()
-        fun cover(x: Int, y: Int) = (colorDistance(image[x, y], paper) / ink).coerceAtMost(1.0)
+        // In a colour that runs from top to bottom, a darker row is still all ink.
+        val rows = element.shades.map { max(ink * 0.3, colorDistance(it, paper).toDouble()) }
+        fun cover(x: Int, y: Int) = (colorDistance(image[x, y], paper) / (if (rows.isEmpty()) ink else rows[((y - box.y) * rows.size / box.h).coerceIn(rows.indices)])).coerceAtMost(1.0)
 
         // Digits made of segments have thin gaps, which do not end a character.
         val gap = (box.h * 0.035).toInt()
@@ -100,9 +113,15 @@ class FontMatcher(index: InputStream) {
             val w = columns.last - columns.first + 1
             val h = rows.last - rows.first + 1
             if (h < tallest * 0.8 || h < 6 || w > h * 1.4) return@mapNotNull null
-            Glyph(grid(columns, rows, if (words) LETTER_W else DIGIT_W, if (words) LETTER_H else DIGIT_H, ::cover), w.toDouble() / h)
+            glyph(columns, rows, words, ::cover)
         }
     }
+
+    /** One character, given how much ink is on each pixel. */
+    internal fun glyph(columns: IntRange, rows: IntRange, letter: Boolean, cover: (Int, Int) -> Double) = Glyph(
+        grid(columns, rows, if (letter) LETTER_W else DIGIT_W, if (letter) LETTER_H else DIGIT_H, cover),
+        (columns.last - columns.first + 1.0) / (rows.last - rows.first + 1),
+    )
 
     /** Averages the ink over each cell, counting parts of pixels. */
     private fun grid(columns: IntRange, rows: IntRange, w: Int, h: Int, cover: (Int, Int) -> Double): ByteArray {

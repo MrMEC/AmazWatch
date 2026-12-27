@@ -97,6 +97,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.faceforge.core.Align
 import dev.faceforge.core.AnalogHands
+import dev.faceforge.core.City
 import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.Clip
 import dev.faceforge.core.Cutout
@@ -669,6 +670,11 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                 Align.entries.forEach { side -> FilterChip(element.align == side, { model.updateText(element.id) { it.copy(align = side) } }, { Text(side.label) }) }
             }
             if (element.kind == null) LabelledSwitch("Leading zero", element.leadingZero) { on -> model.updateText(element.id) { it.copy(leadingZero = on) } }
+            if (element.kind == ComplicationKind.SECOND_TIME) ChipRow {
+                City.entries.sortedByDescending { it.zone == element.zone }.forEach { city ->
+                    FilterChip(city.zone == (element.zone ?: City.UTC.zone), { model.updateText(element.id) { it.copy(zone = city.zone) } }, { Text(city.label) })
+                }
+            }
             Nudges { dx, dy -> model.updateText(element.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
             ChipRow {
                 element.typefaces.forEach { name ->
@@ -681,7 +687,7 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                     )
                 }
             }
-            Swatches(element.color) { color -> model.updateText(element.id) { it.copy(color = color) } }
+            Swatches(element.color) { color -> model.updateText(element.id) { it.copy(color = color, shades = emptyList()) } }
             TextButton(onClick = { model.matchPicture(element.id) }) { Text("Match color and font") }
         }
         is Selection.Bar -> {

@@ -26,6 +26,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.faceforge.core.City
 import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.FaceAssets
 import dev.faceforge.core.GifReader
@@ -34,6 +35,8 @@ import dev.faceforge.core.PreviewRenderer
 import dev.faceforge.core.WatchfaceLayout
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.util.Locale
 
 /** Fast forward goes once around the dial, 12 hours, in 24 seconds. */
 private const val FAST = 12 * 3600 / 24
@@ -61,9 +64,17 @@ class LiveFace(private val layout: WatchfaceLayout, private val assets: FaceAsse
             val says: Any = when (text.kind) {
                 null -> hour * 60 + time.minute
                 ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY -> time.toLocalDate()
+                ComplicationKind.AM_PM -> time.hour / 12
+                ComplicationKind.SECOND_TIME -> time.hour * 60 + time.minute
                 else -> continue
             }
-            put(text.id, says) { PreviewRenderer.text(text, assets, hour, time.minute, time.toLocalDate())?.piece(text.box.x, text.box.y) }
+            val value = when (text.kind) {
+                ComplicationKind.AM_PM -> if (time.hour < 12) "AM" else "PM"
+                ComplicationKind.SECOND_TIME -> time.atZone(ZoneId.systemDefault()).withZoneSameInstant(ZoneId.of(text.zone ?: City.UTC.zone))
+                    .let { "%02d:%02d".format(Locale.ROOT, if (twelveHours) (it.hour + 11) % 12 + 1 else it.hour, it.minute) }
+                else -> null
+            }
+            put(text.id, says) { PreviewRenderer.text(text, assets, hour, time.minute, time.toLocalDate(), value)?.piece(text.box.x, text.box.y) }
         }
         for (meter in layout.meters) if (meter.kind == null && meter.shape !is MeterShape.Arc) {
             put(meter.id, second.toInt()) { PreviewRenderer.meter(meter, assets, second.toInt())?.piece() }

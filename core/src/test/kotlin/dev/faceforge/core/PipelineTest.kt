@@ -20,6 +20,8 @@ class PipelineTest {
     private val dark = 0xFF202420.toInt()
     private val out = File(System.getProperty("faceforge.out") ?: "build/sample-face")
 
+    private val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "fonts/build.py").exists() }
+
     private val awt = GlyphRenderer { text, height, element, cell ->
         val font = Font(if (element.font == FontStyle.MONO) Font.MONOSPACED else Font.SANS_SERIF, Font.BOLD, (height * 1.3).toInt())
         val probe = BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics().apply { this.font = font }
@@ -246,7 +248,6 @@ class PipelineTest {
     }
 
     @Test fun recognisesTheFontOfAClock() {
-        val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "fonts/build.py").exists() }
         val image = BufferedImage(466, 466, BufferedImage.TYPE_INT_ARGB)
         val g = image.createGraphics()
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
@@ -274,6 +275,102 @@ class PipelineTest {
             ),
             found,
         )
+    }
+
+    /** A dark sports face with many small values, a two-tone clock and a battery level in dots along a curve. */
+    private fun sportsFace(): RgbaImage {
+        val image = BufferedImage(466, 466, BufferedImage.TYPE_INT_ARGB)
+        val g = image.createGraphics()
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        g.color = Color(0x12, 0x12, 0x12); g.fillRect(0, 0, 466, 466)
+        // The app's own font, because every computer has others.
+        val font = Font.createFont(Font.TRUETYPE_FONT, File(root, "app/src/main/res/font/roboto.ttf")).deriveFont(10f)
+        fun text(what: String, x: Int, y: Int, height: Int, color: Color) {
+            val lines = java.awt.font.FontRenderContext(null, true, true)
+            val size = 100f * height / font.deriveFont(100f).createGlyphVector(lines, "0").visualBounds.height.toFloat()
+            g.font = font.deriveFont(size); g.color = color; g.drawString(what, x, y + height)
+        }
+        val grey = Color(0xC8, 0xC8, 0xC8); val orange = Color(0xE0, 0x80, 0x20)
+        text("KM", 135, 52, 13, orange); text("6.5", 175, 48, 18, grey); text("4", 262, 48, 18, grey); text("MI", 294, 52, 13, orange)
+        text("8523", 196, 85, 26, grey); text("LON", 345, 88, 13, orange); text("18:49", 70, 118, 22, grey); text("10:09", 325, 118, 22, grey)
+        g.paint = java.awt.LinearGradientPaint(0f, 160f, 0f, 260f, floatArrayOf(0f, 0.4f, 0.41f, 1f), arrayOf(Color(255, 100, 30), Color(255, 150, 90), Color(150, 60, 0), Color(255, 85, 0)))
+        for ((x, digit) in listOf(60 to "bc", 140 to "abcdef", 250 to "abcdef", 330 to "abcfgd")) for (bar in digit) when (bar) {
+            'a' -> g.fillRect(x, 160, 64, 18); 'g' -> g.fillRect(x, 201, 64, 18); 'd' -> g.fillRect(x, 242, 64, 18)
+            'b' -> g.fillRect(x + 46, 160, 18, 55); 'c' -> g.fillRect(x + 46, 205, 18, 55); 'f' -> g.fillRect(x, 160, 18, 55); 'e' -> g.fillRect(x, 205, 18, 55)
+        }
+        g.fillRect(219, 198, 16, 16); g.fillRect(219, 220, 16, 16)
+        text("WED", 120, 290, 18, grey); text("28", 215, 286, 25, grey); text("FEB", 300, 290, 18, grey)
+        g.color = orange; g.fillRect(187, 298, 14, 3); g.fillRect(270, 298, 14, 3)
+        for (i in 0 until 10) {
+            val a = (207 - 6 * i) * PI / 180
+            val x = 233 + 186 * sin(a); val y = 233 - 186 * cos(a)
+            g.color = Color(0x80, 0x80, 0x80); g.stroke = BasicStroke(2f)
+            if (i < 7) g.fill(java.awt.geom.Ellipse2D.Double(x - 7, y - 7, 14.0, 14.0)) else g.draw(java.awt.geom.Ellipse2D.Double(x - 6, y - 6, 12.0, 12.0))
+        }
+        return RgbaImage(466, 466, image.getRGB(0, 0, 466, 466, null, 0, 466)).circularMasked()
+    }
+
+    @Test fun findsEveryValueOnASportsFace() {
+        val fonts = FontMatcher(File(root, "app/src/main/assets/fonts.bin").inputStream())
+        val shot = sportsFace()
+        out.mkdirs(); File(out, "sports.png").writeBytes(shot.toPng())
+        val clock = assertNotNull(ClockFinder.find(shot))
+        assertTrue(clock.box.h in 98..102 && clock.box.w > 270, "$clock")
+        // Text recognition missed most of it, cut a digit off, and took the clock for the day.
+        val read = listOf(TextHit("8:49", Box(86, 116, 50, 26)), TextHit("10", Box(100, 160, 180, 100)), TextHit("KM", Box(135, 52, 25, 13)), TextHit("MI", Box(294, 52, 18, 13)), TextHit("LON", Box(345, 88, 32, 13)), TextHit("STEPS", Box(210, 116, 50, 13)))
+        val guesses = TextClassifier.classify(ShapeReader.join(read, ShapeReader(fonts).read(shot)), spec, clock)
+        fun text(kind: ComplicationKind) = guesses.firstOrNull { it.kind == kind }?.text
+        assertEquals(clock.box, guesses.single { it.kind == null }.box)
+        assertEquals("28", text(ComplicationKind.DAY)); assertEquals("8523", text(ComplicationKind.STEPS))
+        assertEquals("6.5", text(ComplicationKind.DISTANCE)); assertEquals("4", text(ComplicationKind.MILES))
+        assertEquals("18:49", text(ComplicationKind.SUNSET)); assertEquals("10:09", text(ComplicationKind.SECOND_TIME))
+        assertEquals("Europe/London", guesses.single { it.kind == ComplicationKind.SECOND_TIME }.zone)
+        assertTrue(text(ComplicationKind.WEEKDAY) == "WED" && text(ComplicationKind.MONTH) == "FEB")
+
+        val dots = MeterFinder.find(shot, guesses.map { it.box }).single()
+        assertEquals(10, (dots.shape as MeterShape.Blocks).cells.size)
+        assertEquals(70, Math.round(dots.filled * 100).toInt())
+
+        val texts = guesses.map { TextElement(it.kind?.name?.lowercase() ?: "time", it.kind, it.box, ColorPicker.textColor(shot, it.box), read = it.text, zone = it.zone, shades = ColorPicker.shades(shot, it.box), found = it.box) }
+        val time = texts.first { it.kind == null }
+        assertTrue(time.shades.isNotEmpty() && texts.filter { it.kind != null }.all { it.shades.isEmpty() }, "only the clock has two tones")
+        val layout = WatchfaceLayout("Sports", texts, meters = MeterLinker.link(listOf(dots), texts, spec).meters)
+        val assets = FaceBuilder(spec, awt).build(shot, layout, true, -1)
+        File(out, "sports-face.png").writeBytes(PreviewRenderer.render(layout, assets, spec).toPng())
+        val zero = assets.glyphs.getValue("time").digits[0]
+        fun strongest(y: Int) = (0 until zero.width).map { zero[it, y] }.maxBy { it.a }
+        assertTrue(colorDistance(strongest(zero.height * 35 / 100), strongest(zero.height / 2)) > 60, "the digits keep both tones")
+        // Its colon has the dots of the picture, which start 38 rows down.
+        val colon = assertNotNull(assets.glyphs.getValue("time").colon)
+        assertTrue((0 until 36).all { y -> (0 until colon.width).all { colon[it, y].a < 60 } } && (0 until colon.width).any { colon[it, 45].a > 200 })
+        val script = String(WatchfaceProjectGenerator(spec).deviceFiles(layout, assets, 7_000_001, 0).getValue("watchface/index.js"))
+        listOf("hmSensor.id.DISTANCE", "toFixed(1)", "toFixed(0)", "hmUI.data_type.SUN_SET", "zone_second_time").forEach { assertTrue(it in script, it) }
+        assertTrue(script.lines().none { it.trim().startsWith("[") || it.trim().startsWith("(") && !it.trim().startsWith("(() =>") }, "the script has no semicolons")
+    }
+
+    @Test fun tellsSmallTimesApart() {
+        val clock = TextHit("10:09", Box(100, 180, 260, 90))
+        fun kind(text: String, vararg near: TextHit) = TextClassifier.classify(listOf(clock, TextHit(text, Box(180, 330, 60, 20))) + near, spec).firstOrNull { it.kind != null }
+        assertEquals(ComplicationKind.SUNRISE, kind("06:41")?.kind)
+        assertEquals(ComplicationKind.SUNSET, kind("18:52")?.kind)
+        assertEquals(ComplicationKind.SECOND_TIME, kind("15:09")?.kind)
+        assertEquals("Asia/Tokyo", kind("18:09", TextHit("TOKYO", Box(180, 355, 60, 14)))?.zone)
+        assertEquals(null, kind("8:05", TextHit("SLEEP", Box(120, 330, 55, 20))))
+    }
+
+    @Test fun knowsTheTimeInOtherPlaces() {
+        val from = java.time.Instant.parse("2026-12-27T12:00:00Z")
+        val london = City.offsets("Europe/London", from)
+        assertEquals(0L to 0, london.first())
+        assertEquals(java.time.Instant.parse("2027-03-28T01:00:00Z").epochSecond to 60, london[1])
+        assertEquals(listOf(0L to 330), City.offsets("Asia/Kolkata", from))
+        City.entries.forEach { City.offsets(it.zone, from) }
+    }
+
+    @Test fun ignoresDashesBesideAValue() {
+        fun letters(text: String, vararg x: Int) = text.mapIndexed { i, c -> TextHit(c.toString(), Box(x[i], 322, 14, 30)) }
+        assertEquals(listOf("28"), TextHit.words(letters("-28-", 186, 213, 233, 262)).map { it.text })
+        assertEquals(listOf("-5"), TextHit.words(letters("-5", 186, 203)).map { it.text })
     }
 
     @Test fun separatesValuesThatWereReadAsOne() {

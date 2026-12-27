@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Typeface
 import dev.faceforge.core.FontMatcher
 import dev.faceforge.core.RgbaImage
+import dev.faceforge.core.ShapeReader
 import dev.faceforge.core.TextElement
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -16,6 +17,9 @@ class Fonts(private val context: Context) {
     private val folder = File(context.filesDir, "fonts").apply { mkdirs() }
     private val loaded = mutableMapOf<String, Typeface>()
     private val matcher by lazy { FontMatcher(context.assets.open("fonts.bin")) }
+
+    /** Reads values by their shape. */
+    suspend fun read(image: RgbaImage) = withContext(Dispatchers.Default) { ShapeReader(matcher).read(image) }
 
     suspend fun match(image: RgbaImage, texts: List<TextElement>): List<TextElement> = withContext(Dispatchers.Default) { matcher.match(image, texts) }
 
@@ -42,7 +46,7 @@ class Fonts(private val context: Context) {
     private fun address(name: String): String {
         val (family, weight) = name.split('@').takeIf { it.size == 2 } ?: return "https://$OWN_FONTS/$name.ttf"
         // Google sends only the characters a face needs, a few kilobytes.
-        val characters = URLEncoder.encode("0123456789:%°-ABCDEFGHIJKLMNOPQRSTUVWXYZ", "UTF-8")
+        val characters = URLEncoder.encode("0123456789:.%°-ABCDEFGHIJKLMNOPQRSTUVWXYZ", "UTF-8")
         val css = String(fetch("https://fonts.googleapis.com/css2?family=${URLEncoder.encode(family, "UTF-8")}:wght@$weight&text=$characters", 100_000))
         return Regex("""url\((https://fonts\.gstatic\.com/[^)]+)\) format\('truetype'\)""").find(css)?.groupValues?.get(1)
             ?: throw IOException("No usable font file")
