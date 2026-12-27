@@ -176,7 +176,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                     if (look.picture == null) { mutable.update { it.copy(parts = null) }; return@collectLatest }
                     delay(60)
                     val parts = withContext(Dispatchers.Default) {
-                        look.layout.texts.mapNotNull { it.typeface }.distinct().forEach { runCatching { fonts.load(it) } }
+                        look.layout.texts.flatMap { it.fontsUsed }.distinct().forEach { runCatching { fonts.load(it) } }
                         EditorParts.of(look.layout, builder.build(look.picture, look.layout, look.lift, look.color, withImages = false))
                     }
                     mutable.update { it.copy(parts = parts) }
@@ -461,12 +461,12 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun runDetector(detector: FaceDetector, image: RgbaImage) {
         val found = detector.detect(image)
-        if (state.value.layout.backdrop?.isSource == true) return keepTexts(image, found.texts)
+        if (state.value.layout.backdrop?.isSource == true) return keepTexts(image, found)
         mutable.update { it.copy(busy = "Matching fonts") }
         val (texts, meters) = withContext(Dispatchers.Default) {
             val boxes = found.texts.map { it.box }
             val meters = FigureHandFinder.besideFigure(image, found.hands, MeterFinder.find(image, boxes), boxes)
-            MeterLinker.link(meters, placed(fonts.match(image, found.texts)), spec)
+            MeterLinker.link(meters, placed(fonts.match(image, found.texts), found.captions), spec)
         }
         mutable.update {
             it.copy(
@@ -482,14 +482,18 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** In a GIF only text is looked for: a hand or bar in one of its pictures would keep moving in the others. */
-    private suspend fun keepTexts(image: RgbaImage, found: List<TextElement>) {
+    private suspend fun keepTexts(image: RgbaImage, found: Detection) {
         mutable.update { it.copy(busy = "Matching fonts") }
-        val texts = placed(fonts.match(image, found)).map { it.copy(read = it.read.ifEmpty { "?" }) }
+        val texts = placed(fonts.match(image, found.texts), found.captions).map { it.copy(read = it.read.ifEmpty { "?" }) }
         mutable.update { it.copy(layout = it.layout.copy(texts = texts, hands = null, meters = emptyList()), selection = null) }
         if (texts.none { it.kind == null }) addText(null)
     }
 
-    private fun placed(texts: List<TextElement>) = alignedDate(sameDateLine(texts)).map { it.copy(found = it.box) }
+    private fun placed(texts: List<TextElement>, captions: Map<String, Pair<String, Box>>) = alignedDate(sameDateLine(texts)).map { text ->
+        // Only now, because the letters would mislead the search for the font of the digits.
+        val (words, at) = captions[text.id] ?: return@map text.copy(found = text.box)
+        text.copy(caption = words, box = text.box.copy(w = at.x + at.w - text.box.x)).let { it.copy(found = it.box) }
+    }
 
     // ---- editing
 
@@ -727,14 +731,14 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun closePreview() = mutable.update { it.copy(live = null) }
 
     private suspend fun live(image: RgbaImage, layout: WatchfaceLayout, liftHands: Boolean, handColor: Int) = withContext(Dispatchers.Default) {
-        layout.texts.mapNotNull { it.typeface }.distinct().forEach { fonts.load(it) }
+        layout.texts.flatMap { it.fontsUsed }.distinct().forEach { fonts.load(it) }
         LiveFace(layout, builder.build(image, layout, liftHands, handColor, withImages = false))
     }
 
     private class Made(val face: GalleryFace, val packages: ZpkPackager.Packages, val preview: Bitmap, val live: LiveFace, val project: ByteArray, val draft: ByteArray)
 
     private suspend fun make(now: FaceState, image: RgbaImage): Made {
-        val used = now.layout.texts.mapNotNull { it.typeface }.distinct()
+        val used = now.layout.texts.flatMap { it.fontsUsed }.distinct()
         used.forEach { fonts.load(it) }
         return withContext(Dispatchers.Default) {
             val layout = now.layout.copy(name = now.layout.name.ifBlank { "My face" })

@@ -1,5 +1,7 @@
 package dev.faceforge.core
 
+import kotlin.math.roundToInt
+
 /** A rectangle in screen pixels (0..466 on the GTR 4). */
 data class Box(val x: Int, val y: Int, val w: Int, val h: Int) {
     val centerX: Int get() = x + w / 2
@@ -34,6 +36,17 @@ enum class FontStyle(val label: String) { SANS("Sans"), BOLD("Bold"), LIGHT("Lig
 /** Which side of its box a text keeps to when its value gets longer or shorter. */
 enum class Align(val label: String) { LEFT("Left"), CENTER("Center"), RIGHT("Right") }
 
+/** How the words beside a value look. What is null is the same as for the value. */
+data class CaptionStyle(
+    val before: Boolean = false,
+    /** Their height compared to that of the value. */
+    val size: Float = 1f,
+    val color: Int? = null,
+    /** One of the phone's own fonts, instead of [typeface]. */
+    val font: FontStyle? = null,
+    val typeface: String? = null,
+)
+
 /** What the user sees and edits as one box. */
 data class TextElement(
     val id: String,
@@ -60,7 +73,36 @@ data class TextElement(
     val shades: List<Int> = emptyList(),
     /** For [ComplicationKind.SECOND_TIME]: whose time it is, such as "Europe/London". */
     val zone: String? = null,
+    /** Words right beside the value, such as "BATTERY" in "86% BATTERY". They move along when the value gets longer. */
+    val caption: String = "",
+    val captionStyle: CaptionStyle = CaptionStyle(),
 ) {
+    /** The watch can only keep words beside a number. */
+    val takesCaption: Boolean get() = kind != null && kind !in setOf(ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY, ComplicationKind.AM_PM)
+
+    val hasCaption: Boolean get() = takesCaption && caption.isNotBlank()
+
+    /** Every downloaded font that this text needs. */
+    val fontsUsed: List<String> get() = listOfNotNull(typeface, captionStyle.typeface.takeIf { hasCaption && captionStyle.font == null })
+
+    /** With other words, in a box that fits them. The fonts that faces use have capitals only. */
+    fun captioned(words: String): TextElement = fitting(copy(caption = words.uppercase().filter { !it.isISOControl() }.trimStart().take(MAX_CAPTION)))
+    fun captioned(style: CaptionStyle): TextElement = fitting(copy(captionStyle = style))
+
+    /** About as wide as it will be, in characters of the value. */
+    private val length get() = kind?.sample.orEmpty().length + (if (hasCaption) (caption.trim().length + 1) * captionStyle.size else 0f)
+
+    private fun fitting(new: TextElement): TextElement {
+        val width = (box.w * new.length / length.coerceAtLeast(1f)).roundToInt().coerceAtLeast(8)
+        return new.copy(box = box.copy(x = startOf(width), w = width))
+    }
+
+    /** What the caption is drawn as. */
+    val captionElement: TextElement get() = copy(
+        color = captionStyle.color ?: color, shades = if (captionStyle.color == null) shades else emptyList(),
+        font = captionStyle.font ?: font, typeface = if (captionStyle.font != null) null else captionStyle.typeface ?: typeface,
+    )
+
     /** The left edge of something [width] wide in this box. */
     fun startOf(width: Int): Int = when (align) {
         Align.LEFT -> box.x
@@ -72,6 +114,8 @@ data class TextElement(
     val wholeNumber: Boolean get() = (kind == ComplicationKind.DISTANCE || kind == ComplicationKind.MILES) && read.isNotEmpty() && '.' !in read && ',' !in read
 
     val label: String get() = kind?.label ?: "Digital time"
+    companion object { const val MAX_CAPTION = 16 }
+
     val number: Int? get() = read.filter(Char::isDigit).take(6).toIntOrNull()
 }
 
@@ -179,7 +223,10 @@ data class GlyphSet(
     val digits: List<RgbaImage>,
     /** Also the point in a distance. */
     val colon: RgbaImage? = null,
+    /** What stands behind the number: its sign, its caption or both. */
     val unit: RgbaImage? = null,
+    /** The caption, when it stands before the number. */
+    val front: RgbaImage? = null,
     val minus: RgbaImage? = null,
     val noData: RgbaImage? = null,
     /** 7 weekday images (Monday first), 12 month images, or AM and PM. */
