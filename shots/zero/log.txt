@@ -17,7 +17,7 @@ without-zero ['Edit parts', 'Layers', 'Tap to select, drag to move', 'Digital ti
 tapped Build watch face
 PASS watch face builds
 install ['Preview of the watch face', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
-zero 14333 ['assets/bg.png', 'assets/preview.png', 'assets/time_0.png', 'assets/time_1.png', 'assets/time_2.png', 'assets/time_3.png', 'assets/time_4.png', 'assets/time_5.png', 'assets/time_6.png', 'assets/time_7.png', 'assets/time_8.png', 'assets/time_9.png', 'assets/time_colon.png']
+zero 14334 ['assets/bg.png', 'assets/preview.png', 'assets/time_0.png', 'assets/time_1.png', 'assets/time_2.png', 'assets/time_3.png', 'assets/time_4.png', 'assets/time_5.png', 'assets/time_6.png', 'assets/time_7.png', 'assets/time_8.png', 'assets/time_9.png', 'assets/time_colon.png']
 PASS the watch leaves the zero out
 tapped Remove from My Items
 tapped Add to My Items
