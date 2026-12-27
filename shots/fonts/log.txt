@@ -20,7 +20,7 @@ PASS text at 150%
 settings-150-end ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '3', '2', 'Heading size 150%', 'Heading size', 'Text size 150%', 'Text size', 'Wallpaper colors', 'Rotate when pinching', 'Build number', '44', 'Watch', 'Amazfit GTR 4']
 PASS the build number can be reached
 gallery-150 ['Gallery', 'Open source (60)', 'Community (241)', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
-gallery-150-scrolled ['11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'Add to Favorites', 'Asterisk Artclock', 'novvember', 'Add to Favorites', 'Astro', 'novvember', 'Add to Favorites', 'Add to Favorites']
+gallery-150-scrolled ['11 weeks', 'novvember', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Ara', 'novvember', 'Add to Favorites', 'ASCII', 'novvember', 'Add to Favorites', 'Asterisk Artclock', 'novvember', 'Add to Favorites', 'Astro', 'novvember']
 tapped Menu
 menu ['Install a downloaded face', 'Settings']
 tapped Install a downloaded face
@@ -28,7 +28,7 @@ dialog ['Install a downloaded face', 'Choose the zip or its extracted folder.', 
 tapped Sort and layout
 sheet ['Close sheet', 'Drag handle', 'Sort by', 'Name', 'Maker', 'Default', 'Faces per row', '3', '2']
 tapped 3
-three ['ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'Chronos', 'Michał Kareńko', 'Circlock', 'novvember', 'Concentric Data', 'novvember', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+three ['ASCII', 'novvember', 'Asterisk Artclock', 'novvember', 'Astro', 'novvember', 'atan2', 'novvember', 'Bourne', 'novvember', 'Celeste', 'novvember', 'Chronos', 'Circlock', 'Concentric Data', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
 tapped Search
 search ['Gallery', 'Open source (1)', 'Community (1)', 'Echo', 'novvember', 'Back', 'echo', 'Clear', 'Gallery', 'Create', 'My Faces', 'Favorites']
 tapped 11 weeks
@@ -49,7 +49,7 @@ PASS the sizes are remembered
 tapped Create
 create ['Create', 'Choose image or GIF', 'Start empty', 'Back', 'AmazWatch', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
 tapped Choose image or GIF
-picker ['Photo taken on Dec 27, 2026, 8:31:27\u202fPM']
+picker ['Photo taken on Dec 27, 2026, 8:44:21\u202fPM']
 PASS opens in crop
 crop ['Fit to circle', 'Drag, pinch or twist', 'Rotate when pinching', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'Menu']
 tapped Detect parts
@@ -58,7 +58,23 @@ editor ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Leadi
 editor-end ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Leading zero', 'Add tap action', 'Cycle values', 'Open an app', 'Add hand image', 'Back', 'AmazWatch', 'Menu']
 tapped Cycle values
 cycle ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Tap to cycle', 'x 144, y 256, 90 × 90', 'Delete', 'Try it in Preview', 'Move Battery up', 'Remove Battery', '1. Battery', 'Back', 'AmazWatch', 'Menu']
-cycle-panel ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Leading zero', 'Add tap action', 'Cycle values', 'Open an app', 'Add hand image', 'Back', 'AmazWatch', 'Menu']
-cycle-end ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Leading zero', 'Add tap action', 'Cycle values', 'Open an app', 'Add hand image', 'Back', 'AmazWatch', 'Menu']
-missing ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Leading zero', 'Add tap action', 'Cycle values', 'Open an app', 'Add hand image', 'Back', 'AmazWatch', 'Menu']
-FAIL: not found Try it in Preview ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Leading zero', 'Add tap action', 'Cycle values', 'Open an app', 'Add hand image', 'Back', 'AmazWatch', 'Menu']
+cycle-panel ['Tap to select, drag to move', 'Tap to cycle', 'x 144, y 256, 90 × 90', 'Delete', 'Try it in Preview', 'Move Battery up', 'Remove Battery', '1. Battery', 'Move Steps up', 'Remove Steps', '2. Steps', 'Move Temperature up', 'Remove Temperature', '3. Temperature', 'Add value', 'Heart rate', 'Calories', 'Kilometers']
+cycle-end ['x 144, y 256, 90 × 90', 'Delete', 'Try it in Preview', 'Move Battery up', 'Remove Battery', '1. Battery', 'Move Steps up', 'Remove Steps', '2. Steps', 'Move Temperature up', 'Remove Temperature', '3. Temperature', 'Add value', 'Heart rate', 'Calories', 'Kilometers', 'Tapping Battery opens', 'Nothing', 'Battery', 'Activity', 'Heart rate', 'Same place', '←', '→', '↑', '↓', 'Add tap action', 'Cycle values', 'Open an app', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand']
+tapped Try it in Preview
+preview ['Close sheet', 'Drag handle', 'Preview of the watch face', 'Tap an outlined area', 'Fast forward', 'Tap areas']
+tapped Layers
+layers ['Close sheet', 'Drag handle', 'Move Heart rate up', 'Move Heart rate down', 'Heart rate', 'Move Day of month up', 'Move Day of month down', 'Day of month', 'Move Steps up', 'Move Steps down', 'Steps', 'Move Temperature up', 'Move Temperature down', 'Temperature', 'Move Battery up', 'Move Battery down', 'Battery']
+save-dialog ['Save changes?', 'The face will be in My Faces.', 'Cancel', 'Discard', 'Save']
+tapped Save
+PASS saved
+saved ['My Faces', 'Install a downloaded face', 'My face', 'Made by you', 'Edit My face', 'Duplicate My face', 'Remove My face', '11 weeks', 'novvember', 'Edit 11 weeks', 'Duplicate 11 weeks', 'Remove 11 weeks', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+tapped My face
+install ['Preview of the watch face', 'Fast forward', 'Tap areas', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Back', 'AmazWatch', 'Menu']
+install-end ['Preview of the watch face', 'Fast forward', 'Tap areas', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Save and open Zepp', 'In Zepp: Profile &gt; your watch &gt; Developer Mode &gt; + &gt; Scan, then pick the newest picture.']
+tapped Menu
+tapped Settings
+PASS text can go back to 100%
+text-back ['Settings', 'Theme', 'Light', 'Dark', 'System', 'Faces per row', '2', '3', 'Heading size 150%', 'Heading size', 'Text size 100%', 'Text size', 'Wallpaper colors', 'Rotate when pinching', 'Build number', '44', 'Watch', 'Amazfit GTR 4', 'Back', 'AmazWatch']
+PASS no crash logged
+PASS app never froze
+ALL PASSED
