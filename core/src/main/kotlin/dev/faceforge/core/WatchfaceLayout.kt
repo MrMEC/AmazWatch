@@ -57,6 +57,8 @@ data class HandPose(
     val cut: HandCut? = null,
     /** How large a cut out hand is on the watch; 1 is its size in the picture. */
     val size: Double = 1.0,
+    /** Set when the hand is a picture of the user's own. */
+    val picture: HandPicture? = null,
 )
 
 data class AnalogHands(
@@ -75,7 +77,43 @@ data class WatchfaceLayout(
     val hands: AnalogHands? = null,
     val meters: List<Meter> = emptyList(),
     val alwaysOnDisplay: Boolean = true,
-)
+    val images: List<ImageLayer> = emptyList(),
+    val backdrop: Backdrop? = null,
+    /** Ids from the bottom to the top, once the user has changed it. Read [layers] instead. */
+    val order: List<String> = emptyList(),
+) {
+    /** Everything above the background, from the bottom to the top. New parts go under the hands, new images on top. */
+    val layers: List<String> get() {
+        val under = meters.map { it.id } + texts.map { it.id }
+        val all = under + listOfNotNull(hands?.hour?.let { HOUR }, hands?.minute?.let { MINUTE }, hands?.second?.let { SECOND }) + images.map { it.id }
+        val out = order.filter { it in all }.toMutableList()
+        for (id in all - out.toSet()) {
+            val hand = out.indexOfFirst { it in HANDS }
+            if (id in under && hand >= 0) out.add(hand, id) else out.add(id)
+        }
+        return out
+    }
+
+    /** Swaps a layer with the one above it, or below it. */
+    fun moved(id: String, up: Boolean): WatchfaceLayout {
+        val list = layers.toMutableList()
+        val at = list.indexOf(id)
+        val to = if (up) at + 1 else at - 1
+        if (at < 0 || to !in list.indices) return this
+        list[at] = list[to]; list[to] = id
+        return copy(order = list)
+    }
+
+    /** The user has changed how the face looks, so the picture it was made from no longer shows that. */
+    val isComposed: Boolean get() = backdrop != null || images.isNotEmpty() || order.isNotEmpty() || hands?.all.orEmpty().any { it.picture != null }
+
+    companion object {
+        const val HOUR = "hand_hour"
+        const val MINUTE = "hand_minute"
+        const val SECOND = "hand_second"
+        val HANDS = listOf(HOUR, MINUTE, SECOND)
+    }
+}
 
 /** A hand image plus the point inside it that sits on the dial centre. */
 data class HandSprite(val image: RgbaImage, val pivotX: Int, val pivotY: Int)

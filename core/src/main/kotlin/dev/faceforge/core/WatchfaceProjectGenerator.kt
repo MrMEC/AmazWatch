@@ -10,7 +10,13 @@ class FaceAssets(
     val hands: HandSprites? = null,
     /** Key: [Meter.id]. */
     val meters: Map<String, MeterPainter.Painted> = emptyMap(),
-)
+    /** Plays over [background], under everything else. */
+    val motion: Motion? = null,
+    /** Key: [ImageLayer.id]. */
+    val images: Map<String, Motion> = emptyMap(),
+) {
+    val moves: Boolean get() = motion != null || images.values.any { it.moves }
+}
 
 /**
  * Turns a layout plus images into a Zepp OS watchface.
@@ -26,6 +32,7 @@ class FaceAssets(
  *     app.js
  *     watchface/index.js
  *     assets/default/bg.png, preview.png, time_0.png ...
+ *     assets/default/anim/bg_0.png ...    the pictures of an animation
  */
 class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4) {
 
@@ -33,16 +40,16 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         directory.deleteRecursively()
         val images = File(directory, "assets/$TARGET").apply { mkdirs() }
         File(directory, "watchface").mkdirs()
-        File(directory, "app.json").writeText(sourceAppJson(layout, appId))
+        File(directory, "app.json").writeText(sourceAppJson(layout, appId, assets.moves))
         File(directory, "app.js").writeText("App({\n$APP_BODY\n})\n")
         File(directory, "watchface/index.js").writeText("WatchFace({\n${faceBody(layout, assets)}\n})\n")
-        imageFiles(layout, assets).forEach { (name, image) -> File(images, name).writeBytes(image.toPng()) }
+        imageFiles(layout, assets).forEach { (name, image) -> File(images, name).apply { parentFile.mkdirs() }.writeBytes(image.toPng()) }
     }
 
     /** Files for device.zip, in the exact shape Zepp's own packager produces. */
     fun deviceFiles(layout: WatchfaceLayout, assets: FaceAssets, appId: Int, timestampSeconds: Long): Map<String, ByteArray> {
         val files = linkedMapOf<String, ByteArray>()
-        files["app.json"] = deviceAppJson(layout, appId, timestampSeconds).toByteArray()
+        files["app.json"] = deviceAppJson(layout, appId, timestampSeconds, assets.moves).toByteArray()
         files["app.js"] = wrap(
             """
             __${'$'}${'$'}app${'$'}${'$'}__.__globals__ = {
@@ -57,7 +64,12 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
                 "const h = new DeviceRuntimeCore.WidgetFactory(new DeviceRuntimeCore.HmDomApi(__\$\$app\$\$__, __\$\$module\$\$__));\n" +
                 "__\$\$module\$\$__.module = DeviceRuntimeCore.WatchFace({\n${faceBody(layout, assets)}\n});",
         ).toByteArray()
-        imageFiles(layout, assets).forEach { (name, image) -> files["assets/$name"] = TgaEncoder.encode(image, spec.premultipliedImages) }
+        val images = imageFiles(layout, assets).toList()
+        val encoded = inParallel(images.size) { i ->
+            val (name, image) = images[i]
+            TgaEncoder.encode(image, spec.premultipliedImages, indexed = name.startsWith("${Motion.FOLDER}/") || !image.isOpaque)
+        }
+        images.forEachIndexed { i, (name, _) -> files["assets/$name"] = encoded[i] }
         return files
     }
 
@@ -82,22 +94,22 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         "defaultLanguage": "en-US"
     """.trimIndent().prependIndent("  ")
 
-    private fun moduleBlock(layout: WatchfaceLayout) = """
+    private fun moduleBlock(layout: WatchfaceLayout, animated: Boolean) = """
         "module": {
-          "watchface": { "path": "watchface/index", "main": 1, "editable": 0, "lockscreen": ${if (layout.alwaysOnDisplay) 1 else 0}, "hightCost": 0 }
+          "watchface": { "path": "watchface/index", "main": 1, "editable": 0, "lockscreen": ${if (layout.alwaysOnDisplay) 1 else 0}, "hightCost": ${if (animated) 1 else 0} }
         },
         "platforms": [
           ${spec.deviceSources.joinToString(",\n          ") { "{ \"name\": ${quote(spec.name)}, \"deviceSource\": $it }" }}
         ],
         "designWidth": ${spec.screenSize}
-    """.trimIndent() // "hightCost" is Zepp's own spelling.
+    """.trimIndent() // "hightCost" is Zepp's own spelling. Its animated sample face sets it.
 
-    fun sourceAppJson(layout: WatchfaceLayout, appId: Int): String =
-        "{\n${appBlock(layout, appId)},\n  \"targets\": {\n    \"$TARGET\": {\n${moduleBlock(layout).prependIndent("      ")}\n    }\n  }\n}\n"
+    fun sourceAppJson(layout: WatchfaceLayout, appId: Int, animated: Boolean = false): String =
+        "{\n${appBlock(layout, appId)},\n  \"targets\": {\n    \"$TARGET\": {\n${moduleBlock(layout, animated).prependIndent("      ")}\n    }\n  }\n}\n"
 
     /** The packager flattens the chosen target into the root of app.json. */
-    fun deviceAppJson(layout: WatchfaceLayout, appId: Int, timestampSeconds: Long): String =
-        "{\n${appBlock(layout, appId)},\n${moduleBlock(layout).prependIndent("  ")},\n" +
+    fun deviceAppJson(layout: WatchfaceLayout, appId: Int, timestampSeconds: Long, animated: Boolean = false): String =
+        "{\n${appBlock(layout, appId)},\n${moduleBlock(layout, animated).prependIndent("  ")},\n" +
             "  \"packageInfo\": { \"mode\": \"production\", \"timeStamp\": $timestampSeconds, \"expiredTime\": 172800, \"zpm\": \"3.5.0\" }\n}\n"
 
     // ---------------------------------------------------------------- assets
@@ -106,6 +118,10 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         val out = linkedMapOf<String, RgbaImage>()
         out["bg.png"] = assets.background
         out["preview.png"] = PreviewRenderer.render(layout, assets, spec).scaledTo(spec.previewSize, spec.previewSize)
+        for ((id, motion) in assets.images + listOfNotNull(assets.motion?.let { BACKGROUND to it })) {
+            if (motion.moves || id == BACKGROUND) motion.frames.forEachIndexed { i, image -> out["${Motion.FOLDER}/${id}_$i.png"] = image }
+            else out["$id.png"] = motion.frames.first()
+        }
         assets.hands?.let { h ->
             h.hour?.let { out["hand_hour.png"] = it.image }
             h.minute?.let { out["hand_minute.png"] = it.image }
@@ -136,39 +152,50 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         // Zepp's docs spell this ONAL_AOD; other working faces use ONLY_AOD. Accept either.
         js.line("  const AOD = hmUI.show_level.ONAL_AOD || hmUI.show_level.ONLY_AOD")
         js.widget("IMG", "x: 0", "y: 0", "w: ${spec.screenSize}", "h: ${spec.screenSize}", "src: 'bg.png'", "show_level: NORMAL")
+        assets.motion?.let { js.image(BACKGROUND, it) }
 
-        for (meter in layout.meters) assets.meters[meter.id]?.let { js.meter(meter, it) }
-        js.seconds(layout.meters.filter { it.kind == null }, assets)
-
-        for (element in layout.texts) {
-            val set = glyphsFor(element, assets)
-            when (element.kind) {
-                null -> {
-                    js.clock(element, set, "NORMAL")
-                    if (layout.alwaysOnDisplay) js.clock(element, set, "AOD")
-                }
-                ComplicationKind.DAY -> js.day(element, set)
-                ComplicationKind.MONTH -> js.month(element, set)
-                ComplicationKind.WEEKDAY -> js.weekday(element, set)
-                else -> js.sensorNumber(element, element.kind, set)
-            }
-        }
-
-        // Hands last, so they pass over the complications.
         val hands = layout.hands
-        val sprites = assets.hands
-        if (hands != null && sprites != null) {
-            js.hand("hour", hands, sprites.hour, "NORMAL")
-            js.hand("minute", hands, sprites.minute, "NORMAL")
-            js.hand("second", hands, sprites.second, "NORMAL")
-            if (layout.alwaysOnDisplay) {
-                js.hand("hour", hands, sprites.hour, "AOD")
-                js.hand("minute", hands, sprites.minute, "AOD")
+        fun hand(name: String, sprite: HandSprite?, always: Boolean) {
+            if (hands == null) return
+            js.hand(name, hands, sprite, "NORMAL")
+            if (always && layout.alwaysOnDisplay) js.hand(name, hands, sprite, "AOD")
+        }
+        // What is made later lies on top.
+        for (id in layout.layers) when (id) {
+            WatchfaceLayout.HOUR -> hand("hour", assets.hands?.hour, always = true)
+            WatchfaceLayout.MINUTE -> hand("minute", assets.hands?.minute, always = true)
+            WatchfaceLayout.SECOND -> hand("second", assets.hands?.second, always = false)
+            else -> {
+                layout.meters.firstOrNull { it.id == id }?.let { meter -> assets.meters[id]?.let { js.meter(meter, it) } }
+                layout.texts.firstOrNull { it.id == id }?.let { js.text(it, glyphsFor(it, assets), layout.alwaysOnDisplay) }
+                assets.images[id]?.let { js.image(id, it) }
             }
         }
+        js.seconds(layout.meters.filter { it.kind == null }, assets)
         js.line("},")
         js.append("onDestroy() {}")
         return js.toString()
+    }
+
+    private fun StringBuilder.image(id: String, motion: Motion) {
+        if (!motion.moves) return widget("IMG", "x: ${motion.x}", "y: ${motion.y}", "src: '$id.png'", "show_level: NORMAL")
+        // The watch looks for <anim_path>/<anim_prefix>_<number>.<anim_ext>, counting from 0.
+        widget(
+            "IMG_ANIM", "x: ${motion.x}", "y: ${motion.y}", "anim_path: '${Motion.FOLDER}'", "anim_prefix: '$id'", "anim_ext: 'png'",
+            "anim_fps: ${motion.fps}", "anim_size: ${motion.frames.size}",
+            "repeat_count: 0", "anim_repeat: true", "anim_status: hmUI.anim_status.START", "display_on_restart: true", "show_level: NORMAL",
+        )
+    }
+
+    private fun StringBuilder.text(element: TextElement, set: GlyphSet, always: Boolean): Unit = when (element.kind) {
+        null -> {
+            clock(element, set, "NORMAL")
+            if (always) clock(element, set, "AOD") else Unit
+        }
+        ComplicationKind.DAY -> day(element, set)
+        ComplicationKind.MONTH -> month(element, set)
+        ComplicationKind.WEEKDAY -> weekday(element, set)
+        else -> sensorNumber(element, element.kind, set)
     }
 
     /** Bars that show a value update themselves; those for the seconds are left to [seconds]. */
@@ -316,6 +343,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
 
     companion object {
         const val TARGET = "default"
+        private const val BACKGROUND = "bg"
         private const val APP_BODY = "  globalData: {},\n  onCreate() {},\n  onDestroy() {}"
 
         /** Stable per-face id, so re-installing an edited face replaces the old one. */

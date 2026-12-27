@@ -19,6 +19,7 @@
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
         android:label="AmazWatch"
+        android:largeHeap="true"
         android:theme="@style/Theme.AmazWatch">
 
         <activity
