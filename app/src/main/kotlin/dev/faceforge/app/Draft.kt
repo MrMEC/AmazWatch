@@ -19,6 +19,8 @@ import dev.faceforge.core.Meter
 import dev.faceforge.core.MeterShape
 import dev.faceforge.core.RgbaImage
 import dev.faceforge.core.TextElement
+import dev.faceforge.core.TouchTarget
+import dev.faceforge.core.WatchApp
 import dev.faceforge.core.WatchfaceLayout
 import org.json.JSONArray
 import org.json.JSONObject
@@ -61,6 +63,7 @@ private fun WatchfaceLayout.toJson(): JSONObject = JSONObject()
     .put("images", JSONArray(images.map { JSONObject().put("id", it.id).put("box", it.box.toJson()).put("clip", it.clip.toJson()) }))
     .put("backdrop", backdrop?.let { JSONObject().put("frames", frames(it.frames)).put("fps", it.fps).put("isSource", it.isSource) })
     .put("order", JSONArray(order))
+    .put("targets", JSONArray(targets.map { JSONObject().put("id", it.id).put("box", it.box.toJson()).put("app", it.app.name) }))
     .put("texts", JSONArray(texts.map { it.toJson() })).put("meters", JSONArray(meters.map { it.toJson() }))
     .put("hands", hands?.let {
         JSONObject().put("x", it.centerX).put("y", it.centerY)
@@ -78,6 +81,7 @@ private fun layout(json: JSONObject) = WatchfaceLayout(
     json.optJSONObject("backdrop")?.let { Backdrop(frames(it.getJSONArray("frames")), it.getInt("fps"), it.getBoolean("isSource")) },
     json.optJSONArray("order")?.all { getString(it) }.orEmpty(),
     json.optBoolean("hourBehindHead", true), json.optBoolean("flipByTime"), json.optBoolean("flipBackground"),
+    json.optJSONArray("targets")?.all { getJSONObject(it).let { t -> TouchTarget(t.getString("id"), box(t.getJSONArray("box")), WatchApp.valueOf(t.getString("app"))) } }.orEmpty(),
 )
 
 private fun frames(list: List<RgbaImage>) = JSONArray(list.map { image ->

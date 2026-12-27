@@ -162,6 +162,8 @@ data class WatchfaceLayout(
     val flipByTime: Boolean = false,
     /** The background too, for a figure that is part of it. */
     val flipBackground: Boolean = false,
+    /** Above everything else, the last one on top. */
+    val targets: List<TouchTarget> = emptyList(),
 ) {
     /** There is a picture that could face the other way. */
     val canFlip: Boolean get() = images.isNotEmpty() || backdrop?.let { it.frames.size > 1 || !it.isSource } == true || hands?.all.orEmpty().any { it.isArm || it.picture != null }
