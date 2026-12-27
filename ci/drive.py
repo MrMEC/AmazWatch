@@ -164,6 +164,50 @@ if PART == "share":
         say(sh("shell", "am", "start", "-W", "--grant-read-uri-permission", "-a", "android.intent.action." + action, "-t", "application/zip", *extra, "-n", f"{P}/.MainActivity").decode())
         time.sleep(5); shot(action.lower())
         check("From your phone" in texts(), f"zip opens in the app with {action}")
+def start(): sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity"); wait("My Items"); time.sleep(4)
+def edited(expect):
+    """Waits until the editor has settled."""
+    check(wait("Edit parts", 90), expect)
+    for _ in range(90):
+        if not {"Detecting parts", "Matching fonts"} & set(texts()): break
+        time.sleep(1)
+    time.sleep(2)
+def rename(name):
+    for _ in range(4):
+        m = [n for n in re.findall(r"<node[^>]*>", dump()) if "EditText" in n]
+        if m: break
+        sh("shell", "input", "swipe", "540", "1900", "540", "1100", "400"); time.sleep(1)
+    b = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m[0]).groups()))
+    sh("shell", "input", "tap", str(b[2] - 60), str((b[1] + b[3]) // 2)); time.sleep(1)
+    sh("shell", "input", "keyevent", "123"); [sh("shell", "input", "keyevent", *["67"] * 10) for _ in range(3)]
+    sh("shell", "input", "text", name); time.sleep(1); back()
+if PART == "items":
+    first, second = [t for t in texts() if t in known][:2]
+    for name in (first, second): tap(name); time.sleep(4); down(); down(); tap("Add to My Items"); back()
+    tap("My Items"); time.sleep(2); shot("items-2"); t = texts()
+    check(all(f"{w} {n}" in t for w in ("Edit", "Remove") for n in (first, second)), "every face has edit and remove")
+    tap("Remove " + second); shot("remove-dialog"); check("It stays on your watch." in texts(), "removing is explained")
+    tap("Cancel"); check("Remove " + second in texts(), "cancel keeps the face")
+    tap("Remove " + second); tap("Remove"); time.sleep(1); t = texts(); shot("removed"); check("Remove " + second not in t and "Remove " + first in t, "only that face is removed")
+    tap("Edit " + first); check(wait("Detect parts"), "a gallery face opens as a picture"); time.sleep(1); shot("gallery-crop")
+    tap("Detect parts"); edited("its parts are looked for"); shot("gallery-edit")
+    rename("Mine"); shot("renamed"); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "the copy builds"); time.sleep(1); shot("copy-install")
+    maker = [t for t in texts() if t != "Made by you"]; check("Mine" in maker, "the copy has its new name")
+    back()
+    if "Edit parts" in texts(): back()
+    if "Fit to circle" in texts(): back()
+    time.sleep(1); shot("copy-in-items"); t = texts(); check("Edit Mine" in t and "Edit " + first in t, "copy and original are both in My Items")
+    sh("shell", "am", "force-stop", P); start(); tap("My Items"); time.sleep(1)
+    tap("Edit Mine"); edited("the copy opens in the editor right away"); check("Detect parts" not in texts(), "no cropping again"); shot("draft-edit")
+    before = [t for t in texts() if t not in ("Back", "Menu")]; say("draft", before)
+    rename("Again"); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "the edited face builds"); back(); shot("back-to-editor"); check("Edit parts" in texts(), "back returns to the editor"); back(); time.sleep(1); shot("replaced")
+    t = texts(); check("Edit Again" in t and "Edit Mine" not in t, "the edit replaces the earlier version")
+    sh("root"); time.sleep(5); sh("wait-for-device"); say(sh("shell", "ls -la /data/data/%s/files/items" % P).decode())
+    sh("shell", "rm /data/data/%s/files/items/*.json" % P); tap("Edit Again"); edited("a face without a draft opens too"); shot("older-face"); back(); time.sleep(1)
+    check("Edit Again" in texts(), "back leaves it as it was")
+    tap("Sort and layout"); time.sleep(1); tap("3"); back(); time.sleep(1); shot("items-3"); check("Edit Again" in texts() and "Remove Again" in texts(), "three per row has both icons")
+    settings(); tap("Dark"); tap("Back"); time.sleep(1); shot("items-3-dark")
+    tap("Gallery"); time.sleep(2); shot("gallery-plain"); check(not any(t.startswith("Edit ") for t in texts()), "gallery has no edit icons")
 def block_clock(path):
     """A light face with big angular digits, which text recognition fails to read."""
     from PIL import Image, ImageDraw
@@ -361,5 +405,8 @@ if PART in ("make", "clock", "panel", "figure"):
     tap("Remove from My Items"); tap("Add to My Items"); tap("More options"); shot("other")
     for _ in range(3): back()
     tap("My Items"); shot("made-item"); check("Made by you" in texts(), "made face is in My Items after Zepp fetched it")
+    sh("shell", "am", "force-stop", P); sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity"); wait("My Items"); time.sleep(4); tap("My Items"); time.sleep(1)
+    name = [t for t in texts() if t.startswith("Edit ")][0]; tap(name); check(wait("Edit parts"), "made face opens in the editor"); time.sleep(2); shot("made-edit")
+    tap("Build watch face"); check(wait("Install over Bluetooth", 90), "made face builds again"); shot("made-rebuilt")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")
