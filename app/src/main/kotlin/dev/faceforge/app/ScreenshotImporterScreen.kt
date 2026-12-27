@@ -88,6 +88,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -687,6 +688,10 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                 Align.entries.forEach { side -> FilterChip(element.align == side, { model.updateText(element.id) { it.copy(align = side) } }, { Text(side.label) }) }
             }
             if (element.kind == null) LeadingZeroSwitch(element, model)
+            if (element.takesCaption) OutlinedTextField(
+                value = element.caption, onValueChange = { words -> model.updateText(element.id) { it.captioned(words) } }, label = { Text("Label") },
+                singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+            )
             if (element.kind == ComplicationKind.SECOND_TIME) ChipRow {
                 City.entries.sortedByDescending { it.zone == element.zone }.forEach { city ->
                     FilterChip(city.zone == (element.zone ?: City.UTC.zone), { model.updateText(element.id) { it.copy(zone = city.zone) } }, { Text(city.label) })

@@ -380,7 +380,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             "font_array: ${files(element.id, 10)}", "h_space: 0", "align_h: hmUI.align.${if (element.align == Align.CENTER) "CENTER_H" else element.align.name}",
         )
         if (set.unit != null) options += listOf("unit_en", "unit_sc", "unit_tc").map { "$it: '${element.id}_unit.png'" }
-        if (set.unit != null && kind == ComplicationKind.TEMPERATURE) {
+        if (set.unit != null && (kind == ComplicationKind.TEMPERATURE || element.caption.isNotBlank())) {
             options += listOf("imperial_unit_en", "imperial_unit_sc", "imperial_unit_tc").map { "$it: '${element.id}_unit.png'" }
         }
         if (set.minus != null) options += "negative_image: '${element.id}_minus.png'"
@@ -391,6 +391,9 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         widget("TEXT_IMG", *options.toTypedArray(), name = element.id.takeIf { kind.dataType == null })
     }
 
+    /** In a text from the script, the letter u stands for the picture with the unit. */
+    private val TextElement.behind get() = if (caption.isBlank()) "" else " + 'u'"
+
     /** By hand, because the watch itself only offers one unit, that of its settings. */
     private fun StringBuilder.distances(texts: List<TextElement>) {
         val shown = texts.filter { it.kind == ComplicationKind.DISTANCE || it.kind == ComplicationKind.MILES }
@@ -399,7 +402,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         line("  const measure = () => {")
         for (text in shown) {
             val unit = if (text.kind == ComplicationKind.MILES) "1609.344" else "1000"
-            line("    ${text.id}.setProperty(hmUI.prop.TEXT, ((walked.current || 0) / $unit).toFixed(${if (text.wholeNumber) 0 else 1}))")
+            line("    ${text.id}.setProperty(hmUI.prop.TEXT, ((walked.current || 0) / $unit).toFixed(${if (text.wholeNumber) 0 else 1})${text.behind})")
         }
         line("  }")
         line("  measure()")
@@ -425,7 +428,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             line("  const zone_${text.id} = ${City.offsets(text.zone ?: City.UTC.zone).joinToString(", ", "[", "]") { (from, offset) -> "[$from, $offset]" }}")
         }
         line("  const travel = () => {")
-        for (text in shown) line("    ${text.id}.setProperty(hmUI.prop.TEXT, abroad(zone_${text.id}))")
+        for (text in shown) line("    ${text.id}.setProperty(hmUI.prop.TEXT, abroad(zone_${text.id})${text.behind})")
         line("  }")
         line("  travel()")
         line("  world.addEventListener && world.addEventListener(world.event.MINUTEEND, travel)")

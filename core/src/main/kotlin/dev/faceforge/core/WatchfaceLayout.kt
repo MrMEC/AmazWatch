@@ -60,7 +60,20 @@ data class TextElement(
     val shades: List<Int> = emptyList(),
     /** For [ComplicationKind.SECOND_TIME]: whose time it is, such as "Europe/London". */
     val zone: String? = null,
+    /** Words right behind the value, such as "BATTERY" in "86% BATTERY". They move along when the value gets longer. */
+    val caption: String = "",
 ) {
+    /** The watch can only keep words beside a number. */
+    val takesCaption: Boolean get() = kind != null && kind !in setOf(ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY, ComplicationKind.AM_PM)
+
+    /** With other words, in a box that fits them. The fonts that faces use have capitals only. */
+    fun captioned(words: String): TextElement {
+        val text = words.uppercase().filter { !it.isISOControl() }.trimStart().take(MAX_CAPTION)
+        fun length(of: String) = kind?.sample.orEmpty().length + of.trim().let { if (it.isEmpty()) 0 else it.length + 1 }
+        val width = (box.w.toDouble() * length(text) / length(caption).coerceAtLeast(1)).toInt().coerceAtLeast(8)
+        return copy(caption = text, box = box.copy(x = startOf(width), w = width))
+    }
+
     /** The left edge of something [width] wide in this box. */
     fun startOf(width: Int): Int = when (align) {
         Align.LEFT -> box.x
@@ -72,6 +85,8 @@ data class TextElement(
     val wholeNumber: Boolean get() = (kind == ComplicationKind.DISTANCE || kind == ComplicationKind.MILES) && read.isNotEmpty() && '.' !in read && ',' !in read
 
     val label: String get() = kind?.label ?: "Digital time"
+    companion object { const val MAX_CAPTION = 16 }
+
     val number: Int? get() = read.filter(Char::isDigit).take(6).toIntOrNull()
 }
 

@@ -730,6 +730,40 @@ class PipelineTest {
         assertTrue((100 until 396).all { x -> (160 until 310).all { y -> clean[x, y].r <= 18 } })
     }
 
+    @Test fun keepsALabelBehindItsValue() {
+        val battery = TextElement("battery", ComplicationKind.BATTERY, Box(200, 300, 60, 24), -1)
+        val named = battery.captioned("Battery")
+        assertEquals("BATTERY", named.caption)
+        assertTrue(named.box.w > 150 && named.box.centerX - battery.box.centerX in -1..1)
+        assertTrue(named.captioned("").box.w - battery.box.w in -2..2)
+        val walked = TextElement("miles", ComplicationKind.MILES, Box(200, 200, 60, 24), -1).captioned("MI")
+        val layout = WatchfaceLayout("Label", texts = listOf(named, walked))
+        val assets = FaceBuilder(spec, awt).build(dial(10, 9, 36), layout, true, -1)
+        val short = PreviewRenderer.text(named, assets, value = "8%")!!
+        val long = PreviewRenderer.text(named, assets, value = "100%")!!
+        val digit = assets.glyphs.getValue("battery").digits.first().width
+        assertEquals(2 * digit, long.frames[0].width - short.frames[0].width)
+        for (shown in listOf(short, long)) assertTrue(shown.x + shown.frames[0].width / 2 - named.box.centerX in -1..1, "it stays centered")
+        // "4.1 MI" has its point, and the words once.
+        val glyphs = assets.glyphs.getValue("miles")
+        assertEquals(2 * glyphs.digits.first().width + glyphs.colon!!.width + glyphs.unit!!.width, PreviewRenderer.text(walked, assets)!!.frames[0].width)
+        val dir = File(out, "label")
+        WatchfaceProjectGenerator(spec).writeProject(layout, assets, 7_000_000, dir)
+        val script = dir.walk().first { it.name == "index.js" && it.parentFile.name == "watchface" }.readText()
+        assertTrue("toFixed(1) + 'u')" in script)
+        assertTrue("unit_en: 'battery_unit.png'" in script && "unit_en: 'miles_unit.png'" in script)
+    }
+
+    @Test fun findsALabelBehindAValue() {
+        val value = Box(127, 390, 62, 24)
+        fun line(word: String, at: Box) = listOf(TextHit("86% $word", Box(127, 388, 200, 28), listOf(TextHit("86%", value), TextHit(word, at))))
+        val beside = Box(200, 389, 130, 25)
+        assertEquals("BATTERY" to beside, TextClassifier.captionBehind(ComplicationKind.BATTERY, value, line("BATTERY", beside)))
+        assertEquals(null, TextClassifier.captionBehind(ComplicationKind.BATTERY, value, line("STEPS", beside)))
+        assertEquals(null, TextClassifier.captionBehind(ComplicationKind.BATTERY, value, line("BATTERY", Box(195, 400, 50, 10))), "small print stays in the picture")
+        assertEquals(null, TextClassifier.captionBehind(ComplicationKind.BATTERY, value, line("BATTERY", Box(127, 420, 130, 25))), "a line below is no part of it")
+    }
+
     @Test fun wipesOutTextThatWasMoved() = listOf(Font.SANS_SERIF, Font.SERIF, Font.MONOSPACED).forEach { family ->
         val font = Font(family, Font.BOLD, 26)
         val lines = java.awt.font.FontRenderContext(null, true, false)

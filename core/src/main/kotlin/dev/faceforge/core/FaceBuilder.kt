@@ -209,7 +209,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             val cell = max(drawn.maxOf { it.width }, 1)
             return drawn.map { word -> RgbaImage(cell, word.height).also { it.draw(word, element.copy(box = Box(0, 0, cell, word.height)).startOf(word.width), 0) } }
         }
-        return when (element.kind) {
+        val set = when (element.kind) {
             null -> GlyphSet(digits(), colon = draw(":"))
             ComplicationKind.WEEKDAY -> GlyphSet(emptyList(), words = words(listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")))
             ComplicationKind.MONTH -> GlyphSet(
@@ -225,5 +225,9 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             ComplicationKind.TEMPERATURE -> GlyphSet(digits(), unit = draw("°"), minus = draw("-"), noData = draw("--"))
             else -> GlyphSet(digits(), noData = draw("--"))
         }
+        if (!element.takesCaption || element.caption.isBlank()) return set
+        // The watch puts one picture behind the number, so the words share it with the sign.
+        val sign = if (element.kind == ComplicationKind.BATTERY) "%" else if (element.kind == ComplicationKind.TEMPERATURE) "°" else ""
+        return set.copy(unit = draw("$sign ${element.caption.trim()}"))
     }
 }

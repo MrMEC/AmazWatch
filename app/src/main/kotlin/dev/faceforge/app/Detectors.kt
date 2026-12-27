@@ -36,7 +36,11 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.abs
 
-data class Detection(val texts: List<TextElement>, val hands: AnalogHands?)
+data class Detection(
+    val texts: List<TextElement>, val hands: AnalogHands?,
+    /** Words that belong to a text, by its id. */
+    val captions: Map<String, Pair<String, Box>> = emptyMap(),
+)
 
 fun interface FaceDetector {
     suspend fun detect(image: RgbaImage): Detection
@@ -78,8 +82,9 @@ class OnDeviceDetector(private val spec: DeviceSpec, private val fonts: Fonts) :
                     align = if (guess.kind != null && hits.any { abs(it.box.x - box.x) <= 3 && abs(it.box.centerY - box.centerY) in box.h * 2 / 3..box.h * 2 && it.box.w != box.w }) Align.LEFT else Align.CENTER,
                 )
             }
-            val boxes = texts.map { it.box }
-            Detection(texts, FigureHandFinder.find(image, spec.center, spec.center, boxes) ?: HandDetector.detect(image, spec.center, spec.center, boxes))
+            val captions = texts.mapNotNull { text -> TextClassifier.captionBehind(text.kind, text.box, hits)?.let { (word, at) -> text.id to (word to TextBoxSnapper.snap(image, at, texts.map { it.box })) } }.toMap()
+            val boxes = texts.map { it.box } + captions.values.map { it.second }
+            Detection(texts, FigureHandFinder.find(image, spec.center, spec.center, boxes) ?: HandDetector.detect(image, spec.center, spec.center, boxes), captions)
         }
     }
 }

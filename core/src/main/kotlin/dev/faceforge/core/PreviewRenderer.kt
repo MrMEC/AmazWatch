@@ -82,7 +82,7 @@ object PreviewRenderer {
             }
             else -> {
                 val sample = if (element.kind == ComplicationKind.DAY) "%02d".format(java.util.Locale.ROOT, date.dayOfMonth) else value ?: element.kind.sample.let { if (element.wholeNumber) it.substringBefore('.') else it }
-                val shown = row(sample.mapNotNull { c -> if (c.isDigit()) set.digits[c - '0'] else set.unit ?: set.colon })
+                val shown = row(sample.mapNotNull { c -> if (c.isDigit()) set.digits[c - '0'] else if (c in ".:") set.colon else null } + listOfNotNull(set.unit))
                 Motion(listOf(shown), element.startOf(shown.width), box.centerY - shown.height / 2, 0)
             }
         }

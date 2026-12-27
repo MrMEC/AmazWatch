@@ -461,12 +461,12 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun runDetector(detector: FaceDetector, image: RgbaImage) {
         val found = detector.detect(image)
-        if (state.value.layout.backdrop?.isSource == true) return keepTexts(image, found.texts)
+        if (state.value.layout.backdrop?.isSource == true) return keepTexts(image, found)
         mutable.update { it.copy(busy = "Matching fonts") }
         val (texts, meters) = withContext(Dispatchers.Default) {
             val boxes = found.texts.map { it.box }
             val meters = FigureHandFinder.besideFigure(image, found.hands, MeterFinder.find(image, boxes), boxes)
-            MeterLinker.link(meters, placed(fonts.match(image, found.texts)), spec)
+            MeterLinker.link(meters, placed(fonts.match(image, found.texts), found.captions), spec)
         }
         mutable.update {
             it.copy(
@@ -482,14 +482,18 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** In a GIF only text is looked for: a hand or bar in one of its pictures would keep moving in the others. */
-    private suspend fun keepTexts(image: RgbaImage, found: List<TextElement>) {
+    private suspend fun keepTexts(image: RgbaImage, found: Detection) {
         mutable.update { it.copy(busy = "Matching fonts") }
-        val texts = placed(fonts.match(image, found)).map { it.copy(read = it.read.ifEmpty { "?" }) }
+        val texts = placed(fonts.match(image, found.texts), found.captions).map { it.copy(read = it.read.ifEmpty { "?" }) }
         mutable.update { it.copy(layout = it.layout.copy(texts = texts, hands = null, meters = emptyList()), selection = null) }
         if (texts.none { it.kind == null }) addText(null)
     }
 
-    private fun placed(texts: List<TextElement>) = alignedDate(sameDateLine(texts)).map { it.copy(found = it.box) }
+    private fun placed(texts: List<TextElement>, captions: Map<String, Pair<String, Box>>) = alignedDate(sameDateLine(texts)).map { text ->
+        // Only now, because the letters would mislead the search for the font of the digits.
+        val (words, at) = captions[text.id] ?: return@map text.copy(found = text.box)
+        text.copy(caption = words, box = text.box.copy(w = at.x + at.w - text.box.x)).let { it.copy(found = it.box) }
+    }
 
     // ---- editing
 
