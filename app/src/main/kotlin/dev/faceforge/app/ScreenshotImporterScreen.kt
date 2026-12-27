@@ -250,6 +250,8 @@ private fun EditStep(state: FaceState, model: FaceViewModel) {
     Text("Tap to select, drag to move", color = MaterialTheme.colorScheme.onSurfaceVariant)
     val addPicture = picturePicker(model)
     LayoutCanvas(state, model)
+    // Shown before anything is selected too, or the choice stays hidden until the clock is tapped.
+    if (state.selection == null) state.layout.texts.firstOrNull { it.kind == null }?.let { LeadingZeroSwitch(it, model) }
     SelectionPanel(state, model, addPicture)
     AddRow(state, model, addPicture)
     if (showLayers) LayerSheet(state, model) { showLayers = false }
@@ -669,7 +671,7 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
             ChipRow {
                 Align.entries.forEach { side -> FilterChip(element.align == side, { model.updateText(element.id) { it.copy(align = side) } }, { Text(side.label) }) }
             }
-            if (element.kind == null) LabelledSwitch("Leading zero", element.leadingZero) { on -> model.updateText(element.id) { it.copy(leadingZero = on) } }
+            if (element.kind == null) LeadingZeroSwitch(element, model)
             if (element.kind == ComplicationKind.SECOND_TIME) ChipRow {
                 City.entries.sortedByDescending { it.zone == element.zone }.forEach { city ->
                     FilterChip(city.zone == (element.zone ?: City.UTC.zone), { model.updateText(element.id) { it.copy(zone = city.zone) } }, { Text(city.label) })
@@ -888,6 +890,10 @@ private fun AddRow(state: FaceState, model: FaceViewModel, addPicture: (Purpose)
         }
     }
 }
+
+@Composable
+private fun LeadingZeroSwitch(clock: TextElement, model: FaceViewModel) =
+    LabelledSwitch("Leading zero", clock.leadingZero) { on -> model.updateText(clock.id) { it.copy(leadingZero = on) } }
 
 @Composable
 private fun LabelledSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {

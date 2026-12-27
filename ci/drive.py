@@ -256,7 +256,10 @@ def sports_face(path):
     import urllib.request, math
     from PIL import Image, ImageDraw, ImageFont, ImageFilter
     for name, at in (("na.ttf", "newamsterdam/NewAmsterdam-Regular.ttf"), ("sg.ttf", "specialgothiccondensedone/SpecialGothicCondensedOne-Regular.ttf")):
-        if not os.path.exists(name): urllib.request.urlretrieve("https://raw.githubusercontent.com/google/fonts/main/ofl/" + at, name)
+        for _ in range(6):
+            if os.path.exists(name): break
+            try: urllib.request.urlretrieve("https://raw.githubusercontent.com/google/fonts/main/ofl/" + at, name)
+            except OSError: time.sleep(10)
     S = 932; im = Image.new("RGB", (S, S), (32, 32, 32)); d = ImageDraw.Draw(im); d.ellipse([0, 0, S - 1, S - 1], fill=(14, 14, 14))
     grey, white, hot = (165, 165, 165), (222, 222, 222), (205, 112, 28)
     def text(s, x, y, h, color, font="na.ttf", to=d):
@@ -405,6 +408,9 @@ if PART in ("make", "clock", "panel", "figure", "sports"):
         head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
         top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
         def touch(x, y): sh("shell", "input", "tap", str(int(54 + x * 972 / 466)), str(int(top + y * 972 / 466))); time.sleep(2)
+        shot("zero-on"); check("Leading zero" in texts(), "the leading zero switch shows before anything is selected")
+        tap("Leading zero"); time.sleep(4); shot("zero-off")
+        tap("Preview"); check(wait("Fast forward", 60), "preview opens without a zero"); time.sleep(2); shot("preview-zero-off"); back()
         touch(233, 395); shot("battery-dots"); check("Progress bar" in texts(), "the dots are a progress bar")
         touch(354, 127); shot("second-time"); check("Second time zone" in texts() and "London" in texts(), "the second time is that of London")
         touch(120, 240); shot("clock"); check("Digital time" in texts(), "the clock is selected")
