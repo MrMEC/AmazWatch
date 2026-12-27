@@ -461,8 +461,8 @@ def layers(): return [t for t in texts() if t.startswith("Move ") and t.endswith
 if PART == "layers":
     files = art(); tap("Create"); shot("create"); tap("Start empty"); time.sleep(2); shot("empty"); check("Edit parts" in texts(), "starts without a screenshot")
     tap("Background"); choose(files, "dial.png"); shot("fit-background"); tap("Use as background"); time.sleep(3); shot("background")
-    tap("Hour hand"); choose(files, "hour.jpg"); shot("hour"); check("Remove background" in texts(), "a photo of a hand can lose its background"); top_of_page()
-    tap("Minute hand"); choose(files, "minute.png"); shot("minute"); check("Turn 90°" in texts(), "a hand can be turned"); top_of_page()
+    tap("Hour hand"); choose(files, "hour.jpg"); shot("hour"); down(); shot("hour-end"); check("Remove background" in texts(), "a photo of a hand can lose its background"); top_of_page()
+    tap("Minute hand"); choose(files, "minute.png"); shot("minute"); down(); check("Turn 90°" in texts(), "a hand can be turned"); top_of_page()
     tap("Image or GIF"); choose(files, "ball.gif"); top_of_page(); shot("gif"); check(any(t == "GIF 1" for t in texts()), "GIF is added"); moving("GIF moves in the editor")
     tap("Layers"); time.sleep(1); shot("layers"); check(layers()[0] == "Move GIF 1 up", "GIF is on top")
     tap("Move GIF 1 down"); tap("Move GIF 1 down"); time.sleep(1); shot("layers-moved"); check(layers()[-1] == "Move GIF 1 up", "GIF is under both hands"); back()
@@ -480,7 +480,7 @@ if PART == "layers":
     tap("Layers"); time.sleep(1); check(layers()[-1] == "Move GIF 1 up", "layer order is kept"); shot("reopened-layers")
 if PART == "gif":
     files = art(); tap("Create"); tap("Choose image or GIF"); choose(files, "scene.gif"); check(wait("Detect parts"), "GIF opens in crop"); shot("crop"); moving("GIF moves while cropping")
-    tap("Detect parts"); check(wait("Edit parts", 90), "editor opens"); time.sleep(5); shot("edit"); check("Digital time" in texts(), "time is added"); moving("background moves in the editor")
+    tap("Detect parts"); check(wait("Digital time", 90), "editor opens"); time.sleep(8); shot("edit"); check("Digital time" in texts(), "time is added"); moving("background moves in the editor")
     tap("Layers"); time.sleep(1); shot("layers"); back(); top_of_page()
     tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install"); moving("preview moves")
     names, script = package("gif"); check(sum("assets/anim/bg_" in n for n in names) >= 20 and "IMG_ANIM" in script, "face holds the animation")
