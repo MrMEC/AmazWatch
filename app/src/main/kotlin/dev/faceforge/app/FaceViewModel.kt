@@ -492,13 +492,13 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 val zip = zipFolder(folder)
                 val face = GalleryFace(GalleryFace.MADE + projectKey, layout.name, now.origin?.author.orEmpty(), now.origin?.license, source = "", sha256 = null)
                 val link = offer(face, null, packages, preview, Draft(image, layout, now.liftHands, now.handColor).toBytes())
-                if (now.origin != null) keepOffered() // it came from My Items, so that is where the result belongs
                 mutable.update {
                     it.copy(
                         step = Step.INSTALL, preview = preview, packages = packages, projectZip = zip, qrText = link, online = false, itemId = face.id,
                     )
                 }
             }
+            if (now.origin != null) keepOffered() // it came from My Items, so that is where the result belongs
         }
     }
 
