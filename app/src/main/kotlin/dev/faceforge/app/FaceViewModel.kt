@@ -29,6 +29,7 @@ import dev.faceforge.core.TextElement
 import dev.faceforge.core.WatchfaceLayout
 import dev.faceforge.core.WatchfaceProjectGenerator
 import dev.faceforge.core.ZpkPackager
+import dev.faceforge.core.alignedDate
 import dev.faceforge.core.sameDateLine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -420,7 +421,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         val (texts, meters) = withContext(Dispatchers.Default) {
             val boxes = found.texts.map { it.box }
             val meters = FigureHandFinder.besideFigure(image, found.hands, MeterFinder.find(image, boxes), boxes)
-            MeterLinker.link(meters, sameDateLine(fonts.match(image, found.texts)), spec)
+            MeterLinker.link(meters, placed(fonts.match(image, found.texts)), spec)
         }
         mutable.update {
             it.copy(
@@ -438,10 +439,12 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     /** In a GIF only text is looked for: a hand or bar in one of its pictures would keep moving in the others. */
     private suspend fun keepTexts(image: RgbaImage, found: List<TextElement>) {
         mutable.update { it.copy(busy = "Matching fonts") }
-        val texts = sameDateLine(fonts.match(image, found)).map { it.copy(read = it.read.ifEmpty { "?" }) }
+        val texts = placed(fonts.match(image, found)).map { it.copy(read = it.read.ifEmpty { "?" }) }
         mutable.update { it.copy(layout = it.layout.copy(texts = texts, hands = null, meters = emptyList()), selection = null) }
         if (texts.none { it.kind == null }) addText(null)
     }
+
+    private fun placed(texts: List<TextElement>) = alignedDate(sameDateLine(texts)).map { it.copy(found = it.box) }
 
     // ---- editing
 
@@ -453,7 +456,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun setHandColor(color: Int) = mutable.update { it.copy(handColor = color) }
 
     fun updateText(id: String, change: (TextElement) -> TextElement) = editLayout { layout ->
-        layout.copy(texts = layout.texts.map { if (it.id == id) change(it).let { e -> e.copy(box = clamp(e.box)) } else it })
+        layout.copy(texts = layout.texts.map { if (it.id == id) change(it).let { e -> e.copy(box = clamp(e.box), edited = true) } else it })
     }
 
     fun addText(kind: ComplicationKind?) {

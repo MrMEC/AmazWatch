@@ -94,6 +94,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.faceforge.core.Align
 import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.Clip
@@ -564,6 +565,10 @@ private fun AnalogHands.tip(pose: HandPose): Offset {
     return Offset((centerX + pose.length * sin(rad)).toFloat(), (centerY - pose.length * cos(rad)).toFloat())
 }
 
+/** Whether a finger is on the corner that resizes. A small box is all near its corner, so most of it is left for moving. */
+private fun dev.faceforge.core.Box.holdsCorner(p: Offset, slop: Float) =
+    (p - Offset((x + w).toFloat(), (y + h).toFloat())).getDistance() < slop && p.x > x + w * 0.75f && p.y > y + h * 0.75f
+
 /** The same for a face with layers: the top one wins. A drag moves what is selected, even when something covers it. */
 private fun hitLayer(state: FaceState, p: Offset, slop: Float, moving: Boolean): Pair<Selection, Grab>? {
     val layout = state.layout
@@ -574,8 +579,8 @@ private fun hitLayer(state: FaceState, p: Offset, slop: Float, moving: Boolean):
         else -> null
     }
     if (moving && chosen != null) {
-        if ((p - Offset((chosen.x + chosen.w).toFloat(), (chosen.y + chosen.h).toFloat())).getDistance() < slop) return state.selection!! to Grab.RESIZE
-        if (near(chosen, 0f)) return state.selection!! to Grab.MOVE
+        if (chosen.holdsCorner(p, slop)) return state.selection!! to Grab.RESIZE
+        if (near(chosen, slop / 3)) return state.selection!! to Grab.MOVE
     }
     fun touched(id: String, by: Float): Pair<Selection, Grab>? {
         layout.texts.firstOrNull { it.id == id }?.let { return if (near(it.box, by)) Selection.Text(id) to Grab.MOVE else null }
@@ -611,8 +616,7 @@ private fun hit(state: FaceState, p: Offset, slop: Float, moving: Boolean): Pair
     val texts = state.layout.texts
     val chosen = (state.selection as? Selection.Text)?.let { s -> texts.firstOrNull { it.id == s.id } }
     if (chosen != null) {
-        val corner = Offset((chosen.box.x + chosen.box.w).toFloat(), (chosen.box.y + chosen.box.h).toFloat())
-        if ((p - corner).getDistance() < slop) return Selection.Text(chosen.id) to Grab.RESIZE
+        if (chosen.box.holdsCorner(p, slop)) return Selection.Text(chosen.id) to Grab.RESIZE
     }
     state.layout.hands?.let { hands ->
         HandPart.entries.mapNotNull { part -> hands.pose(part)?.let { part to (hands.tip(it) - p).getDistance() } }
@@ -648,6 +652,9 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                     if (element.confidence < 0.6f) Text("Best guess", color = MaterialTheme.colorScheme.primary)
                 }
                 TextButton(onClick = model::deleteSelection) { Text("Delete") }
+            }
+            ChipRow {
+                Align.entries.forEach { side -> FilterChip(element.align == side, { model.updateText(element.id) { it.copy(align = side) } }, { Text(side.label) }) }
             }
             if (element.kind == null) LabelledSwitch("Leading zero", element.leadingZero) { on -> model.updateText(element.id) { it.copy(leadingZero = on) } }
             Nudges { dx, dy -> model.updateText(element.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }

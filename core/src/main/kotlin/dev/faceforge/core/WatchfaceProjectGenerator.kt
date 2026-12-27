@@ -176,6 +176,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             }
             if (id == WatchfaceLayout.HOUR) assets.head?.let { js.image(HEAD, it) }
         }
+        js.fit(layout, assets)
         js.seconds(layout.meters.filter { it.kind == null }, assets)
         js.line("},")
         js.append("onDestroy() {}")
@@ -248,8 +249,19 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         )
     }
 
+    /**
+     * An hour of one digit makes the time shorter. The watch can only keep one end of it in place, so to center it or
+     * keep it to the left there are two clocks, and [fit] shows the one for the hour.
+     */
     private fun StringBuilder.clock(element: TextElement, set: GlyphSet, level: String) {
-        val p = ClockPlacement.of(element.box, set)
+        val wide = ClockPlacement.of(element, set, single = false)
+        val narrow = ClockPlacement.of(element, set, single = true)
+        if (element.leadingZero || wide == narrow) return clock(element, set, level, wide, null)
+        clock(element, set, level, wide, "wide$level")
+        clock(element, set, level, narrow, "narrow$level")
+    }
+
+    private fun StringBuilder.clock(element: TextElement, set: GlyphSet, level: String, p: ClockPlacement, name: String?) {
         val digits = files(element.id, 10)
         widget(
             "IMG_TIME",
@@ -257,9 +269,33 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             "hour_zero: ${if (element.leadingZero) 1 else 0}", "hour_startX: ${p.hourX}", "hour_startY: ${p.y}", "hour_array: $digits", "hour_space: 0", "hour_align: hmUI.align.${if (element.leadingZero) "LEFT" else "RIGHT"}",
             "minute_zero: 1", "minute_startX: ${p.minuteX}", "minute_startY: ${p.y}", "minute_array: $digits", "minute_space: 0",
             "minute_follow: 0", "minute_align: hmUI.align.LEFT",
-            "show_level: $level",
+            "show_level: $level", name = name,
         )
-        if (set.colon != null) widget("IMG", "x: ${p.colonX}", "y: ${p.y}", "src: '${element.id}_colon.png'", "show_level: $level")
+        if (set.colon != null) widget("IMG", "x: ${p.colonX}", "y: ${p.y}", "src: '${element.id}_colon.png'", "show_level: $level", name = name?.plus("Colon"))
+    }
+
+    /** Shows the clock that fits the hour. If a watch ever skips this, the time is still right, only half a digit aside. */
+    private fun StringBuilder.fit(layout: WatchfaceLayout, assets: FaceAssets) {
+        val element = layout.texts.firstOrNull { it.kind == null } ?: return
+        val set = glyphsFor(element, assets)
+        if (element.leadingZero || ClockPlacement.of(element, set, true) == ClockPlacement.of(element, set, false)) return
+        val levels = if (layout.alwaysOnDisplay) listOf("NORMAL", "AOD") else listOf("NORMAL")
+        fun widgets(kind: String) = levels.flatMap { listOfNotNull("$kind$it", if (set.colon != null) "$kind${it}Colon" else null) }.joinToString(", ", "[", "]")
+        line("  const now = hmSensor.createSensor(hmSensor.id.TIME)")
+        // By name, because a line that starts with a bracket would belong to the one before it.
+        line("  const wide = ${widgets("wide")}")
+        line("  const narrow = ${widgets("narrow")}")
+        line("  const fit = () => {")
+        line("    const hour = hmSetting.getTimeFormat() === 0 ? now.hour % 12 || 12 : now.hour")
+        line("    wide.forEach(w => w.setProperty(hmUI.prop.VISIBLE, hour > 9))")
+        line("    narrow.forEach(w => w.setProperty(hmUI.prop.VISIBLE, hour < 10))")
+        line("  }")
+        line("  fit()")
+        widget(
+            "WIDGET_DELEGATE",
+            "resume_call: () => { fit(); now.addEventListener && now.addEventListener(now.event.MINUTEEND, fit) }",
+            "pause_call: () => { now.removeEventListener && now.removeEventListener(now.event.MINUTEEND, fit) }",
+        )
     }
 
     private fun StringBuilder.sensorNumber(element: TextElement, kind: ComplicationKind, set: GlyphSet) {
@@ -268,9 +304,9 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         // Room for the longest value: "100%" or "12345" is wider than what the screenshot showed.
         val width = maxOf(box.w, set.digits.first().width * (if (kind == ComplicationKind.STEPS) 5 else 4) + (set.unit?.width ?: 0))
         val options = mutableListOf(
-            "x: ${if (element.fromLeft) box.x else box.centerX - width / 2}", "y: ${box.centerY - height / 2}", "w: $width", "h: $height",
+            "x: ${element.startOf(width)}", "y: ${box.centerY - height / 2}", "w: $width", "h: $height",
             "type: hmUI.data_type.${kind.dataType}",
-            "font_array: ${files(element.id, 10)}", "h_space: 0", "align_h: hmUI.align.${if (element.fromLeft) "LEFT" else "CENTER_H"}",
+            "font_array: ${files(element.id, 10)}", "h_space: 0", "align_h: hmUI.align.${if (element.align == Align.CENTER) "CENTER_H" else element.align.name}",
         )
         if (set.unit != null) options += listOf("unit_en", "unit_sc", "unit_tc").map { "$it: '${element.id}_unit.png'" }
         if (set.unit != null && kind == ComplicationKind.TEMPERATURE) {
@@ -287,7 +323,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         val digits = files(element.id, 10)
         widget(
             "IMG_DATE",
-            "day_startX: ${element.box.centerX - digit.width}", "day_startY: ${element.box.centerY - digit.height / 2}",
+            "day_startX: ${element.startOf(digit.width * 2)}", "day_startY: ${element.box.centerY - digit.height / 2}",
             "day_sc_array: $digits", "day_tc_array: $digits", "day_en_array: $digits",
             "day_zero: 1", "day_space: 0", "day_align: hmUI.align.LEFT", "day_is_character: false", "show_level: NORMAL",
         )
@@ -298,7 +334,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         val names = files("${element.id}_word", 12)
         widget(
             "IMG_DATE",
-            "month_startX: ${element.box.centerX - word.width / 2}", "month_startY: ${element.box.centerY - word.height / 2}",
+            "month_startX: ${element.startOf(word.width)}", "month_startY: ${element.box.centerY - word.height / 2}",
             "month_sc_array: $names", "month_tc_array: $names", "month_en_array: $names",
             "month_is_character: true", "show_level: NORMAL",
         )
@@ -309,7 +345,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         val names = files("${element.id}_word", 7)
         widget(
             "IMG_WEEK",
-            "x: ${element.box.centerX - word.width / 2}", "y: ${element.box.centerY - word.height / 2}",
+            "x: ${element.startOf(word.width)}", "y: ${element.box.centerY - word.height / 2}",
             "week_en: $names", "week_tc: $names", "week_sc: $names", "show_level: NORMAL",
         )
     }
@@ -371,11 +407,12 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
 /** Where the parts of "10:09" go. Shared by the script and the preview so they always agree. */
 data class ClockPlacement(val hourX: Int, val colonX: Int, val minuteX: Int, val y: Int) {
     companion object {
-        fun of(box: Box, set: GlyphSet): ClockPlacement {
+        /** [single] is for hours of one digit, which take the second of the two places. */
+        fun of(element: TextElement, set: GlyphSet, single: Boolean): ClockPlacement {
             val digit = set.digits.first()
             val colon = set.colon?.width ?: 0
-            val left = box.centerX - (digit.width * 4 + colon) / 2
-            return ClockPlacement(left, left + digit.width * 2, left + digit.width * 2 + colon, box.centerY - digit.height / 2)
+            val left = if (single) element.startOf(digit.width * 3 + colon) - digit.width else element.startOf(digit.width * 4 + colon)
+            return ClockPlacement(left, left + digit.width * 2, left + digit.width * 2 + colon, element.box.centerY - digit.height / 2)
         }
     }
 }

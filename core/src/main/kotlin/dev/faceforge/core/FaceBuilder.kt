@@ -37,10 +37,10 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         }
         if (fromPhoto && layout.texts.isNotEmpty()) {
             val mask = Mask(spec.screenSize, spec.screenSize)
-            layout.texts.forEach { mask.addText(it.box) }
+            layout.texts.forEach { mask.addText(source, it) }
             // Keeps the colour of a bar from running into the place of the text above it. Its blocks are drawn again below.
             layout.meters.forEach { if (it.shape !is MeterShape.Arc) mask.addBox(it.shape.bounds, grow = 2) }
-            clean = Inpainter.fillSmooth(clean, mask)
+            clean = Inpainter.fillSmooth(clean, mask, Leftovers.beside(clean, mask))
         }
 
         val painted = layout.meters.associate { it.id to MeterPainter.paint(source, clean, it) }
@@ -130,24 +130,29 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
     /** The background without the parts that the watch draws itself, first at rest and then in motion. */
     private fun background(clean: RgbaImage, layout: WatchfaceLayout): Pair<RgbaImage, Motion?> {
         val backdrop = layout.backdrop ?: return clean.circularMasked() to null
-        val found = if (backdrop.isSource) layout.texts.filter { it.read.isNotEmpty() }.map { it.box } else emptyList()
-        last?.let { if (it.backdrop === backdrop && it.erased == found) return it.background to it.motion }
+        val found = if (backdrop.isSource) layout.texts.filter { it.read.isNotEmpty() } else emptyList()
+        last?.let { if (it.backdrop === backdrop && it.erased == found.map(::placeOf)) return it.background to it.motion }
         val mask = Mask(spec.screenSize, spec.screenSize)
-        found.forEach { mask.addText(it) }
+        found.forEach { mask.addText(backdrop.frames.first(), it) }
         val pictures = inParallel(backdrop.frames.size) { i ->
             backdrop.frames[i].circularMasked().let { if (found.isEmpty()) it else Inpainter.fillSmooth(it, mask).circularMasked() }
         }
         val motion = Motion.of(pictures, backdrop.fps)
         // With the same rounding of colours as the animation, or places that the animation uncovers would stand out.
         val still = pictures.first().let { if (motion == null) it else RgbaImage(it.width, it.height, IntArray(it.argb.size) { i -> Motion.onScreen(it.argb[i]) }) }
-        return Cleaned(backdrop, found, still, motion).also { last = it }.let { it.background to it.motion }
+        return Cleaned(backdrop, found.map(::placeOf), still, motion).also { last = it }.let { it.background to it.motion }
     }
 
-    private class Cleaned(val backdrop: Backdrop, val erased: List<Box>, val background: RgbaImage, val motion: Motion?)
+    private class Cleaned(val backdrop: Backdrop, val erased: List<Any?>, val background: RgbaImage, val motion: Motion?)
     /** The editor builds after every change, which seldom touches the background. */
     @Volatile private var last: Cleaned? = null
 
-    private fun Mask.addText(box: Box) = addBox(box, grow = (box.h * 3 / 10).coerceIn(4, 6)) // commas hang below the digits
+    private fun placeOf(text: TextElement) = listOf(text.box, text.found, text.kind)
+
+    private fun Mask.addText(source: RgbaImage, text: TextElement) = listOfNotNull(text.box, text.found).distinct().forEach { box ->
+        addBox(box, grow = (box.h * 3 / 10).coerceIn(4, 6)) // commas hang below the digits
+        Leftovers.around(source, box, text.kind).forEachIndexed { i, on -> if (on) bits[i] = true }
+    }
 
     /** The hand's usual colour, read along its middle where no text is in the way. */
     private fun handColor(source: RgbaImage, hands: AnalogHands, pose: HandPose, text: Mask): Int? {
@@ -171,8 +176,9 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             return (0..9).map { draw(it.toString(), cell) }
         }
         fun words(list: List<String>): List<RgbaImage> {
-            val cell = max(list.maxOf { draw(it).width }, 1)
-            return list.map { draw(it, cell) }
+            val drawn = list.map { draw(it) }
+            val cell = max(drawn.maxOf { it.width }, 1)
+            return drawn.map { word -> RgbaImage(cell, word.height).also { it.draw(word, element.copy(box = Box(0, 0, cell, word.height)).startOf(word.width), 0) } }
         }
         return when (element.kind) {
             null -> GlyphSet(digits(), colon = draw(":"))
