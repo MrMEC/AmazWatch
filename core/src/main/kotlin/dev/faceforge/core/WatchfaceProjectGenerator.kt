@@ -105,7 +105,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
           "vender": "AmazWatch",
           "description": "Made with AmazWatch"
         },
-        "permissions": [${(layout.texts.map { it.kind } + layout.meters.map { it.kind }).mapNotNull { it?.permission }.distinct().joinToString { quote(it) }}],
+        "permissions": [${((layout.texts.map { it.kind } + layout.meters.map { it.kind }).map { it?.permission } + layout.targets.map { it.app.permission }).filterNotNull().distinct().joinToString { quote(it) }}],
         "runtime": {
           "apiVersion": { "compatible": "${spec.apiCompatible}", "target": "${spec.apiTarget}", "minVersion": "${spec.apiMin}" }
         },
@@ -162,6 +162,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             set.minus?.let { out["${element.id}_minus.png"] = it }
             set.noData?.let { out["${element.id}_none.png"] = it }
         }
+        for (target in layout.targets) if (target.app.screen != null) out["${target.id}.png"] = RgbaImage(target.box.w, target.box.h)
         return out
     }
 
@@ -226,6 +227,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             }
             if (id == WatchfaceLayout.HOUR) assets.head?.let { image(HEAD, it) }
         }
+        layout.targets.forEach { js.target(it) }
         js.flip(made, twins)
         js.fit(layout, assets)
         js.distances(layout.texts)
@@ -261,6 +263,16 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             "IMG_ANIM", "x: ${motion.x}", "y: ${motion.y}", "anim_path: '${Motion.FOLDER}'", "anim_prefix: '$id'", "anim_ext: 'png'",
             "anim_fps: ${motion.fps}", "anim_size: ${motion.frames.size}",
             "repeat_count: 0", "anim_repeat: true", "anim_status: hmUI.anim_status.START", "display_on_restart: true", "show_level: NORMAL", name = name,
+        )
+    }
+
+    private fun StringBuilder.target(target: TouchTarget) {
+        val place = target.box.let { arrayOf("x: ${it.x}", "y: ${it.y}", "w: ${it.w}", "h: ${it.h}") }
+        val screen = target.app.screen ?: return widget("IMG_CLICK", *place, "type: hmUI.data_type.${target.app.dataType}", "show_level: NORMAL")
+        // A button needs pictures. These are empty, so the face looks the same with it.
+        widget(
+            "BUTTON", *place, "text: ''", "normal_src: '${target.id}.png'", "press_src: '${target.id}.png'",
+            "click_func: () => { hmApp.startApp({ url: '$screen', native: true }) }", "show_level: NORMAL",
         )
     }
 
