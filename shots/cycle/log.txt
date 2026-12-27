@@ -1,0 +1,26 @@
+PASS app opens
+tapped Menu
+tapped Settings
+PASS Settings shows build 43
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+tapped Create
+tapped Choose image or GIF
+picker ['Photo taken on Dec 27, 2026, 5:12:04\u202fPM']
+PASS opens in crop
+tapped Detect parts
+PASS editor opens
+start ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Leading zero', 'Add tap action', 'Cycle values', 'Open an app', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Back', 'AmazWatch', 'Menu']
+chose Cycle values
+cycle ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Tap to cycle', 'x 144, y 256, 90 × 90', 'Delete', 'Try it in Preview', 'Move Battery up', 'Remove Battery', '1. Battery', 'Move Steps up', 'Remove Steps', '2. Steps', 'Back', 'AmazWatch', 'Menu']
+PASS a list of values
+area [144, 256, 90, 90]
+PASS the area lies on the value
+tapped 2. Steps
+steps ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Tap to cycle', 'x 144, y 256, 90 × 90', 'Delete', 'Try it in Preview', 'Move Battery up', 'Remove Battery', '1. Battery', 'Move Steps up', 'Remove Steps', '2. Steps', 'Back', 'AmazWatch', 'Menu']
+panel ['Tap to cycle', 'x 144, y 256, 90 × 90', 'Delete', 'Try it in Preview', 'Move Battery up', 'Remove Battery', '1. Battery', 'Move Steps up', 'Remove Steps', '2. Steps', 'Move Temperature up', 'Remove Temperature', '3. Temperature', 'Add value', 'Heart rate', 'Calories', 'Kilometers', 'Miles', 'Tapping Steps opens', 'Nothing', 'Activity', 'Heart rate', 'Workout']
+FAIL the rest of the panel
+failed ['Tap to cycle', 'x 144, y 256, 90 × 90', 'Delete', 'Try it in Preview', 'Move Battery up', 'Remove Battery', '1. Battery', 'Move Steps up', 'Remove Steps', '2. Steps', 'Move Temperature up', 'Remove Temperature', '3. Temperature', 'Add value', 'Heart rate', 'Calories', 'Kilometers', 'Miles', 'Tapping Steps opens', 'Nothing', 'Activity', 'Heart rate', 'Workout']
