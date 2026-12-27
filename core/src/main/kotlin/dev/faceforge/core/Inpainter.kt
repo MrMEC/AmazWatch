@@ -42,6 +42,40 @@ class Mask(val width: Int, val height: Int) {
         return out
     }
 
+    /** Without gaps and notches that are at most twice [by] wide. */
+    fun closed(by: Int): Mask {
+        val outside = Mask(width, height).also { m -> grown(by).bits.forEachIndexed { i, on -> m.bits[i] = !on } }.grown(by)
+        return Mask(width, height).also { m -> for (i in bits.indices) m.bits[i] = bits[i] || !outside.bits[i] }
+    }
+
+    /** Without everything that reaches less than [reach] pixels to each side. */
+    fun wide(reach: Double): Mask {
+        val depth = depth()
+        val away = Mask(width, height).also { m -> for (i in bits.indices) m.bits[i] = depth[i] > reach }.away()
+        return Mask(width, height).also { m -> for (i in bits.indices) m.bits[i] = bits[i] && away[i] <= reach }
+    }
+
+    /** How far each pixel is from the closest one of this area, in pixels. */
+    fun away() = distance(to = true)
+
+    /** How far each pixel of this area is from its edge. */
+    fun depth() = distance(to = false)
+
+    private fun distance(to: Boolean): DoubleArray {
+        val d = DoubleArray(bits.size) { if (bits[it] == to) 0.0 else 1e6 }
+        fun pass(ys: IntProgression, xs: IntProgression, s: Int) {
+            for (y in ys) for (x in xs) {
+                var least = d[y * width + x]
+                fun from(dx: Int, dy: Int, by: Double) { if (x + dx in 0 until width && y + dy in 0 until height) least = min(least, d[(y + dy) * width + x + dx] + by) }
+                from(-s, 0, 1.0); from(0, -s, 1.0); from(-s, -s, 1.4); from(s, -s, 1.4)
+                d[y * width + x] = least
+            }
+        }
+        pass(0 until height, 0 until width, 1)
+        pass(height - 1 downTo 0, width - 1 downTo 0, -1)
+        return d
+    }
+
     fun addDisc(cx: Int, cy: Int, radius: Int) {
         for (y in 0 until height) for (x in 0 until width)
             if (hypot((x - cx).toDouble(), (y - cy).toDouble()) <= radius) bits[y * width + x] = true

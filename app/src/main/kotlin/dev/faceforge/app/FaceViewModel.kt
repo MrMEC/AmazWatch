@@ -14,7 +14,7 @@ import dev.faceforge.core.FaceBuilder
 import dev.faceforge.core.FaceServer
 import dev.faceforge.core.FigureHandFinder
 import dev.faceforge.core.HandPose
-import dev.faceforge.core.HandTracer
+import dev.faceforge.core.MagicWand
 import dev.faceforge.core.Mask
 import dev.faceforge.core.MeterFinder
 import dev.faceforge.core.MeterLinker
@@ -27,6 +27,7 @@ import dev.faceforge.core.ZpkPackager
 import dev.faceforge.core.sameDateLine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,8 +41,15 @@ import java.util.zip.ZipOutputStream
 
 enum class Step { HOME, CROP, EDIT, INSTALL }
 
-/** A hand being traced: every version of the chosen pixels, for undo. */
-data class Trace(val part: HandPart, val steps: List<Mask>, val adding: Boolean = true)
+/** A hand being selected in the picture: every version of the chosen pixels, for undo. */
+data class Picking(
+    val part: HandPart,
+    val steps: List<Mask>,
+    val adding: Boolean = true,
+    val tolerance: Int = MagicWand.TOLERANCE,
+    /** The tap that led to the last step, in watch pixels. A new tolerance applies to it again. */
+    val tap: Pair<Int, Int>? = null,
+)
 
 /** What is selected in the editor: a text box or progress bar by id, or a hand by name. */
 sealed interface Selection {
@@ -59,7 +67,7 @@ data class FaceState(
     val croppedBitmap: Bitmap? = null,
     val layout: WatchfaceLayout = WatchfaceLayout("My face"),
     val selection: Selection? = null,
-    val trace: Trace? = null,
+    val picking: Picking? = null,
     val liftHands: Boolean = true,
     val handColor: Int = 0xFFFFFFFF.toInt(),
     val preview: Bitmap? = null,
@@ -200,7 +208,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 selection = null,
                 message = when {
                     texts.isEmpty() && found.hands == null && meters.isEmpty() -> "Nothing found. Add parts below."
-                    found.hands == null && texts.none { t -> t.kind == null } -> "No hands found. Trace them under Add."
+                    found.hands == null && texts.none { t -> t.kind == null } -> "No hands found. Select them under Add."
                     else -> null
                 },
             )
@@ -262,53 +270,74 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         layout.copy(hands = changed.takeIf { it.all.isNotEmpty() })
     }
 
-    // ---- tracing a hand in the picture
+    // ---- selecting a hand in the picture
 
-    private var tracer: HandTracer? = null
+    private var wand: MagicWand? = null
+    private var selecting: Job? = null
 
-    fun startTrace(part: HandPart) {
+    fun startPicking(part: HandPart) {
         val image = state.value.cropped ?: return
         val hands = state.value.layout.hands
         work("Preparing") {
-            tracer = withContext(Dispatchers.Default) {
-                HandTracer(image, hands?.centerX ?: spec.center, hands?.centerY ?: spec.center, state.value.layout.texts.map { it.box })
+            wand = withContext(Dispatchers.Default) {
+                MagicWand(image, hands?.centerX ?: spec.center, hands?.centerY ?: spec.center, state.value.layout.texts.map { it.box })
             }
-            mutable.update { it.copy(trace = Trace(part, listOf(hands?.pose(part)?.cut?.pixels ?: Mask(spec.screenSize, spec.screenSize)))) }
+            mutable.update { it.copy(picking = Picking(part, listOf(hands?.pose(part)?.cut?.pixels ?: Mask(spec.screenSize, spec.screenSize)))) }
         }
     }
 
-    /** One finger drew [points], in watch pixels. A tap picks the piece under it. */
-    fun trace(points: List<Pair<Float, Float>>, tap: Boolean) {
-        val now = state.value.trace ?: return
-        val tool = tracer ?: return
-        viewModelScope.launch {
-            val steps = withContext(Dispatchers.Default) {
-                val part = (if (tap) points.first().let { (x, y) -> tool.piece(x.toInt(), y.toInt()) } else tool.loop(points)) ?: return@withContext null
-                val before = now.steps.last()
-                val after = Mask(before.width, before.height)
-                for (i in after.bits.indices) after.bits[i] = if (now.adding) before.bits[i] || part.bits[i] else before.bits[i] && !part.bits[i]
-                now.steps.takeLast(20) + after
-            } ?: return@launch
-            mutable.update { s -> if (s.trace?.steps === now.steps) s.copy(trace = now.copy(steps = steps)) else s }
-        }
+    /** Adds or removes the whole area around a tap. */
+    fun pick(x: Int, y: Int) = inTurn {
+        state.value.picking?.let { select(it.copy(steps = it.steps.takeLast(20) + it.steps.last(), tap = x to y)) }
     }
 
-    fun setTraceAdding(adding: Boolean) = mutable.update { it.copy(trace = it.trace?.copy(adding = adding)) }
-    fun undoTrace() = mutable.update { s -> s.copy(trace = s.trace?.let { if (it.steps.size > 1) it.copy(steps = it.steps.dropLast(1)) else it }) }
-
-    private fun endTrace() {
-        tracer = null
-        mutable.update { it.copy(trace = null, message = null) }
+    fun setTolerance(tolerance: Int) {
+        if (state.value.picking?.tolerance == tolerance) return
+        mutable.update { it.copy(picking = it.picking?.copy(tolerance = tolerance)) }
+        // While the slider moves, only its latest place counts.
+        inTurn { state.value.picking?.let { if (it.tolerance == tolerance) select(it) } }
     }
 
-    fun finishTrace() {
-        val now = state.value.trace ?: return
-        val tool = tracer ?: return
+    private fun inTurn(work: suspend () -> Unit) {
+        val before = selecting
+        selecting = viewModelScope.launch { before?.join(); work() }
+    }
+
+    /** Works out the last step again from the one before it. */
+    private suspend fun select(next: Picking) {
+        val tool = wand ?: return
+        val (x, y) = next.tap ?: return
+        val before = next.steps[next.steps.size - 2]
+        val after = withContext(Dispatchers.Default) {
+            val area = tool.select(x, y, next.tolerance) ?: return@withContext null
+            Mask(before.width, before.height).also { m ->
+                for (i in m.bits.indices) m.bits[i] = if (next.adding) before.bits[i] || area.bits[i] else before.bits[i] && !area.bits[i]
+            }
+        } ?: return
+        mutable.update { s -> s.copy(picking = s.picking?.let { next.copy(steps = next.steps.dropLast(1) + after, tolerance = it.tolerance) }) }
+    }
+
+    fun setPickAdding(adding: Boolean) = inTurn { mutable.update { it.copy(picking = it.picking?.copy(adding = adding, tap = null)) } }
+
+    fun undoPick() = inTurn {
+        mutable.update { s -> s.copy(picking = s.picking?.let { if (it.steps.size > 1) it.copy(steps = it.steps.dropLast(1), tap = null) else it }) }
+    }
+
+    private fun endPicking() {
+        selecting?.cancel()
+        wand = null
+        mutable.update { it.copy(picking = null, message = null) }
+    }
+
+    fun finishPicking() {
+        val now = state.value.picking ?: return
+        val tool = wand ?: return
         work("Cutting out") {
+            selecting?.join()
             val hands = state.value.layout.hands
             val other = if (now.part == HandPart.HOUR) hands?.minute else hands?.hour
-            val pose = withContext(Dispatchers.Default) { tool.hand(now.steps.last(), other?.cut) }
-            if (pose == null) { say("Draw around the hand first."); return@work }
+            val pose = withContext(Dispatchers.Default) { tool.hand((state.value.picking ?: now).steps.last(), other?.cut) }
+            if (pose == null) { say("Tap the hand first."); return@work }
             setHand(now.part, pose.copy(size = hands?.pose(now.part)?.size ?: 1.0))
             // Two equally long hands cannot be told apart.
             state.value.layout.hands?.let { h ->
@@ -316,7 +345,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 val minute = h.minute
                 if (hour?.cut != null && minute != null && hour.size == 1.0 && FigureHandFinder.alike(hour, minute)) setHand(HandPart.HOUR, hour.copy(size = FigureHandFinder.HOUR_SIZE))
             }
-            endTrace()
+            endPicking()
             select(Selection.Hand(now.part))
         }
     }
@@ -448,7 +477,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun back() = if (state.value.trace != null) endTrace() else mutable.update {
+    fun back() = if (state.value.picking != null) endPicking() else mutable.update {
         when (it.step) {
             Step.INSTALL -> if (it.chosen != null) fresh(it) else it.copy(step = Step.EDIT)
             Step.EDIT -> it.copy(step = Step.CROP)

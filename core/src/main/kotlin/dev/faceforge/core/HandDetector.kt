@@ -180,15 +180,16 @@ object HandSpriteMaker {
         // The outermost pixels are mixed with the dial, so they take the colour of the closest pixel further in.
         // A softened outline takes away the steps that would show once the hand turns.
         val ink = RgbaImage(w, source.height)
-        fun inner(x: Int, y: Int) = (-1..1).all { cut.pixels[x + it, y] && cut.pixels[x, y + it] }
+        val area = Mask(w, source.height).also { m -> for (i in m.bits.indices) m.bits[i] = cut.pixels.bits[i] || cut.hidden?.bits?.get(i) == true }
+        fun inner(x: Int, y: Int) = (-1..1).all { area[x + it, y] && area[x, y + it] }
         for (y in 0 until source.height) for (x in 0 until w) {
             var cover = 0
-            for (dy in -2..2) for (dx in -2..2) if (cut.pixels[x + dx, y + dy]) cover += SOFT[dx + 2] * SOFT[dy + 2]
+            for (dy in -2..2) for (dx in -2..2) if (area[x + dx, y + dy]) cover += SOFT[dx + 2] * SOFT[dy + 2]
             val alpha = ((cover / 256.0 - 0.5) * 2 + 0.5).coerceIn(0.0, 1.0)
             if (alpha == 0.0) continue
             val from = if (inner(x, y)) x to y else (-3..3).flatMap { dy -> (-3..3).map { dx -> dx to dy } }
                 .filter { (dx, dy) -> inner(x + dx, y + dy) }.minByOrNull { (dx, dy) -> dx * dx + dy * dy }?.let { (dx, dy) -> x + dx to y + dy } ?: continue
-            val c = source[from.first, from.second]
+            val c = if (cut.hidden?.get(from.first, from.second) == true) cut.hiddenColor else source[from.first, from.second]
             ink[x, y] = argbOf((alpha * 255).roundToInt(), c.r, c.g, c.b)
         }
 

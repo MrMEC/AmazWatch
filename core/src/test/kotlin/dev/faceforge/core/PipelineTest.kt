@@ -80,7 +80,7 @@ class PipelineTest {
     }
 
     /** A figure in the middle of the dial. Its arms, black sleeves with white gloves, show ten past ten. */
-    private fun figure(arms: Boolean = true): RgbaImage {
+    private fun figure(arms: Boolean = true, face: Boolean = false): RgbaImage {
         val image = BufferedImage(466, 466, BufferedImage.TYPE_INT_ARGB)
         val g = image.createGraphics()
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
@@ -99,6 +99,7 @@ class PipelineTest {
         part(Color(0xD0, 0x28, 0x28), 195, 200, 76, 110)
         part(Color(0xF0, 0xC8, 0x90), 188, 115, 90, 95)
         part(Color(0xF0, 0xB8, 0x30), 165, 330, 62, 32); part(Color(0xF0, 0xB8, 0x30), 239, 330, 62, 32)
+        if (face) { part(Color(0xFA, 0xFC, 0xF2), 160, 145, 80, 60); g.color = Color(14, 17, 10); g.fillOval(140, 176, 20, 20) }
         g.color = Color(0x80, 0x48, 0x20); g.fillRect(205, 290, 24, 48); g.fillRect(238, 290, 24, 48)
         return RgbaImage(466, 466, image.getRGB(0, 0, 466, 466, null, 0, 466))
     }
@@ -126,21 +127,43 @@ class PipelineTest {
         assertEquals(null, FigureHandFinder.find(dial(10, 9, 36), 233, 233))
     }
 
-    @Test fun cutsOutWhatIsTraced() {
+    @Test fun oneTapSelectsAWholeHand() {
         val shot = figure()
-        val tracer = HandTracer(shot, 233, 233)
-        // A rough line around the right arm, with the dial between left out.
-        val loop = tracer.loop(listOf(268f to 208f, 300f to 160f, 360f to 140f, 375f to 155f, 360f to 215f, 280f to 240f, 268f to 235f))
-        val minute = assertNotNull(tracer.hand(loop, null))
+        val wand = MagicWand(shot, 233, 233)
+        fun Mask.count() = bits.count { it }
+        // Wherever the finger lands on the glove, the same glove comes with its outline and its arm.
+        val right = listOf(331 to 187, 352 to 162, 340 to 200, 345 to 169).map { (x, y) -> assertNotNull(wand.select(x, y)) }
+        for (area in right) {
+            assertTrue(area[331, 187] && area[358, 157] && area[285, 220] && !area[285, 185] && !area[233, 250] && !area[233, 160], "glove and arm, no body")
+            assertTrue(area.bits.indices.count { area.bits[it] != right[0].bits[it] } < 60, "every spot gives the same area")
+        }
+        val minute = assertNotNull(wand.hand(right[0], null))
         assertTrue(HandDetector.angleGap(minute.angle, 59.0) < 6 && minute.cut!!.width in 10..20, "$minute ${minute.cut!!.width}")
-        assertTrue(!loop[285, 185] && loop[331, 187])
-        // The left glove alone, picked with a tap: its arm is drawn like the other one.
-        val glove = assertNotNull(tracer.piece(135, 187))
-        assertTrue(glove[135, 187] && glove[108, 157] && !glove[170, 215])
-        val hour = assertNotNull(tracer.hand(glove, minute.cut))
-        assertEquals(minute.cut!!.width, hour.cut!!.width)
+        // On the arm: the arm, but not the body it runs into.
+        val arm = assertNotNull(wand.select(290, 221))
+        assertTrue(arm[300, 218] && !arm[331, 187] && !arm[233, 250] && arm.count() < 2500, "${arm.count()}")
+        assertEquals(null, wand.select(60, 233))
+        // The dial behind it closes.
+        val left = assertNotNull(wand.select(135, 187))
+        val hour = assertNotNull(wand.hand(left, minute.cut))
         assertTrue(HandDetector.angleGap(hour.angle, 301.0) < 6)
-        assertEquals(null, tracer.piece(60, 233))
+        val layout = WatchfaceLayout("Figure", hands = AnalogHands(233, 233, hour, minute, null))
+        val assets = FaceBuilder(spec, awt).build(shot, layout, liftHandsFromPhoto = true, handColor = -1)
+        val truth = figure(arms = false).circularMasked()
+        val wrong = truth.argb.indices.count { colorDistance(truth.argb[it], assets.background.argb[it]) > 40 }
+        assertTrue(wrong < 250, "the arms are gone from the picture: $wrong")
+    }
+
+    @Test fun aTapOnAGloveLeavesTheFaceBehindIt() {
+        // A nose lies over the left glove, a cream face touches it, and two fingers are drawn with thin lines.
+        val shot = figure(face = true)
+        out.mkdirs(); File(out, "figure-face-behind.png").writeBytes(shot.toPng())
+        val area = assertNotNull(MagicWand(shot, 233, 233).select(128, 190))
+        assertTrue(area[135, 200] && area[108, 157], "the glove and its finger")
+        assertTrue(!area[150, 186], "not the nose")
+        assertTrue(!area[200, 160], "not the face")
+        val hand = assertNotNull(MagicWand(shot, 233, 233).hand(area, null))
+        assertTrue(assertNotNull(hand.cut?.hidden)[150, 186], "the bite of the nose is filled in")
     }
 
     @Test fun doesNotTakeAnHourOnTheDialForTheDay() {
