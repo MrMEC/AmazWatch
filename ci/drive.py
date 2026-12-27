@@ -838,6 +838,9 @@ if PART in ("touch", "cycle"):
     back(); time.sleep(1); back(); check("Save changes?" not in texts(), "an installed face is saved already"); sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
     touch(100, 100); check("Opens Workout" in texts() and box() == b, "the target is kept"); tap("Delete"); check("Opens Workout" not in texts(), "it can be deleted"); shot("deleted"); touch(100, 100); check("Opens Workout" not in texts(), "and is gone")
 if PART == "fonts":
+    def bounds(label):
+        found = [n for n in re.findall(r"<node[^>]*>", dump()) if f'"{label}"' in n]
+        return list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', found[0]).groups())) if found else None
     def slide(name, part):
         for _ in range(6):
             b = bounds(name)
