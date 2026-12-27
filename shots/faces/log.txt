@@ -1,0 +1,24 @@
+PASS app opens
+tapped Menu
+tapped Settings
+PASS Settings shows build 33
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+tapped 11 weeks
+PASS face opens
+tapped Add to My Faces
+page-added ['11 weeks', 'novvember · GPL-3.0', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Save and open Zepp', 'In Zepp: Profile &gt; your watch &gt; Developer Mode &gt; + &gt; Scan, then pick the newest picture.', 'Use online link', 'Remove from My Faces', 'More options']
+PASS page says My Faces
+tapped My Faces
+one ['My Faces', 'Install a downloaded face', 'Add to Favorites', '11 weeks', 'novvember', 'Edit 11 weeks', 'Duplicate 11 weeks', 'Remove 11 weeks', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+PASS old name is gone
+tapped Duplicate 11 weeks
+gallery-copied ['My Faces', 'Install a downloaded face', 'Add to Favorites', '11 weeks', 'novvember', 'Edit 11 weeks', 'Duplicate 11 weeks', 'Remove 11 weeks', '11 weeks copy', 'novvember', 'Edit 11 weeks copy', 'Duplicate 11 weeks copy', 'Remove 11 weeks copy', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+PASS gallery face is duplicated
+PASS the copy comes right after it
+tapped Duplicate 11 weeks copy
+FAIL a copy of a copy is numbered
+failed ['My Faces', 'Install a downloaded face', 'Add to Favorites', '11 weeks', 'novvember', 'Edit 11 weeks', 'Duplicate 11 weeks', 'Remove 11 weeks', '11 weeks copy', 'novvember', 'Edit 11 weeks copy', 'Duplicate 11 weeks copy', 'Remove 11 weeks copy', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
