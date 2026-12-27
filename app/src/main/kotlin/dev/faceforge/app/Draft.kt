@@ -43,7 +43,7 @@ class Draft(val picture: RgbaImage, val layout: WatchfaceLayout, val liftHands: 
 private fun base64(bytes: ByteArray) = Base64.getEncoder().encodeToString(bytes)
 private fun bytes(text: String): ByteArray = Base64.getDecoder().decode(text)
 
-private fun <T> JSONArray.all(get: JSONArray.(Int) -> T): List<T> = (0 until length()).map { get(it) }
+private fun <T> JSONArray.all(item: JSONArray.(Int) -> T): List<T> = (0 until length()).map { item(it) }
 private fun JSONObject.kind() = if (isNull("kind")) null else ComplicationKind.valueOf(getString("kind"))
 
 private fun WatchfaceLayout.toJson(): JSONObject = JSONObject()
