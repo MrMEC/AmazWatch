@@ -93,8 +93,8 @@ data class FaceState(
     val liftHands: Boolean = true,
     val handColor: Int = 0xFFFFFFFF.toInt(),
     val preview: Bitmap? = null,
-    /** The preview of a face that moves. */
-    val film: Film? = null,
+    /** The same face with a running clock, for faces made here. In the editor it is on screen when set. */
+    val live: LiveFace? = null,
     val packages: ZpkPackager.Packages? = null,
     val projectZip: ByteArray? = null,
     val qrText: String? = null,
@@ -210,6 +210,18 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 step = Step.INSTALL, chosen = face, version = face.versions.firstOrNull { v -> v.name == item.version }, preview = picture,
                 packages = packages, qrText = link, online = false, itemId = face.id,
             )
+        }
+        // Its still picture shows until this is ready.
+        viewModelScope.launch {
+            try {
+                val draft = library.draft(face.id)?.let { saved -> withContext(Dispatchers.Default) { Draft.of(saved) } } ?: return@launch
+                val live = live(draft.picture, draft.layout, draft.liftHands, draft.handColor)
+                mutable.update { if (it.step == Step.INSTALL && it.itemId == face.id && it.packages === packages) it.copy(live = live) else it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            } catch (_: OutOfMemoryError) {
+            }
         }
     }
 
@@ -651,6 +663,23 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---- building and installing
 
+    /** Shows the face in the editor as it runs on the watch. */
+    fun preview() {
+        val now = state.value
+        val image = now.cropped ?: return
+        work("Preparing preview") {
+            val live = live(image, now.layout, now.liftHands, now.handColor)
+            mutable.update { if (it.step == Step.EDIT) it.copy(live = live) else it }
+        }
+    }
+
+    fun closePreview() = mutable.update { it.copy(live = null) }
+
+    private suspend fun live(image: RgbaImage, layout: WatchfaceLayout, liftHands: Boolean, handColor: Int) = withContext(Dispatchers.Default) {
+        layout.texts.mapNotNull { it.typeface }.distinct().forEach { fonts.load(it) }
+        LiveFace(layout, builder.build(image, layout, liftHands, handColor, withImages = false))
+    }
+
     fun build() {
         val now = state.value
         val image = now.cropped ?: return
@@ -666,13 +695,13 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 generator.writeProject(layout, assets, id, folder)
                 File(folder, "fonts").apply { deleteRecursively(); mkdirs() }.let { to -> used.forEach { fonts.file(it).copyTo(File(to, "$it.ttf")) } }
                 val preview = PreviewRenderer.render(layout, assets, spec).toBitmap()
-                val film = PreviewRenderer.moving(layout, assets, spec).let { (pictures, fps) -> if (pictures.isEmpty()) null else Film(pictures.map { it.toBitmap() }, fps) }
+                val live = LiveFace(layout, assets)
                 val zip = zipFolder(folder)
                 val face = GalleryFace(GalleryFace.MADE + projectKey, layout.name, now.origin?.author.orEmpty(), now.origin?.license, source = "", sha256 = null)
                 val link = offer(face, null, packages, preview, Draft(image, layout, now.liftHands, now.handColor).toBytes())
                 mutable.update {
                     it.copy(
-                        step = Step.INSTALL, preview = preview, film = film, packages = packages, projectZip = zip, qrText = link, online = false, itemId = face.id,
+                        step = Step.INSTALL, preview = preview, live = live, packages = packages, projectZip = zip, qrText = link, online = false, itemId = face.id,
                     )
                 }
             }
@@ -699,7 +728,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     fun back() = if (state.value.picking != null) endPicking() else mutable.update {
         when (it.step) {
-            Step.INSTALL -> if (it.chosen != null) fresh(it) else it.copy(step = Step.EDIT)
+            Step.INSTALL -> if (it.chosen != null) fresh(it) else it.copy(step = Step.EDIT, live = null)
             Step.CROP -> if (it.fitting != null) it.copy(step = Step.EDIT, fitting = null) else fresh(it)
             Step.EDIT -> if (it.photo != null) it.copy(step = Step.CROP) else fresh(it)
             else -> fresh(it)

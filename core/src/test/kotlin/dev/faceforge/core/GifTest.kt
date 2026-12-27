@@ -99,8 +99,7 @@ class GifTest {
         val motion = assertNotNull(assets.motion)
         assertTrue(colorDistance(assets.background[233, 110], 0xFF14285A.toInt()) < 12, "the old time is gone")
         assertTrue(motion.y in 230..236 && motion.frames[0].width < 280 && motion.frames[0].height < 82, "only the ball's path is stored")
-        val (moving, fps) = PreviewRenderer.moving(layout, assets, spec)
-        assertEquals(10, fps); assertEquals(10, moving.size)
+        val moving = pictures.indices.map { PreviewRenderer.render(layout, assets, spec, time = it / 10.0) }
         for (i in listOf(0, 4, 9)) {
             val truth = pictures[i].circularMasked()
             assertTrue((240 until 466).all { y -> (0 until 466).all { x -> colorDistance(truth[x, y], moving[i][x, y]) <= 8 } }, "picture $i")
