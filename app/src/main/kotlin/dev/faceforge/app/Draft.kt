@@ -112,7 +112,7 @@ private fun box(json: JSONArray) = Box(json.getInt(0), json.getInt(1), json.getI
 private fun TextElement.toJson() = JSONObject()
     .put("id", id).put("kind", kind?.name).put("box", box.toJson()).put("color", color).put("font", font.name).put("confidence", confidence.toDouble())
     .put("typeface", typeface).put("typefaces", JSONArray(typefaces)).put("read", read).put("align", align.name).put("leadingZero", leadingZero).put("found", found?.toJson()).put("edited", edited)
-    .put("shades", JSONArray(shades)).put("zone", zone).put("caption", caption)
+    .put("shades", JSONArray(shades)).put("zone", zone).put("caption", caption).put("fahrenheit", fahrenheit)
     .put("captionStyle", captionStyle.let { JSONObject().put("before", it.before).put("size", it.size.toDouble()).put("color", it.color).put("font", it.font?.name).put("typeface", it.typeface) })
 
 private fun text(json: JSONObject) = TextElement(
@@ -129,6 +129,8 @@ private fun text(json: JSONObject) = TextElement(
             it.optString("font").ifEmpty { null }?.let(FontStyle::valueOf), it.optString("typeface").ifEmpty { null },
         )
     } ?: CaptionStyle(),
+    // Drafts of build 40 and earlier don't know the unit.
+    json.optBoolean("fahrenheit", prefersFahrenheit()),
 )
 
 private fun HandPose.toJson(): JSONObject = JSONObject()

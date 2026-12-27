@@ -811,5 +811,25 @@ if PART == "touch":
     check("type: hmUI.data_type.STEP" in script[script.index("widget.IMG_CLICK"):] and "url: 'SportListScreen', native: true" in script and "FlashLightScreen" not in script and "assets/target_2.png" in names, "the watch gets both targets")
     back(); time.sleep(1); back(); check("Save changes?" not in texts(), "an installed face is saved already"); sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
     touch(100, 100); check("Opens Workout" in texts() and box() == b, "the target is kept"); tap("Delete"); check("Opens Workout" not in texts(), "it can be deleted"); shot("deleted"); touch(100, 100); check("Opens Workout" not in texts(), "and is gone")
+if PART == "degrees":
+    panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
+    sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose(["face.png"], "face.png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); edited("editor opens")
+    def touch(x, y):
+        head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
+        top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
+        sh("shell", "input", "tap", str(int(54 + x * 972 / 466)), str(int(top + y * 972 / 466))); time.sleep(2)
+    def chosen():
+        nodes = re.findall(r"<node[^>]*>", dump()); out = {}
+        for i, node in enumerate(nodes):
+            for name in ("°F", "°C"):
+                if f'text="{name}"' in node: out[name] = next('checked="true"' in m for m in nodes[i::-1] if 'checkable="true"' in m)
+        say("units", out); return out
+    touch(343, 301); shot("temperature"); check("Temperature" in texts(), "the temperature is selected"); check(chosen() == {"°F": True, "°C": False}, "a phone from the US starts with Fahrenheit")
+    tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("fahrenheit"); back()
+    to_build(); shot("install"); names, script = package("degrees"); check("now * 9 / 5 + 32" in script and "unit !== 1" in script, "the watch converts to Fahrenheit")
+    back(); time.sleep(1); top_of_page(); touch(343, 301); tap("°C"); check(chosen() == {"°F": False, "°C": True}, "Celsius can be chosen"); time.sleep(2); shot("celsius-editor")
+    tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("celsius"); back(); back(); check("Save changes?" in texts(), "asks to save"); tap("Save"); check(wait("Edit My face", 90), "saved")
+    tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); touch(343, 301); check(chosen() == {"°F": False, "°C": True}, "the unit is kept")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")

@@ -518,7 +518,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun addText(kind: ComplicationKind?) {
         val size = if (kind == null) Box(133, 190, 200, 70) else Box(198, 300, 70, 26)
         val like = state.value.layout.texts.firstOrNull { it.kind == null } ?: state.value.layout.texts.firstOrNull()
-        val element = TextElement(idFor(kind), kind, size, 0xFFFFFFFF.toInt(), typeface = like?.typeface, typefaces = like?.typefaces.orEmpty())
+        val element = TextElement(idFor(kind), kind, size, 0xFFFFFFFF.toInt(), typeface = like?.typeface, typefaces = like?.typefaces.orEmpty(), fahrenheit = prefersFahrenheit())
         if (state.value.layout.texts.any { it.id == element.id }) return
         editLayout { it.copy(texts = it.texts + element) }
         select(Selection.Text(element.id))

@@ -231,6 +231,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         js.flip(made, twins)
         js.fit(layout, assets)
         js.distances(layout.texts)
+        js.temperatures(layout.texts)
         js.fronts(layout.texts, assets)
         js.secondTimes(layout.texts)
         js.seconds(layout.meters.filter { it.kind == null }, assets)
@@ -410,11 +411,13 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         if (kind == ComplicationKind.SUNRISE || kind == ComplicationKind.SUNSET) options += "padding: true"
         if (set.noData != null) options += "invalid_image: '${element.id}_none.png'"
         options += "show_level: NORMAL"
-        widget("TEXT_IMG", *options.toTypedArray(), name = element.id.takeIf { kind.dataType == null })
+        widget("TEXT_IMG", *options.toTypedArray(), name = element.id.takeIf { kind.dataType == null || kind == ComplicationKind.TEMPERATURE })
+        // The watch only shows the unit of its own settings. This one takes over when the face has the other unit.
+        if (kind == ComplicationKind.TEMPERATURE) widget("TEXT_IMG", *options.map { if (it.startsWith("type: ")) "text: ''" else it }.toTypedArray(), name = "${element.id}Converted")
     }
 
     private fun sampleWidth(element: TextElement, kind: ComplicationKind, set: GlyphSet): Int {
-        val sample = if (element.wholeNumber) kind.sample.substringBefore('.') else kind.sample
+        val sample = if (element.wholeNumber) element.sample.substringBefore('.') else element.sample
         return sample.sumOf { c -> if (c.isDigit()) set.digits.first().width else if (c in ".:") set.colon?.width ?: 0 else 0 } + (set.unit?.width ?: 0)
     }
 
@@ -469,6 +472,28 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         line("  measure()")
         line("  walked.addEventListener && walked.addEventListener(hmSensor.event.CHANGE, measure)")
         widget("WIDGET_DELEGATE", "resume_call: measure")
+    }
+
+    /** In the unit chosen for the face. Without a temperature or a unit from the watch, the watch's own text stays. */
+    private fun StringBuilder.temperatures(texts: List<TextElement>) {
+        val shown = texts.filter { it.kind == ComplicationKind.TEMPERATURE }
+        if (shown.isEmpty()) return
+        line("  const sky = hmSensor.createSensor(hmSensor.id.WEATHER)")
+        line("  const degrees = () => {")
+        line("    const now = sky ? sky.current : null")
+        line("    const unit = hmSetting.getTemperatureUnit ? hmSetting.getTemperatureUnit() : null") // 1 is Fahrenheit
+        line("    const known = typeof unit === 'number' && now !== null && now !== undefined && now !== '' && !isNaN(now)")
+        for (text in shown) {
+            val converted = if (text.fahrenheit) "now * 9 / 5 + 32" else "(now - 32) * 5 / 9"
+            line("    const swap_${text.id} = known && unit ${if (text.fahrenheit) "!==" else "==="} 1")
+            line("    if (swap_${text.id}) ${text.id}Converted.setProperty(hmUI.prop.TEXT, Math.round($converted) + 'u')")
+            line("    ${text.id}Converted.setProperty(hmUI.prop.VISIBLE, swap_${text.id})")
+            line("    ${text.id}.setProperty(hmUI.prop.VISIBLE, !swap_${text.id})")
+        }
+        line("  }")
+        line("  degrees()")
+        line("  sky && sky.addEventListener && sky.addEventListener(hmSensor.event.CHANGE, degrees)")
+        widget("WIDGET_DELEGATE", "resume_call: degrees")
     }
 
     /** The time elsewhere, from a list of when its clocks change. */
