@@ -215,7 +215,7 @@ object HandSpriteMaker {
                 val px = side * cos(rad) + up * sin(rad)
                 val py = side * sin(rad) - up * cos(rad)
                 var c = ink.sample(cx + px, cy + py)
-                if (c.a < 255) {
+                if (c.a < 255 && cut.width > 0) {
                     val along = ((px * rootX + py * rootY) / rootLength).coerceIn(0.0, rootLength)
                     val off = hypot(px - along * rootX / rootLength, py - along * rootY / rootLength)
                     val under = ((half + 0.5 - off).coerceIn(0.0, 1.0) * 255).roundToInt()
