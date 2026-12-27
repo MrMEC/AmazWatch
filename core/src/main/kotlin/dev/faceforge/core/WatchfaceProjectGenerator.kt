@@ -16,8 +16,24 @@ class FaceAssets(
     val images: Map<String, Motion> = emptyMap(),
     /** The head of the figure once more, right above the hour hand. */
     val head: Motion? = null,
+    val headInBackground: Boolean = false,
 ) {
     val moves: Boolean get() = motion != null || head?.moves == true || images.values.any { it.moves }
+
+    /** How the face looks while it is flipped. Text and bars stay as they are, to be read. */
+    fun mirrored(layout: WatchfaceLayout, screen: Int): FaceAssets {
+        val axis = layout.flipAxis(screen)
+        val back = layout.flipBackground
+        val behind = if (!back) background else RgbaImage(screen, screen).apply { argb.fill(RgbaImage.BLACK) }.also { out ->
+            Motion(listOf(background), 0, 0, 0).mirrored(axis, screen)?.let { out.draw(it.frames.first(), it.x, it.y) }
+        }
+        return FaceAssets(
+            behind, glyphs, hands?.let { HandSprites(it.hour?.mirrored(), it.minute?.mirrored(), it.second?.mirrored()) }, meters,
+            if (back) motion?.mirrored(axis, screen) else motion,
+            images.mapNotNull { (id, motion) -> motion.mirrored(axis, screen)?.let { id to it } }.toMap(),
+            if (headInBackground && !back) head else head?.mirrored(axis, screen), headInBackground,
+        )
+    }
 }
 
 /**
@@ -120,14 +136,19 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         val out = linkedMapOf<String, RgbaImage>()
         out["bg.png"] = assets.background
         out["preview.png"] = PreviewRenderer.render(layout, assets, spec).scaledTo(spec.previewSize, spec.previewSize)
-        for ((id, motion) in assets.images + listOfNotNull(assets.motion?.let { BACKGROUND to it }, assets.head?.let { HEAD to it })) {
-            if (motion.moves || id == BACKGROUND) motion.frames.forEachIndexed { i, image -> out["${Motion.FOLDER}/${id}_$i.png"] = image }
-            else out["$id.png"] = motion.frames.first()
+        fun put(id: String, motion: Motion) {
+            if (motion.moves) motion.frames.forEachIndexed { i, image -> out["${Motion.FOLDER}/${id}_$i.png"] = image } else out["$id.png"] = motion.frames.first()
         }
+        for ((id, motion) in motions(assets)) put(id, motion)
         assets.hands?.let { h ->
             h.hour?.let { out["hand_hour.png"] = it.image }
             h.minute?.let { out["hand_minute.png"] = it.image }
             h.second?.let { out["hand_second.png"] = it.image }
+        }
+        flipped(layout, assets)?.let { other ->
+            if (!other.background.argb.contentEquals(assets.background.argb)) out["bg$FLIPPED.png"] = other.background
+            for ((id, motion) in motions(other)) if (!motion.looksLike(motions(assets).getValue(id))) put(id + FLIPPED, motion)
+            for ((name, sprite) in sprites(other)) if (!sprite.looksLike(sprites(assets).getValue(name))) out["hand_$name$FLIPPED.png"] = sprite.image
         }
         for (meter in layout.meters) assets.meters[meter.id]?.frames?.forEachIndexed { i, image -> out["${meter.id}_$i.png"] = image }
         for (element in layout.texts) {
@@ -142,6 +163,14 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         return out
     }
 
+    /** What shows while the face is flipped, or null when it never is. */
+    private fun flipped(layout: WatchfaceLayout, assets: FaceAssets) = if (layout.flips) assets.mirrored(layout, spec.screenSize) else null
+
+    private fun motions(assets: FaceAssets): Map<String, Motion> = assets.images + listOfNotNull(assets.motion?.let { BACKGROUND to it }, assets.head?.let { HEAD to it })
+    private fun sprites(assets: FaceAssets): Map<String, HandSprite> =
+        listOfNotNull(assets.hands?.hour?.let { "hour" to it }, assets.hands?.minute?.let { "minute" to it }, assets.hands?.second?.let { "second" to it }).toMap()
+    private fun HandSprite.looksLike(other: HandSprite) = pivotX == other.pivotX && image.argb.contentEquals(other.image.argb)
+
     private fun glyphsFor(element: TextElement, assets: FaceAssets): GlyphSet =
         requireNotNull(assets.glyphs[element.id]) { "No glyph images were made for ${element.label}" }
 
@@ -153,14 +182,33 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         js.line("  const NORMAL = hmUI.show_level.ONLY_NORMAL")
         // Zepp's docs spell this ONAL_AOD; other working faces use ONLY_AOD. Accept either.
         js.line("  const AOD = hmUI.show_level.ONAL_AOD || hmUI.show_level.ONLY_AOD")
-        js.widget("IMG", "x: 0", "y: 0", "w: ${spec.screenSize}", "h: ${spec.screenSize}", "src: 'bg.png'", "show_level: NORMAL")
-        assets.motion?.let { js.image(BACKGROUND, it) }
+        val other = flipped(layout, assets)
+        /** Names of the widgets as made, and of their mirrored twins. */
+        val made = mutableListOf<String>()
+        val twins = mutableListOf<String>()
+        fun background(file: String, name: String?) =
+            js.widget("IMG", "x: 0", "y: 0", "w: ${spec.screenSize}", "h: ${spec.screenSize}", "src: '$file.png'", "show_level: NORMAL", name = name)
+        /** Makes a widget, and a second one when it looks different while the face is flipped. */
+        fun both(id: String, twin: Boolean, make: (suffix: String, name: String?) -> Unit) {
+            if (!twin) return make("", null)
+            made += "made_$id"; twins += "flipped_$id"
+            make("", made.last()); make(FLIPPED, twins.last())
+        }
+        fun image(id: String, motion: Motion) {
+            val twin = other?.let { motions(it)[id] }
+            if (other != null && twin == null) { made += "made_$id"; return js.image(id, motion, made.last()) } // flipped, it is off the screen
+            both(id, twin != null && !twin.looksLike(motion)) { suffix, name -> js.image(id + suffix, if (suffix.isEmpty()) motion else twin!!, name) }
+        }
+        both("back", other != null && !other.background.argb.contentEquals(assets.background.argb)) { suffix, name -> background("bg$suffix", name) }
+        assets.motion?.let { image(BACKGROUND, it) }
 
         val hands = layout.hands
         fun hand(name: String, sprite: HandSprite?, always: Boolean) {
-            if (hands == null) return
-            js.hand(name, hands, sprite, "NORMAL")
-            if (always && layout.alwaysOnDisplay) js.hand(name, hands, sprite, "AOD")
+            if (hands == null || sprite == null) return
+            val twin = other?.let { sprites(it)[name] } ?: sprite
+            for (level in if (always && layout.alwaysOnDisplay) listOf("NORMAL", "AOD") else listOf("NORMAL")) {
+                both(name + level, !twin.looksLike(sprite)) { suffix, id -> js.hand(name, hands, if (suffix.isEmpty()) sprite else twin, level, suffix, id) }
+            }
         }
         // What is made later lies on top.
         for (id in layout.layers) {
@@ -171,24 +219,43 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
                 else -> {
                     layout.meters.firstOrNull { it.id == id }?.let { meter -> assets.meters[id]?.let { js.meter(meter, it) } }
                     layout.texts.firstOrNull { it.id == id }?.let { js.text(it, glyphsFor(it, assets), layout.alwaysOnDisplay) }
-                    assets.images[id]?.let { js.image(id, it) }
+                    assets.images[id]?.let { image(id, it) }
                 }
             }
-            if (id == WatchfaceLayout.HOUR) assets.head?.let { js.image(HEAD, it) }
+            if (id == WatchfaceLayout.HOUR) assets.head?.let { image(HEAD, it) }
         }
+        js.flip(made, twins)
+        js.fit(layout, assets)
         js.seconds(layout.meters.filter { it.kind == null }, assets)
         js.line("},")
         js.append("onDestroy() {}")
         return js.toString()
     }
 
-    private fun StringBuilder.image(id: String, motion: Motion) {
-        if (!motion.moves) return widget("IMG", "x: ${motion.x}", "y: ${motion.y}", "src: '$id.png'", "show_level: NORMAL")
+    /** Shows the pictures as made or their mirrored twins. Both are on the watch, because it cannot mirror a picture itself. */
+    private fun StringBuilder.flip(made: List<String>, twins: List<String>) {
+        if (made.isEmpty()) return
+        line("  const today = hmSensor.createSensor(hmSensor.id.TIME)")
+        line("  const made = ${made.joinToString(", ", "[", "]")}")
+        line("  const flipped = ${twins.joinToString(", ", "[", "]")}")
+        line("  const flip = () => {")
+        line("    const on = today.hour % 12 < ${WatchfaceLayout.FLIP_UNTIL}")
+        line("    made.forEach(w => w.setProperty(hmUI.prop.VISIBLE, !on))")
+        line("    flipped.forEach(w => w.setProperty(hmUI.prop.VISIBLE, on))")
+        line("  }")
+        line("  flip()")
+        // Also while the screen is dimmed, where the hands stay visible.
+        line("  today.addEventListener && today.addEventListener(today.event.MINUTEEND, flip)")
+        widget("WIDGET_DELEGATE", "resume_call: flip")
+    }
+
+    private fun StringBuilder.image(id: String, motion: Motion, name: String?) {
+        if (!motion.moves) return widget("IMG", "x: ${motion.x}", "y: ${motion.y}", "src: '$id.png'", "show_level: NORMAL", name = name)
         // The watch looks for <anim_path>/<anim_prefix>_<number>.<anim_ext>, counting from 0.
         widget(
             "IMG_ANIM", "x: ${motion.x}", "y: ${motion.y}", "anim_path: '${Motion.FOLDER}'", "anim_prefix: '$id'", "anim_ext: 'png'",
             "anim_fps: ${motion.fps}", "anim_size: ${motion.frames.size}",
-            "repeat_count: 0", "anim_repeat: true", "anim_status: hmUI.anim_status.START", "display_on_restart: true", "show_level: NORMAL",
+            "repeat_count: 0", "anim_repeat: true", "anim_status: hmUI.anim_status.START", "display_on_restart: true", "show_level: NORMAL", name = name,
         )
     }
 
@@ -248,8 +315,19 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         )
     }
 
+    /**
+     * An hour of one digit makes the time shorter. The watch can only keep one end of it in place, so to center it or
+     * keep it to the left there are two clocks, and [fit] shows the one for the hour.
+     */
     private fun StringBuilder.clock(element: TextElement, set: GlyphSet, level: String) {
-        val p = ClockPlacement.of(element.box, set)
+        val wide = ClockPlacement.of(element, set, single = false)
+        val narrow = ClockPlacement.of(element, set, single = true)
+        if (element.leadingZero || wide == narrow) return clock(element, set, level, wide, null)
+        clock(element, set, level, wide, "wide$level")
+        clock(element, set, level, narrow, "narrow$level")
+    }
+
+    private fun StringBuilder.clock(element: TextElement, set: GlyphSet, level: String, p: ClockPlacement, name: String?) {
         val digits = files(element.id, 10)
         widget(
             "IMG_TIME",
@@ -257,9 +335,33 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             "hour_zero: ${if (element.leadingZero) 1 else 0}", "hour_startX: ${p.hourX}", "hour_startY: ${p.y}", "hour_array: $digits", "hour_space: 0", "hour_align: hmUI.align.${if (element.leadingZero) "LEFT" else "RIGHT"}",
             "minute_zero: 1", "minute_startX: ${p.minuteX}", "minute_startY: ${p.y}", "minute_array: $digits", "minute_space: 0",
             "minute_follow: 0", "minute_align: hmUI.align.LEFT",
-            "show_level: $level",
+            "show_level: $level", name = name,
         )
-        if (set.colon != null) widget("IMG", "x: ${p.colonX}", "y: ${p.y}", "src: '${element.id}_colon.png'", "show_level: $level")
+        if (set.colon != null) widget("IMG", "x: ${p.colonX}", "y: ${p.y}", "src: '${element.id}_colon.png'", "show_level: $level", name = name?.plus("Colon"))
+    }
+
+    /** Shows the clock that fits the hour. If a watch ever skips this, the time is still right, only half a digit aside. */
+    private fun StringBuilder.fit(layout: WatchfaceLayout, assets: FaceAssets) {
+        val element = layout.texts.firstOrNull { it.kind == null } ?: return
+        val set = glyphsFor(element, assets)
+        if (element.leadingZero || ClockPlacement.of(element, set, true) == ClockPlacement.of(element, set, false)) return
+        val levels = if (layout.alwaysOnDisplay) listOf("NORMAL", "AOD") else listOf("NORMAL")
+        fun widgets(kind: String) = levels.flatMap { listOfNotNull("$kind$it", if (set.colon != null) "$kind${it}Colon" else null) }.joinToString(", ", "[", "]")
+        line("  const now = hmSensor.createSensor(hmSensor.id.TIME)")
+        // By name, because a line that starts with a bracket would belong to the one before it.
+        line("  const wide = ${widgets("wide")}")
+        line("  const narrow = ${widgets("narrow")}")
+        line("  const fit = () => {")
+        line("    const hour = hmSetting.getTimeFormat() === 0 ? now.hour % 12 || 12 : now.hour")
+        line("    wide.forEach(w => w.setProperty(hmUI.prop.VISIBLE, hour > 9))")
+        line("    narrow.forEach(w => w.setProperty(hmUI.prop.VISIBLE, hour < 10))")
+        line("  }")
+        line("  fit()")
+        widget(
+            "WIDGET_DELEGATE",
+            "resume_call: () => { fit(); now.addEventListener && now.addEventListener(now.event.MINUTEEND, fit) }",
+            "pause_call: () => { now.removeEventListener && now.removeEventListener(now.event.MINUTEEND, fit) }",
+        )
     }
 
     private fun StringBuilder.sensorNumber(element: TextElement, kind: ComplicationKind, set: GlyphSet) {
@@ -268,9 +370,9 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         // Room for the longest value: "100%" or "12345" is wider than what the screenshot showed.
         val width = maxOf(box.w, set.digits.first().width * (if (kind == ComplicationKind.STEPS) 5 else 4) + (set.unit?.width ?: 0))
         val options = mutableListOf(
-            "x: ${if (element.fromLeft) box.x else box.centerX - width / 2}", "y: ${box.centerY - height / 2}", "w: $width", "h: $height",
+            "x: ${element.startOf(width)}", "y: ${box.centerY - height / 2}", "w: $width", "h: $height",
             "type: hmUI.data_type.${kind.dataType}",
-            "font_array: ${files(element.id, 10)}", "h_space: 0", "align_h: hmUI.align.${if (element.fromLeft) "LEFT" else "CENTER_H"}",
+            "font_array: ${files(element.id, 10)}", "h_space: 0", "align_h: hmUI.align.${if (element.align == Align.CENTER) "CENTER_H" else element.align.name}",
         )
         if (set.unit != null) options += listOf("unit_en", "unit_sc", "unit_tc").map { "$it: '${element.id}_unit.png'" }
         if (set.unit != null && kind == ComplicationKind.TEMPERATURE) {
@@ -287,7 +389,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         val digits = files(element.id, 10)
         widget(
             "IMG_DATE",
-            "day_startX: ${element.box.centerX - digit.width}", "day_startY: ${element.box.centerY - digit.height / 2}",
+            "day_startX: ${element.startOf(digit.width * 2)}", "day_startY: ${element.box.centerY - digit.height / 2}",
             "day_sc_array: $digits", "day_tc_array: $digits", "day_en_array: $digits",
             "day_zero: 1", "day_space: 0", "day_align: hmUI.align.LEFT", "day_is_character: false", "show_level: NORMAL",
         )
@@ -298,7 +400,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         val names = files("${element.id}_word", 12)
         widget(
             "IMG_DATE",
-            "month_startX: ${element.box.centerX - word.width / 2}", "month_startY: ${element.box.centerY - word.height / 2}",
+            "month_startX: ${element.startOf(word.width)}", "month_startY: ${element.box.centerY - word.height / 2}",
             "month_sc_array: $names", "month_tc_array: $names", "month_en_array: $names",
             "month_is_character: true", "show_level: NORMAL",
         )
@@ -309,18 +411,17 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         val names = files("${element.id}_word", 7)
         widget(
             "IMG_WEEK",
-            "x: ${element.box.centerX - word.width / 2}", "y: ${element.box.centerY - word.height / 2}",
+            "x: ${element.startOf(word.width)}", "y: ${element.box.centerY - word.height / 2}",
             "week_en: $names", "week_tc: $names", "week_sc: $names", "show_level: NORMAL",
         )
     }
 
-    private fun StringBuilder.hand(name: String, hands: AnalogHands, sprite: HandSprite?, level: String) {
-        if (sprite == null) return
+    private fun StringBuilder.hand(name: String, hands: AnalogHands, sprite: HandSprite, level: String, suffix: String, id: String?) {
         widget(
             "TIME_POINTER",
             "${name}_centerX: ${hands.centerX}", "${name}_centerY: ${hands.centerY}",
             "${name}_posX: ${sprite.pivotX}", "${name}_posY: ${sprite.pivotY}",
-            "${name}_path: 'hand_$name.png'", "show_level: $level",
+            "${name}_path: 'hand_$name$suffix.png'", "show_level: $level", name = id,
         )
     }
 
@@ -351,6 +452,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         const val TARGET = "default"
         private const val BACKGROUND = "bg"
         private const val HEAD = "head"
+        private const val FLIPPED = "_flipped"
         private const val APP_BODY = "  globalData: {},\n  onCreate() {},\n  onDestroy() {}"
 
         /** Stable per-face id, so re-installing an edited face replaces the old one. */
@@ -371,11 +473,12 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
 /** Where the parts of "10:09" go. Shared by the script and the preview so they always agree. */
 data class ClockPlacement(val hourX: Int, val colonX: Int, val minuteX: Int, val y: Int) {
     companion object {
-        fun of(box: Box, set: GlyphSet): ClockPlacement {
+        /** [single] is for hours of one digit, which take the second of the two places. */
+        fun of(element: TextElement, set: GlyphSet, single: Boolean): ClockPlacement {
             val digit = set.digits.first()
             val colon = set.colon?.width ?: 0
-            val left = box.centerX - (digit.width * 4 + colon) / 2
-            return ClockPlacement(left, left + digit.width * 2, left + digit.width * 2 + colon, box.centerY - digit.height / 2)
+            val left = if (single) element.startOf(digit.width * 3 + colon) - digit.width else element.startOf(digit.width * 4 + colon)
+            return ClockPlacement(left, left + digit.width * 2, left + digit.width * 2 + colon, element.box.centerY - digit.height / 2)
         }
     }
 }

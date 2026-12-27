@@ -39,13 +39,15 @@ class Library(context: Context) {
         write("favorites", mutableFavorites.value) { it.toJson() }
     }
 
-    suspend fun add(item: Item, zpk: ByteArray, picture: Bitmap?, draft: ByteArray?) = change {
+    suspend fun add(item: Item, zpk: ByteArray, picture: Bitmap?, draft: ByteArray?, /** The face to put it behind, instead of first. */ after: String? = null) = change {
         val id = item.face.id
         zpkFile(id).writeBytes(zpk)
         if (draft == null) draftFile(id).delete() else draftFile(id).writeBytes(draft)
         if (picture == null) pictureFile(id).delete()
         else pictureFile(id).outputStream().use { picture.compress(Bitmap.CompressFormat.WEBP_LOSSY, 90, it) }
-        setItems(listOf(item) + mutableItems.value.filterNot { it.face.id == id })
+        val others = mutableItems.value.filterNot { it.face.id == id }
+        val place = others.indexOfFirst { it.face.id == after } + 1
+        setItems(others.take(place) + item + others.drop(place))
     }
 
     suspend fun remove(id: String) = change {

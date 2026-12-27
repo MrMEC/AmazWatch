@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -94,6 +95,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.faceforge.core.Align
 import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.Clip
@@ -257,6 +259,10 @@ private fun EditStep(state: FaceState, model: FaceViewModel) {
         singleLine = true, modifier = Modifier.fillMaxWidth(),
     )
     LabelledSwitch("Always-on display", state.layout.alwaysOnDisplay, model::setAlwaysOn)
+    if (state.layout.canFlip) {
+        LabelledSwitch("Flip from 12:00 to 6:00", state.layout.flipByTime, model::setFlipByTime)
+        if (state.layout.flipByTime) LabelledSwitch("Flip background", state.layout.flipBackground, model::setFlipBackground)
+    }
     if (state.layout.hands?.all.orEmpty().any { it.picture == null }) {
         if (state.canSelectHands) LabelledSwitch("Original hands", state.liftHands, model::setLiftHands)
         if (!state.liftHands || !state.canSelectHands) Swatches(state.handColor, model::setHandColor)
@@ -453,10 +459,10 @@ private val NORMAL = Color(0xFFF2B872)
 
 /**
  * Draws the face as the watch will, from the bottom layer to the top. With a [second], rings that count the seconds
- * follow it.
+ * follow it. While [flipped], pictures and hands are mirrored, and text and bars are not.
  */
 fun DrawScope.drawParts(
-    layout: WatchfaceLayout, parts: EditorParts, time: Float, scale: Float, pieces: Map<String, EditorParts.Piece> = parts.pieces, second: Float? = null,
+    layout: WatchfaceLayout, parts: EditorParts, time: Float, scale: Float, pieces: Map<String, EditorParts.Piece> = parts.pieces, second: Float? = null, flipped: Boolean = false,
     pictures: (Clip) -> List<ImageBitmap>,
 ) {
     fun put(image: ImageBitmap, x: Int, y: Int, w: Int = image.width, h: Int = image.height) {
@@ -464,13 +470,18 @@ fun DrawScope.drawParts(
         val top = (y * scale).roundToInt()
         drawImage(image, dstOffset = IntOffset(left, top), dstSize = IntSize(((x + w) * scale).roundToInt() - left, ((y + h) * scale).roundToInt() - top))
     }
+    // Around the middle of the pixel that the hands turn on.
+    val axis = Offset((layout.flipAxis(parts.background.width) + 1) / 2f * scale, 0f)
+    fun facing(flip: Boolean, draw: DrawScope.() -> Unit) = if (flip) scale(-1f, 1f, axis, draw) else draw()
     clipPath(Path().apply { addOval(Rect(Offset.Zero, size)) }) {
-        put(parts.background, 0, 0)
-        parts.motion?.let { put(it.at(time), it.x, it.y) }
+        facing(flipped && layout.flipBackground) {
+            put(parts.background, 0, 0)
+            parts.motion?.let { put(it.at(time), it.x, it.y) }
+        }
         for (id in layout.layers) {
             layout.images.firstOrNull { it.id == id }?.let { layer ->
                 val frames = pictures(layer.clip)
-                put(frames[(time * layer.clip.fps).toInt() % frames.size], layer.box.x, layer.box.y, layer.box.w, layer.box.h)
+                facing(flipped) { put(frames[(time * layer.clip.fps).toInt() % frames.size], layer.box.x, layer.box.y, layer.box.w, layer.box.h) }
             }
             val ring = layout.meters.firstOrNull { it.id == id && it.kind == null }
             val arc = ring?.shape as? MeterShape.Arc
@@ -487,8 +498,10 @@ fun DrawScope.drawParts(
             val hands = layout.hands
             val pose = HandPart.entries.firstOrNull { it.layer == id }?.let { hands?.pose(it) }
             if (hands != null && pose != null) {
-                rotate(pose.angle.toFloat(), Offset(hands.centerX * scale, hands.centerY * scale)) { put(piece.at(0f), hands.centerX + piece.x, hands.centerY + piece.y) }
-                if (id == WatchfaceLayout.HOUR) parts.head?.let { put(it.at(time), it.x, it.y) }
+                rotate(pose.angle.toFloat(), Offset(hands.centerX * scale, hands.centerY * scale)) {
+                    facing(flipped) { put(piece.at(0f), hands.centerX + piece.x, hands.centerY + piece.y) }
+                }
+                if (id == WatchfaceLayout.HOUR) parts.head?.let { facing(flipped && (layout.flipBackground || !parts.headInBackground)) { put(it.at(time), it.x, it.y) } }
             } else if (text != null) put(piece.at(0f), text.box.x + piece.x, text.box.y + piece.y)
             else put(piece.at(0f), piece.x, piece.y)
         }
@@ -564,6 +577,10 @@ private fun AnalogHands.tip(pose: HandPose): Offset {
     return Offset((centerX + pose.length * sin(rad)).toFloat(), (centerY - pose.length * cos(rad)).toFloat())
 }
 
+/** Whether a finger is on the corner that resizes. A small box is all near its corner, so most of it is left for moving. */
+private fun dev.faceforge.core.Box.holdsCorner(p: Offset, slop: Float) =
+    (p - Offset((x + w).toFloat(), (y + h).toFloat())).getDistance() < slop && p.x > x + w * 0.75f && p.y > y + h * 0.75f
+
 /** The same for a face with layers: the top one wins. A drag moves what is selected, even when something covers it. */
 private fun hitLayer(state: FaceState, p: Offset, slop: Float, moving: Boolean): Pair<Selection, Grab>? {
     val layout = state.layout
@@ -574,8 +591,8 @@ private fun hitLayer(state: FaceState, p: Offset, slop: Float, moving: Boolean):
         else -> null
     }
     if (moving && chosen != null) {
-        if ((p - Offset((chosen.x + chosen.w).toFloat(), (chosen.y + chosen.h).toFloat())).getDistance() < slop) return state.selection!! to Grab.RESIZE
-        if (near(chosen, 0f)) return state.selection!! to Grab.MOVE
+        if (chosen.holdsCorner(p, slop)) return state.selection!! to Grab.RESIZE
+        if (near(chosen, slop / 3)) return state.selection!! to Grab.MOVE
     }
     fun touched(id: String, by: Float): Pair<Selection, Grab>? {
         layout.texts.firstOrNull { it.id == id }?.let { return if (near(it.box, by)) Selection.Text(id) to Grab.MOVE else null }
@@ -611,8 +628,7 @@ private fun hit(state: FaceState, p: Offset, slop: Float, moving: Boolean): Pair
     val texts = state.layout.texts
     val chosen = (state.selection as? Selection.Text)?.let { s -> texts.firstOrNull { it.id == s.id } }
     if (chosen != null) {
-        val corner = Offset((chosen.box.x + chosen.box.w).toFloat(), (chosen.box.y + chosen.box.h).toFloat())
-        if ((p - corner).getDistance() < slop) return Selection.Text(chosen.id) to Grab.RESIZE
+        if (chosen.box.holdsCorner(p, slop)) return Selection.Text(chosen.id) to Grab.RESIZE
     }
     state.layout.hands?.let { hands ->
         HandPart.entries.mapNotNull { part -> hands.pose(part)?.let { part to (hands.tip(it) - p).getDistance() } }
@@ -648,6 +664,9 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                     if (element.confidence < 0.6f) Text("Best guess", color = MaterialTheme.colorScheme.primary)
                 }
                 TextButton(onClick = model::deleteSelection) { Text("Delete") }
+            }
+            ChipRow {
+                Align.entries.forEach { side -> FilterChip(element.align == side, { model.updateText(element.id) { it.copy(align = side) } }, { Text(side.label) }) }
             }
             if (element.kind == null) LabelledSwitch("Leading zero", element.leadingZero) { on -> model.updateText(element.id) { it.copy(leadingZero = on) } }
             Nudges { dx, dy -> model.updateText(element.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }

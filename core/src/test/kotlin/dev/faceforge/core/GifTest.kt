@@ -213,6 +213,45 @@ class GifTest {
         assertTrue(!HandPicture(Clip(listOf(solid(10, 100, -1)))).isArm)
     }
 
+    @Test fun facesTheOtherWayForHalfOfTheDay() {
+        val red = 0xFFFF0000.toInt(); val gray = 0xFF606060.toInt()
+        // Moves, and is red on its left side only.
+        val frames = List(3) { n -> solid(100, 100, 0xFF0000FF.toInt()).also { for (y in 0 until 100) for (x in 0 until 30 + n) it[x, y] = red } }
+        val dial = solid(466, 466, gray).also { for (y in 200..260) for (x in 20..40) it[x, y] = red }
+        val picture = HandPicture(Clip(listOf(arm(false))), turns = 3).gloveUp()
+        val time = TextElement("time", null, Box(60, 330, 80, 30), 0xFF00FF00.toInt())
+        val layout = WatchfaceLayout(
+            "Flip", listOf(time), AnalogHands(230, 233, HandPose(0.0, 120, 7, picture = picture), HandPose(0.0, 170, 7, picture = picture), null),
+            images = listOf(ImageLayer("image1", Box(100, 280, 100, 100), Clip(frames, 5))), backdrop = Backdrop(listOf(dial), 0, false), flipByTime = true,
+            order = listOf("image1", "time", "hand_hour", "hand_minute"),
+        )
+        assertEquals((0..5) + (12..17), (0..23).filter(layout::flippedAt))
+        assertTrue(!layout.copy(flipByTime = false).flippedAt(1) && !WatchfaceLayout("Text", listOf(time), flipByTime = true).flips)
+        val assets = FaceBuilder(spec, glyphs).build(dial, layout, true, -1)
+        fun at(hour: Int, l: WatchfaceLayout = layout) = PreviewRenderer.render(l, assets, spec, hour, 0, 0)
+        val evening = at(18); val noon = at(12)
+        assertTrue(at(18, layout.copy(flipByTime = false)).argb.contentEquals(evening.argb))
+        // The image goes to the other side of the center at 230, the dial and the time stay.
+        assertEquals(red, evening[105, 290]); assertEquals(red, noon[460 - 105, 290]); assertEquals(gray, noon[105, 290])
+        assertEquals(red, noon[30, 230]); assertEquals(evening[70, 345], noon[70, 345])
+        val turned = at(12, layout.copy(flipBackground = true))
+        assertEquals(red, turned[430, 230]); assertEquals(gray, turned[30, 230])
+        // The minute hand still points up, turned over.
+        val asMade = at(12, layout.copy(flipByTime = false))
+        for (y in 70..220) for (x in 100..360) assertEquals(asMade[x, y] == gray, noon[460 - x, y] == gray, "$x $y")
+
+        fun files(l: WatchfaceLayout) = WatchfaceProjectGenerator(spec).deviceFiles(l, assets, 7_000_004, 1_798_236_461)
+        val made = files(layout)
+        val script = made.getValue("watchface/index.js").decodeToString()
+        assertTrue(listOf("image1_flipped_2", "image1_2").all { "assets/anim/$it.png" in made } && "assets/hand_minute_flipped.png" in made && "assets/bg_flipped.png" !in made)
+        val order = listOf("anim_prefix: 'image1'", "anim_prefix: 'image1_flipped'", "time_0.png", "'hand_hour.png'", "'hand_hour_flipped.png'", "'hand_minute.png'", "'hand_minute_flipped.png'").map(script::indexOf)
+        assertTrue(order.all { it > 0 } && order == order.sorted(), "$order")
+        assertTrue("const made = [made_image1, made_hourNORMAL, made_hourAOD, made_minuteNORMAL, made_minuteAOD]" in script, script)
+        assertTrue("assets/bg_flipped.png" in files(layout.copy(flipBackground = true)))
+        assertTrue(files(layout.copy(flipByTime = false)).let { off -> off.keys.none { "flipped" in it } && "flip" !in off.getValue("watchface/index.js").decodeToString() })
+        File(System.getProperty("faceforge.out") ?: "build/sample-face", "flip").let { WatchfaceProjectGenerator(spec).writeProject(layout, assets, 7_000_004, it) }
+    }
+
     @Test fun removesThePlainPaperAroundAPicture() {
         val image = BufferedImage(100, 100, BufferedImage.TYPE_INT_RGB).also { it.createGraphics().apply {
             setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)

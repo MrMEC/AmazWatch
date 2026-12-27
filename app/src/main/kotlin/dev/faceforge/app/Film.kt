@@ -60,7 +60,7 @@ fun animationTime(moves: Boolean): State<Float> = produceState(0f, moves) {
 fun Motion.piece(fromX: Int = 0, fromY: Int = 0) = EditorParts.Piece(frames.map { it.toBitmap().asImageBitmap() }, fps, x - fromX, y - fromY)
 
 /** The parts of a face as the editor draws them. Images are not among them, because the layout holds those itself. */
-class EditorParts private constructor(val background: ImageBitmap, val motion: Piece?, val pieces: Map<String, Piece>, val head: Piece?) {
+class EditorParts private constructor(val background: ImageBitmap, val motion: Piece?, val pieces: Map<String, Piece>, val head: Piece?, val headInBackground: Boolean) {
     /** Text is placed from the corner of its box, a hand from the center of the dial, everything else on the screen. */
     class Piece(val pictures: List<ImageBitmap>, val fps: Int, val x: Int, val y: Int) {
         fun at(seconds: Float) = pictures[(seconds * fps).toInt() % pictures.size]
@@ -81,7 +81,7 @@ class EditorParts private constructor(val background: ImageBitmap, val motion: P
                 val under = assets.background.part(m.x, m.y, m.frames.first().width, m.frames.first().height)
                 Motion(m.frames.map { frame -> under.copy().also { it.draw(frame, 0, 0) } }, m.x, m.y, m.fps)
             }
-            return EditorParts(assets.background.toBitmap().asImageBitmap(), motion?.piece(), pieces, assets.head?.piece())
+            return EditorParts(assets.background.toBitmap().asImageBitmap(), motion?.piece(), pieces, assets.head?.piece(), assets.headInBackground)
         }
     }
 }

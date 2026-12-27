@@ -9,6 +9,7 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import dev.faceforge.core.AnalogHands
+import dev.faceforge.core.Align
 import dev.faceforge.core.Box
 import dev.faceforge.core.ClockFinder
 import dev.faceforge.core.ColorPicker
@@ -69,7 +70,7 @@ class OnDeviceDetector(private val spec: DeviceSpec) : FaceDetector {
                     confidence = guess.confidence,
                     read = guess.text,
                     // Lined up with its caption: a longer value then grows to the right.
-                    fromLeft = guess.kind != null && hits.any { abs(it.box.x - box.x) <= 3 && abs(it.box.centerY - box.centerY) in box.h * 2 / 3..box.h * 2 && it.box.w != box.w },
+                    align = if (guess.kind != null && hits.any { abs(it.box.x - box.x) <= 3 && abs(it.box.centerY - box.centerY) in box.h * 2 / 3..box.h * 2 && it.box.w != box.w }) Align.LEFT else Align.CENTER,
                 )
             }
             val boxes = texts.map { it.box }

@@ -78,7 +78,7 @@ class LiveFace(private val layout: WatchfaceLayout, private val assets: FaceAsse
                 )
             },
         )
-        with(scope) { drawParts(turned, parts, running, size.width / assets.background.width, pieces, second) { clips.getValue(it) } }
+        with(scope) { drawParts(turned, parts, running, size.width / assets.background.width, pieces, second, layout.flippedAt(time.hour)) { clips.getValue(it) } }
     }
 }
 
