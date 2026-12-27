@@ -552,4 +552,20 @@ class PipelineTest {
         assertEquals(wide.x + wide.frames.first().width, narrow.x + narrow.frames.first().width)
         assertTrue(narrow.frames.first().width < wide.frames.first().width)
     }
+
+    @Test fun showsAnyTimeAndDate() {
+        val kinds = listOf(null, ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY)
+        val texts = kinds.mapIndexed { i, kind -> TextElement("text$i", kind, Box(150, 100 + i * 60, 166, 44), -1, leadingZero = false) }
+        val layout = WatchfaceLayout("Clock", texts = texts)
+        val assets = FaceBuilder(spec, awt).build(dial(10, 9, 36), layout, true, -1)
+        fun shown(i: Int, hour: Int, date: java.time.LocalDate) = PreviewRenderer.text(texts[i], assets, hour, 5, date)!!
+        val monday = java.time.LocalDate.of(2027, 2, 1)
+        assertTrue(shown(3, 0, monday).frames[0].argb.contentEquals(assets.glyphs.getValue("text3").words[0].argb))
+        assertTrue(shown(2, 0, monday).frames[0].argb.contentEquals(assets.glyphs.getValue("text2").words[1].argb))
+        val digit = assets.glyphs.getValue("text1").digits
+        assertTrue(shown(1, 0, monday).frames[0].part(0, 0, digit[0].width, digit[0].height).argb.contentEquals(digit[0].argb), "the watch pads the day")
+        // Two digits need the room that one leaves empty.
+        assertEquals(digit[0].width, shown(0, 14, monday).frames[0].width - shown(0, 3, monday).frames[0].width)
+        assertEquals(digit[0].width, shown(0, 3, monday).x - shown(0, 14, monday).x)
+    }
 }

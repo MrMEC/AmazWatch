@@ -59,7 +59,8 @@ import json; known = {f["name"] for f in json.load(open("gallery/catalog.json"))
 if os.path.exists("ci/gallery-offline"):
     check("Try again" in texts(), "gallery explains a failed download"); shot("gallery-error"); sys.exit(0)
 for _ in range(15):
-    if any("Open source (" in t for t in texts()): break
+    if any("Open source (" in t for t in (now := texts())): break
+    if "Try again" in now: tap("Try again")  # the emulator is often online a little late
     time.sleep(1)
 check(any("Open source (" in t for t in texts()), "gallery loads")
 check(not any("Free faces" in t for t in texts()), "tutorial text is gone"); time.sleep(8); shot("gallery")

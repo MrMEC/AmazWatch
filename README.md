@@ -102,6 +102,12 @@ flowchart LR
 - An image for a hand should point up (or be turned with **Turn 90°**). A plain background around it is removed (`Cutout`).
 - Once a face has its own images or layer order, the editor draws the face as the watch will show it (`EditorParts`).
 
+### Preview
+
+`LiveFace` shows a made face at the phone's time, in the editor, after building and from My Items. Fast forward goes once
+around the dial in 24 seconds. Values such as steps are samples. Gallery and downloaded faces are compiled code, so they
+have only a still picture.
+
 Known limits: busy dials with sub-dials confuse the on-device hand detection; photos taken at an angle
 are not straightened; sub-dial hands, progress arcs, seconds and AM/PM are not generated; text always
 follows a straight line. Digital time follows the watch's 12/24-hour setting, but no AM/PM mark is drawn.
