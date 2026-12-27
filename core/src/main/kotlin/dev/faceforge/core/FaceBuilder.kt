@@ -79,24 +79,26 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         }
         val (background, motion) = background(clean, layout)
         val images = if (withImages) layout.images.mapNotNull { layer -> Motion.of(layer, spec.screenSize)?.let { layer.id to it } }.toMap() else emptyMap()
-        return FaceAssets(background, layout.texts.associate { it.id to glyphSet(it) }, sprites, painted, motion, images, head(background, motion, layout, lift))
+        val (head, onImage) = head(background, motion, layout, lift)
+        return FaceAssets(background, layout.texts.associate { it.id to glyphSet(it) }, sprites, painted, motion, images, head, headInBackground = !onImage)
     }
 
-    /** The head of the figure that the hour hand is an arm of: an image under the hands, or else the background. */
-    private fun head(background: RgbaImage, motion: Motion?, layout: WatchfaceLayout, lift: Boolean): Motion? {
-        val hands = layout.hands ?: return null
+    /** The head of the figure that the hour hand is an arm of, and whether it is on an image under the hands. Otherwise it is in the background. */
+    private fun head(background: RgbaImage, motion: Motion?, layout: WatchfaceLayout, lift: Boolean): Pair<Motion?, Boolean> {
+        val none = null to false
+        val hands = layout.hands ?: return none
         val order = layout.layers
-        val hour = hands.hour ?: return null
-        if (!layout.hourBehindHead || !hour.isArm || (hour.picture == null && !lift)) return null
+        val hour = hands.hour ?: return none
+        if (!layout.hourBehindHead || !hour.isArm || (hour.picture == null && !lift)) return none
         for (layer in layout.images.filter { order.indexOf(it.id) < order.indexOf(WatchfaceLayout.HOUR) }.sortedByDescending { order.indexOf(it.id) }) {
             val known = layerHeads.firstOrNull { it.layer == layer && it.cx == hands.centerX && it.cy == hands.centerY }
                 ?: LayerHead(layer, hands.centerX, hands.centerY, headOf(layer, hands.centerX, hands.centerY)).also { layerHeads = layerHeads.takeLast(3) + it }
-            if (known.motion != null) return known.motion
+            if (known.motion != null) return known.motion to true
         }
-        if (motion != null) return null // in a moving background nothing stays in its place
+        if (motion != null) return none // in a moving background nothing stays in its place
         val known = backgroundHead?.takeIf { it.cx == hands.centerX && it.cy == hands.centerY && it.background.argb.contentEquals(background.argb) }
             ?: BackgroundHead(background, hands.centerX, hands.centerY, HeadFinder.find(background, hands.centerX, hands.centerY)?.let { headOf(listOf(background), listOf(it), 0) }).also { backgroundHead = it }
-        return known.motion
+        return known.motion to false
     }
 
     private fun headOf(layer: ImageLayer, cx: Int, cy: Int): Motion? {

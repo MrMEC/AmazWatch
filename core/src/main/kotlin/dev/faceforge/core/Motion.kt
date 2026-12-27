@@ -9,6 +9,19 @@ class Motion(val frames: List<RgbaImage>, val x: Int, val y: Int, val fps: Int) 
     /** The picture that shows some time after the start. */
     fun at(seconds: Double): RgbaImage = frames[(seconds * fps + 1e-6).toInt() % frames.size]
 
+    /** Mirrored left to right, where a pixel goes from x to [axis] minus x. Null when nothing is left on the screen. */
+    fun mirrored(axis: Int, screen: Int): Motion? {
+        val w = frames.first().width; val h = frames.first().height
+        val to = axis - x - w + 1
+        val left = maxOf(0, -to)
+        val width = minOf(w, screen - to) - left
+        if (width <= 0) return null
+        return Motion(inParallel(frames.size) { i -> frames[i].mirrored().let { if (width == w) it else it.part(left, 0, width, h) } }, to + left, y, fps)
+    }
+
+    fun looksLike(other: Motion): Boolean = x == other.x && y == other.y && frames.size == other.frames.size &&
+        frames.indices.all { frames[it].width == other.frames[it].width && frames[it].argb.contentEquals(other.frames[it].argb) }
+
     companion object {
         const val FOLDER = "anim"
 

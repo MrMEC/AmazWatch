@@ -94,6 +94,8 @@ flowchart LR
 
 ### Images, GIFs and layers
 
+- "Flip from 12:00 to 6:00" mirrors images and hands for half of the day, so a figure faces the other way. The watch cannot
+  mirror pictures, so the face holds each of them twice and shows one. Hands keep their angle, and text is not mirrored.
 - Android cannot hand out the pictures of a GIF, so `GifReader` reads them. The watch plays numbered pictures at an even
   pace (`IMG_ANIM`), so a GIF becomes at most 36 pictures at up to 15 a second. A long GIF first gets fewer pictures a
   second, down to 8, and then loses its end. Zepp states no limits; its own animated sample shows 23 full-screen pictures.

@@ -56,6 +56,7 @@ private fun JSONObject.kind() = if (isNull("kind")) null else ComplicationKind.v
 
 private fun WatchfaceLayout.toJson(): JSONObject = JSONObject()
     .put("name", name).put("alwaysOn", alwaysOnDisplay).put("hourBehindHead", hourBehindHead)
+    .put("flipByTime", flipByTime).put("flipBackground", flipBackground)
     .put("images", JSONArray(images.map { JSONObject().put("id", it.id).put("box", it.box.toJson()).put("clip", it.clip.toJson()) }))
     .put("backdrop", backdrop?.let { JSONObject().put("frames", frames(it.frames)).put("fps", it.fps).put("isSource", it.isSource) })
     .put("order", JSONArray(order))
@@ -75,7 +76,7 @@ private fun layout(json: JSONObject) = WatchfaceLayout(
     json.optJSONArray("images")?.all { getJSONObject(it).let { i -> ImageLayer(i.getString("id"), box(i.getJSONArray("box")), clip(i.getJSONObject("clip"))) } }.orEmpty(),
     json.optJSONObject("backdrop")?.let { Backdrop(frames(it.getJSONArray("frames")), it.getInt("fps"), it.getBoolean("isSource")) },
     json.optJSONArray("order")?.all { getString(it) }.orEmpty(),
-    json.optBoolean("hourBehindHead", true),
+    json.optBoolean("hourBehindHead", true), json.optBoolean("flipByTime"), json.optBoolean("flipBackground"),
 )
 
 private fun frames(list: List<RgbaImage>) = JSONArray(list.map { image ->

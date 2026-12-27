@@ -156,7 +156,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         loadGallery()
         viewModelScope.launch {
             // Where images are and what covers what is known while drawing; only the other parts have to be made.
-            state.map { s -> Look(s.cropped.takeIf { s.step == Step.EDIT && s.layout.isComposed }, s.layout.copy(name = "", images = emptyList(), order = emptyList()), s.liftHands, s.handColor) }
+            state.map { s -> Look(s.cropped.takeIf { s.step == Step.EDIT && s.layout.isComposed }, s.layout.copy(name = "", images = emptyList(), order = emptyList(), flipByTime = false, flipBackground = false), s.liftHands, s.handColor) }
                 .distinctUntilChanged().collectLatest { look ->
                     if (look.picture == null) { mutable.update { it.copy(parts = null) }; return@collectLatest }
                     delay(60)
@@ -479,6 +479,8 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun rename(name: String) = editLayout { it.copy(name = name.take(30)) }
     fun setHourBehindHead(on: Boolean) = editLayout { it.copy(hourBehindHead = on) }
     fun setAlwaysOn(on: Boolean) = editLayout { it.copy(alwaysOnDisplay = on) }
+    fun setFlipByTime(on: Boolean) = editLayout { it.copy(flipByTime = on, flipBackground = on && it.figureInBackground) }
+    fun setFlipBackground(on: Boolean) = editLayout { it.copy(flipBackground = on) }
     fun setLiftHands(lift: Boolean) = mutable.update { it.copy(liftHands = lift) }
     fun setHandColor(color: Int) = mutable.update { it.copy(handColor = color) }
 
