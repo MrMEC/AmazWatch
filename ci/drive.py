@@ -300,7 +300,7 @@ if PART in ("make", "clock", "panel", "figure"):
     elif PART == "panel": panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
     else: sh("push", "sample/preview.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
-    tap("Create"); shot("create"); tap("Choose screenshot"); time.sleep(4); shot("picker")
+    tap("Create"); shot("create"); tap("Choose image or GIF"); time.sleep(4); shot("picker")
     m = [n for n in re.findall(r"<node[^>]*>", dump()) if re.search(r'content-desc="(Photo|Media|Screenshot)[^"]* (on|taken)', n)]
     if not m: say("FAIL picker", dump()[:6000]); sys.exit(1)
     x = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m[0]).groups()))
@@ -408,5 +408,81 @@ if PART in ("make", "clock", "panel", "figure"):
     sh("shell", "am", "force-stop", P); sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity"); wait("My Items"); time.sleep(4); tap("My Items"); time.sleep(1)
     name = [t for t in texts() if t.startswith("Edit ")][0]; tap(name); check(wait("Edit parts"), "made face opens in the editor"); time.sleep(2); shot("made-edit")
     tap("Build watch face"); check(wait("Install over Bluetooth", 90), "made face builds again"); shot("made-rebuilt")
+def art():
+    """The user's own images: a dial, two hands, a small GIF with see-through parts and a wide GIF scene."""
+    import math
+    from PIL import Image, ImageDraw, ImageFont
+    F = lambda n: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", n)
+    dial = Image.new("RGB", (900, 900), (24, 60, 70)); d = ImageDraw.Draw(dial)
+    for i in range(1, 13): a = math.radians(i * 30); d.text((450 + 370 * math.sin(a), 450 - 370 * math.cos(a)), str(i), font=F(70), fill=(250, 240, 215), anchor="mm")
+    dial.save("dial.png")
+    hour = Image.new("RGB", (200, 600), "white"); d = ImageDraw.Draw(hour); d.polygon([(100, 20), (150, 200), (120, 580), (80, 580), (50, 200)], fill=(210, 40, 40)); hour.save("hour.jpg", quality=92)
+    minute = Image.new("RGBA", (800, 120), (0, 0, 0, 0)); d = ImageDraw.Draw(minute); d.polygon([(790, 60), (600, 10), (20, 45), (20, 75), (600, 110)], fill=(250, 200, 60, 255)); minute.save("minute.png")
+    balls = []
+    for i in range(12):
+        im = Image.new("RGBA", (240, 240), (0, 0, 0, 0)); d = ImageDraw.Draw(im); a = i * math.pi / 6; x, y = 120 + 70 * math.sin(a), 120 - 70 * math.cos(a)
+        d.ellipse([20, 20, 220, 220], outline=(90, 220, 130, 255), width=12); d.ellipse([x - 34, y - 34, x + 34, y + 34], fill=(230, 90, 230, 255)); balls.append(im)
+    balls[0].save("ball.gif", save_all=True, append_images=balls[1:], duration=100, loop=0, disposal=2)
+    scene = []
+    for i in range(24):
+        im = Image.new("RGB", (640, 480), (30, 40, 90)); d = ImageDraw.Draw(im)
+        for y in range(300, 480): d.line([0, y, 640, y], fill=(20, 90 + (y - 300) // 3, 60))
+        d.ellipse([110 + i * 15, 250 - int(110 * abs(math.sin(i * math.pi / 12))), 190 + i * 15, 330 - int(110 * abs(math.sin(i * math.pi / 12)))], fill=(250, 150, 40)); scene.append(im)
+    scene[0].save("scene.gif", save_all=True, append_images=scene[1:], duration=80, loop=0)
+    files = ["scene.gif", "ball.gif", "minute.png", "hour.jpg", "dial.png"]  # the picker shows the newest first
+    for i, f in enumerate(files[::-1]):
+        sh("push", f, "/sdcard/Pictures/" + f); sh("shell", "touch", "-t", "2026122%d1200" % (5 - i), "/sdcard/Pictures/" + f)
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
+    return files[::-1]
+def choose(files, name):
+    time.sleep(3); m = [n for n in re.findall(r"<node[^>]*>", dump()) if re.search(r'content-desc="(Photo|Media|Screenshot|GIF|Image)[^"]* (on|taken)', n)]
+    say("picker", [re.search(r'content-desc="([^"]*)"', n).group(1) for n in m])
+    x = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m[files.index(name)]).groups()))
+    sh("shell", "input", "tap", str((x[0] + x[2]) // 2), str((x[1] + x[3]) // 2)); time.sleep(4)
+def moving(what):
+    from PIL import Image, ImageChops; import io
+    a, b = [Image.open(io.BytesIO(sh("exec-out", "screencap", "-p"))).convert("RGB").crop((0, 300, 1080, 1500)) for _ in range(2)]
+    check(ImageChops.difference(a, b).getbbox() is not None, what)
+def package(tag):
+    """Fetches the face through the local link in the QR code."""
+    import zipfile, io
+    for _ in range(6):
+        open("q.png", "wb").write(sh("exec-out", "screencap", "-p"))
+        link = subprocess.run(["zbarimg", "-q", "--raw", "q.png"], capture_output=True, text=True).stdout.strip()
+        if link: break
+        sh("shell", "input", "swipe", "540", "1700", "540", "1100", "300"); time.sleep(1)
+    port, path = re.match(r"zpkd1://127.0.0.1:(\d+)(/.*)", link).groups(); sh("forward", "tcp:9000", "tcp:" + port)
+    data = subprocess.run(["curl", "-sS", "http://127.0.0.1:9000" + path], capture_output=True).stdout; open(f"shots/{tag}.zpk", "wb").write(data)
+    z = zipfile.ZipFile(io.BytesIO(zipfile.ZipFile(io.BytesIO(data)).read("device.zip"))); say(tag, len(data), [n for n in z.namelist() if "assets" in n])
+    return z.namelist(), z.read("watchface/index.js").decode()
+def top_of_page():
+    for _ in range(4): up()
+def layers(): return [t for t in texts() if t.startswith("Move ") and t.endswith(" up")]
+if PART == "layers":
+    files = art(); tap("Create"); shot("create"); tap("Start empty"); time.sleep(2); shot("empty"); check("Edit parts" in texts(), "starts without a screenshot")
+    tap("Background"); choose(files, "dial.png"); shot("fit-background"); tap("Use as background"); time.sleep(3); shot("background")
+    tap("Hour hand"); choose(files, "hour.jpg"); shot("hour"); check("Remove background" in texts(), "a photo of a hand can lose its background"); top_of_page()
+    tap("Minute hand"); choose(files, "minute.png"); shot("minute"); check("Turn 90°" in texts(), "a hand can be turned"); top_of_page()
+    tap("Image or GIF"); choose(files, "ball.gif"); top_of_page(); shot("gif"); check(any(t == "GIF 1" for t in texts()), "GIF is added"); moving("GIF moves in the editor")
+    tap("Layers"); time.sleep(1); shot("layers"); check(layers()[0] == "Move GIF 1 up", "GIF is on top")
+    tap("Move GIF 1 down"); tap("Move GIF 1 down"); time.sleep(1); shot("layers-moved"); check(layers()[-1] == "Move GIF 1 up", "GIF is under both hands"); back()
+    top_of_page(); head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
+    top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
+    sh("shell", "input", "swipe", "540", str(top + 330), "540", str(top + 580), "600"); time.sleep(1); shot("gif-dragged")
+    for _ in range(3): sh("shell", "input", "swipe", "540", "1900", "540", "900", "300")
+    shot("editor-end"); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install"); moving("preview moves")
+    names, script = package("layers"); check("assets/anim/image1_11.png" in names and "assets/hand_hour.png" in names, "face holds the GIF and the hands")
+    check(0 < script.index("IMG_ANIM") < script.index("hand_hour.png") < script.index("hand_minute.png"), "layers keep their order on the watch")
+    top_of_page(); [down() for _ in range(3)]
+    tap("Remove from My Items" if find("Remove from My Items") else "Add to My Items"); time.sleep(1)
+    if "Add to My Items" in texts(): tap("Add to My Items")
+    sh("shell", "am", "force-stop", P); start(); tap("My Items"); time.sleep(1); tap("Edit My face"); check(wait("Edit parts", 60), "face opens again"); time.sleep(4); shot("reopened"); moving("GIF still moves")
+    tap("Layers"); time.sleep(1); check(layers()[-1] == "Move GIF 1 up", "layer order is kept"); shot("reopened-layers")
+if PART == "gif":
+    files = art(); tap("Create"); tap("Choose image or GIF"); choose(files, "scene.gif"); check(wait("Detect parts"), "GIF opens in crop"); shot("crop"); moving("GIF moves while cropping")
+    tap("Detect parts"); check(wait("Edit parts", 90), "editor opens"); time.sleep(5); shot("edit"); check("Digital time" in texts(), "time is added"); moving("background moves in the editor")
+    tap("Layers"); time.sleep(1); shot("layers"); back(); top_of_page()
+    tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install"); moving("preview moves")
+    names, script = package("gif"); check(sum("assets/anim/bg_" in n for n in names) >= 20 and "IMG_ANIM" in script, "face holds the animation")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")

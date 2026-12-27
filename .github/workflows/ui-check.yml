@@ -1,7 +1,7 @@
 name: UI check (temporary)
 on:
   push:
-    branches: [ui-check-items]
+    branches: [ui-check-gif]
 permissions:
   contents: write
 jobs:
@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 24
     strategy:
       fail-fast: false
-      matrix: { part: [items, make] }
+      matrix: { part: [layers, gif, make] }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
