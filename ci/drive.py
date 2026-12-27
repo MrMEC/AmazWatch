@@ -183,9 +183,13 @@ def rename(name):
     sh("shell", "input", "text", name); time.sleep(1); back()
 if PART == "items":
     first, second = [t for t in texts() if t in known][:2]
-    for name in (first, second): tap(name); time.sleep(4); down(); down(); tap("Add to My Items"); back()
+    for name in (first, second):
+        tap(name)
+        if not wait("Install over Bluetooth", 30): tap(name); check(wait("Install over Bluetooth", 60), name + " opens")
+        down(); down(); tap("Add to My Items"); back()
     tap("My Items"); time.sleep(2); shot("items-2"); t = texts()
     check(all(f"{w} {n}" in t for w in ("Edit", "Remove") for n in (first, second)), "every face has edit and remove")
+    tap("Sort and layout"); time.sleep(1); tap("3"); back(); time.sleep(1); shot("early-items-3"); tap("Sort and layout"); time.sleep(1); tap("2"); back(); time.sleep(1)
     tap("Remove " + second); shot("remove-dialog"); check("It stays on your watch." in texts(), "removing is explained")
     tap("Cancel"); check("Remove " + second in texts(), "cancel keeps the face")
     tap("Remove " + second); tap("Remove"); time.sleep(1); t = texts(); shot("removed"); check("Remove " + second not in t and "Remove " + first in t, "only that face is removed")
