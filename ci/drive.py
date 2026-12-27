@@ -937,7 +937,7 @@ if PART == "fontface":
     chip("Lobster"); shot("lobster-chip"); top_of_page(); time.sleep(2); shot("lobster-clock"); chip("Press Start 2P"); top_of_page(); time.sleep(2); shot("pixel-clock"); chip("Orbitron Bold"); top_of_page(); time.sleep(2); shot("orbitron-clock")
     chip("Add font"); file("fontpack.zip"); shot("added"); top_of_page(); time.sleep(2); shot("pacifico-clock")
     tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("preview"); back()
-    to_build(); shot("install"); names, script = package("fonts"); check(len(names) > 20, "the face is made"); time.sleep(6); back(); back(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces")
+    to_build(); shot("install"); names, script = package("fonts"); check(len(names) > 20, "the face is made"); time.sleep(6); sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened"); back(); time.sleep(1); check("Save changes?" not in texts(), "nothing to save")
     settings(); show("Your fonts"); tap("Remove Pacifico"); tap("Remove"); time.sleep(1); back(); tap("Edit My face"); check(wait("Edit parts", 60), "opens without its font"); time.sleep(4); shot("font-gone")
     tap("Preview"); time.sleep(5); shot("font-gone-preview"); check(any("Pick another font" in t for t in texts()), "says what to do")
     touch(230, 215); chip("Orbitron Bold"); top_of_page(); tap("Preview"); check(wait("Fast forward", 60), "works with another font"); time.sleep(2); shot("fixed")
