@@ -222,7 +222,8 @@ private fun CreatePage(space: PaddingValues, model: FaceViewModel) {
         Button(
             onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Choose screenshot") }
+        ) { Text("Choose image or GIF") }
+        OutlinedButton(onClick = model::startEmpty, modifier = Modifier.fillMaxWidth()) { Text("Start empty") }
     }
 }
 

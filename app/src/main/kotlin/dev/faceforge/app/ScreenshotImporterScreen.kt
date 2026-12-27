@@ -24,20 +24,28 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -50,6 +58,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +69,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
@@ -67,10 +77,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -81,18 +94,24 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.ComplicationKind
+import dev.faceforge.core.Clip
+import dev.faceforge.core.Cutout
 import dev.faceforge.core.FontStyle
 import dev.faceforge.core.HandPose
+import dev.faceforge.core.HandPicture
+import dev.faceforge.core.ImageLayer
 import dev.faceforge.core.Mask
 import dev.faceforge.core.Meter
 import dev.faceforge.core.MeterShape
 import dev.faceforge.core.RgbaImage
 import dev.faceforge.core.TextElement
+import dev.faceforge.core.WatchfaceLayout
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -148,7 +167,9 @@ fun BusyOverlay(label: String, progress: Float? = null) {
 
 @Composable
 private fun CropStep(state: FaceState, model: FaceViewModel, pick: () -> Unit) {
-    val photo = state.photo ?: return
+    val film = state.fitting ?: state.photo ?: return
+    val photo = film.first
+    val time = animationTime(film.moves)
     var crop by remember(photo) { mutableStateOf(CropTransform()) }
     var window by remember { mutableFloatStateOf(0f) }
     val rotate by model.preferences.rotate.collectAsStateWithLifecycle()
@@ -179,7 +200,7 @@ private fun CropStep(state: FaceState, model: FaceViewModel, pick: () -> Unit) {
             },
     ) {
         val matrix = crop.matrix(photo, size.width)
-        drawIntoCanvas { it.nativeCanvas.drawBitmap(photo, matrix, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)) }
+        drawIntoCanvas { it.nativeCanvas.drawBitmap(film.at(time.value), matrix, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)) }
         val shade = Path().apply {
             fillType = PathFillType.EvenOdd
             addRect(Rect(Offset.Zero, size))
@@ -198,10 +219,10 @@ private fun CropStep(state: FaceState, model: FaceViewModel, pick: () -> Unit) {
         onClick = { model.confirmCrop(crop, window) },
         enabled = window > 0f,
         modifier = Modifier.fillMaxWidth(),
-    ) { Text("Detect parts") }
+    ) { Text(if (state.fitting != null) "Use as background" else "Detect parts") }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onClick = { crop = CropTransform() }) { Text("Reset") }
-        TextButton(onClick = pick) { Text("Choose another") }
+        if (state.fitting == null) TextButton(onClick = pick) { Text("Choose another") }
     }
 }
 
@@ -210,25 +231,31 @@ private fun CropStep(state: FaceState, model: FaceViewModel, pick: () -> Unit) {
 @Composable
 private fun EditStep(state: FaceState, model: FaceViewModel) {
     var askAi by remember { mutableStateOf(false) }
+    var showLayers by remember { mutableStateOf(false) }
 
-    Text("Edit parts", style = MaterialTheme.typography.headlineMedium)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Edit parts", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+        TextButton(onClick = { showLayers = true }) { Text("Layers") }
+    }
     Text("Tap to select, drag to move", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val addPicture = picturePicker(model)
     LayoutCanvas(state, model)
-    SelectionPanel(state, model)
-    AddRow(state, model)
+    SelectionPanel(state, model, addPicture)
+    AddRow(state, model, addPicture)
+    if (showLayers) LayerSheet(state, model) { showLayers = false }
 
     OutlinedTextField(
         value = state.layout.name, onValueChange = model::rename, label = { Text("Name on the watch") },
         singleLine = true, modifier = Modifier.fillMaxWidth(),
     )
     LabelledSwitch("Always-on display", state.layout.alwaysOnDisplay, model::setAlwaysOn)
-    if (state.layout.hands != null) {
-        LabelledSwitch("Original hands", state.liftHands, model::setLiftHands)
-        if (!state.liftHands) Swatches(state.handColor, model::setHandColor)
+    if (state.layout.hands?.all.orEmpty().any { it.picture == null }) {
+        if (state.canSelectHands) LabelledSwitch("Original hands", state.liftHands, model::setLiftHands)
+        if (!state.liftHands || !state.canSelectHands) Swatches(state.handColor, model::setHandColor)
     }
     Button(
         onClick = model::build,
-        enabled = state.layout.texts.isNotEmpty() || state.layout.hands != null || state.layout.meters.isNotEmpty(),
+        enabled = state.layout.layers.isNotEmpty() || state.layout.backdrop != null,
         modifier = Modifier.fillMaxWidth(),
     ) { Text("Build watch face") }
     TextButton(onClick = { askAi = true }) { Text("Detect with AI") }
@@ -323,28 +350,32 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
     val cuts = remember(shapes) { shapes.map { (part, cut) -> part to cut.pixels.overlay() } }
     val current by rememberUpdatedState(state)
     val screen = model.spec.screenSize
+    val clips = remember { mutableMapOf<Clip, List<ImageBitmap>>() }
+    val time = animationTime(state.layout.backdrop.let { it != null && it.frames.size > 1 } || state.layout.images.any { it.clip.moves })
 
     Canvas(
-        Modifier.fillMaxWidth().aspectRatio(1f).background(Color.Black)
+        Modifier.fillMaxWidth().aspectRatio(1f).background(Color.Black).clipToBounds()
             .pointerInput(Unit) {
                 detectTapGestures { p ->
                     val scale = size.width.toFloat() / screen
-                    model.select(hit(current, p / scale, 24.dp.toPx() / scale)?.first)
+                    model.select(hit(current, p / scale, 24.dp.toPx() / scale, moving = false)?.first)
                 }
             }
             .pointerInput(Unit) {
                 var grab: Pair<Selection, Grab>? = null
                 var position = Offset.Zero
                 var startElement: TextElement? = null
+                var startImage = dev.faceforge.core.Box(0, 0, 1, 1)
                 var startPoint = Offset.Zero
                 detectDragGestures(
                     onDragStart = { p ->
                         val scale = size.width.toFloat() / screen
                         position = p / scale
                         startPoint = position
-                        grab = hit(current, position, 24.dp.toPx() / scale)
+                        grab = hit(current, position, 24.dp.toPx() / scale, moving = true)
                         val selection = grab?.first
                         startElement = (selection as? Selection.Text)?.let { s -> current.layout.texts.firstOrNull { it.id == s.id } }
+                        (selection as? Selection.Image)?.let { s -> current.layout.images.firstOrNull { it.id == s.id } }?.let { startImage = it.box }
                         model.select(selection)
                     },
                 ) { change, amount ->
@@ -355,6 +386,14 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
                     val moved = position - startPoint
                     when (selection) {
                         is Selection.Bar -> Unit // stays where the picture has it
+                        is Selection.Image -> startImage.let { start ->
+                            if (how == Grab.RESIZE) {
+                                val wider = max(moved.x, moved.y * start.w / start.h).roundToInt()
+                                val w = (start.w + wider).coerceAtLeast(16)
+                                // The opposite corner stays where it is.
+                                model.placeImage(selection.id, w, start.x + w / 2, start.y + (w * start.h / start.w) / 2)
+                            } else model.placeImage(selection.id, start.w, start.centerX + moved.x.roundToInt(), start.centerY + moved.y.roundToInt())
+                        }
                         is Selection.Text -> startElement?.let { start ->
                             model.updateText(selection.id) {
                                 it.copy(
@@ -385,6 +424,11 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
             },
     ) {
         val scale = size.width / screen
+        if (state.layout.isComposed) {
+            state.parts?.let { drawParts(state.layout, it, time.value, scale) { clip -> clips.getOrPut(clip) { clip.frames.map { f -> f.toBitmap().asImageBitmap() } } } }
+            drawSelected(state.layout, state.selection, scale)
+            return@Canvas
+        }
         drawImage(image, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
         state.layout.meters.forEach { drawMeter(it.shape, state.selection == Selection.Bar(it.id), scale) }
         cuts.forEach { (part, shape) ->
@@ -392,18 +436,61 @@ private fun LayoutCanvas(state: FaceState, model: FaceViewModel) {
             drawImage(shape, dstSize = IntSize(size.width.toInt(), size.height.toInt()), alpha = 0.6f, colorFilter = ColorFilter.tint(color))
         }
         state.layout.hands?.let { drawHands(it, state.selection, scale) }
-        state.layout.texts.forEach { drawBox(it, state.selection == Selection.Text(it.id), scale) }
+        state.layout.texts.forEach { drawBox(it.box, state.selection == Selection.Text(it.id), scale) }
     }
 }
 
 private val SELECTED = Color(0xFF7FD1C0)
 private val NORMAL = Color(0xFFF2B872)
 
-private fun DrawScope.drawBox(element: TextElement, selected: Boolean, scale: Float) {
+/** Draws the face as the watch will, from the bottom layer to the top. */
+private fun DrawScope.drawParts(layout: WatchfaceLayout, parts: EditorParts, time: Float, scale: Float, pictures: (Clip) -> List<ImageBitmap>) {
+    fun put(image: ImageBitmap, x: Int, y: Int, w: Int = image.width, h: Int = image.height) {
+        val left = (x * scale).roundToInt()
+        val top = (y * scale).roundToInt()
+        drawImage(image, dstOffset = IntOffset(left, top), dstSize = IntSize(((x + w) * scale).roundToInt() - left, ((y + h) * scale).roundToInt() - top))
+    }
+    clipPath(Path().apply { addOval(Rect(Offset.Zero, size)) }) {
+        put(parts.background, 0, 0)
+        parts.motion?.let { put(it.at(time), it.x, it.y) }
+        for (id in layout.layers) {
+            layout.images.firstOrNull { it.id == id }?.let { layer ->
+                val frames = pictures(layer.clip)
+                put(frames[(time * layer.clip.fps).toInt() % frames.size], layer.box.x, layer.box.y, layer.box.w, layer.box.h)
+            }
+            val piece = parts.pieces[id] ?: continue
+            val text = layout.texts.firstOrNull { it.id == id }
+            val hands = layout.hands
+            val pose = HandPart.entries.firstOrNull { it.layer == id }?.let { hands?.pose(it) }
+            if (hands != null && pose != null) {
+                rotate(pose.angle.toFloat(), Offset(hands.centerX * scale, hands.centerY * scale)) { put(piece.at(0f), hands.centerX + piece.x, hands.centerY + piece.y) }
+            } else if (text != null) put(piece.at(0f), text.box.x + piece.x, text.box.y + piece.y)
+            else put(piece.at(0f), piece.x, piece.y)
+        }
+    }
+}
+
+private fun DrawScope.drawSelected(layout: WatchfaceLayout, selection: Selection?, scale: Float) {
+    when (selection) {
+        null -> Unit
+        is Selection.Text -> layout.texts.firstOrNull { it.id == selection.id }?.let { drawBox(it.box, true, scale, fill = false) }
+        is Selection.Image -> layout.images.firstOrNull { it.id == selection.id }?.let { drawBox(it.box, true, scale, fill = false) }
+        is Selection.Bar -> layout.meters.firstOrNull { it.id == selection.id }?.let { drawMeter(it.shape, true, scale) }
+        is Selection.Hand -> layout.hands?.let { hands ->
+            val pose = hands.pose(selection.part) ?: return
+            val center = Offset(hands.centerX * scale, hands.centerY * scale)
+            drawLine(SELECTED, center, hands.tip(pose) * scale, 1.5.dp.toPx())
+            drawCircle(SELECTED, 7.dp.toPx(), hands.tip(pose) * scale)
+            drawCircle(Color.White, 4.dp.toPx(), center, style = Stroke(1.5.dp.toPx()))
+        }
+    }
+}
+
+private fun DrawScope.drawBox(box: dev.faceforge.core.Box, selected: Boolean, scale: Float, fill: Boolean = true) {
     val color = if (selected) SELECTED else NORMAL
-    val topLeft = Offset(element.box.x * scale, element.box.y * scale)
-    val area = Size(element.box.w * scale, element.box.h * scale)
-    drawRect(color.copy(alpha = 0.18f), topLeft, area)
+    val topLeft = Offset(box.x * scale, box.y * scale)
+    val area = Size(box.w * scale, box.h * scale)
+    if (fill) drawRect(color.copy(alpha = 0.18f), topLeft, area)
     drawRect(color, topLeft, area, style = Stroke(if (selected) 2.5.dp.toPx() else 1.5.dp.toPx()))
     if (selected) drawCircle(color, 7.dp.toPx(), topLeft + Offset(area.width, area.height))
 }
@@ -452,8 +539,50 @@ private fun AnalogHands.tip(pose: HandPose): Offset {
     return Offset((centerX + pose.length * sin(rad)).toFloat(), (centerY - pose.length * cos(rad)).toFloat())
 }
 
+/** The same for a face with layers: the top one wins. A drag moves what is selected, even when something covers it. */
+private fun hitLayer(state: FaceState, p: Offset, slop: Float, moving: Boolean): Pair<Selection, Grab>? {
+    val layout = state.layout
+    fun near(box: dev.faceforge.core.Box, by: Float) = p.x in box.x - by..box.x + box.w + by && p.y in box.y - by..box.y + box.h + by
+    val chosen = when (val s = state.selection) {
+        is Selection.Text -> layout.texts.firstOrNull { it.id == s.id }?.box
+        is Selection.Image -> layout.images.firstOrNull { it.id == s.id }?.box
+        else -> null
+    }
+    if (moving && chosen != null) {
+        if ((p - Offset((chosen.x + chosen.w).toFloat(), (chosen.y + chosen.h).toFloat())).getDistance() < slop) return state.selection!! to Grab.RESIZE
+        if (near(chosen, 0f)) return state.selection!! to Grab.MOVE
+    }
+    fun touched(id: String, by: Float): Pair<Selection, Grab>? {
+        layout.texts.firstOrNull { it.id == id }?.let { return if (near(it.box, by)) Selection.Text(id) to Grab.MOVE else null }
+        layout.meters.firstOrNull { it.id == id }?.let { meter ->
+            val shape = meter.shape
+            val on = if (shape is MeterShape.Arc) abs(hypot(p.x - shape.centerX, p.y - shape.centerY) - shape.radius) < shape.width / 2f + by else near(shape.bounds, by)
+            return if (on) Selection.Bar(id) to Grab.MOVE else null
+        }
+        layout.images.firstOrNull { it.id == id }?.let { layer ->
+            if (!near(layer.box, 0f)) return null
+            val picture = layer.clip.first
+            val x = ((p.x - layer.box.x) / layer.box.w * picture.width).toInt().coerceIn(0, picture.width - 1)
+            val y = ((p.y - layer.box.y) / layer.box.h * picture.height).toInt().coerceIn(0, picture.height - 1)
+            // What shows through a hole is meant, not the hole.
+            return if (picture[x, y] ushr 24 > 32) Selection.Image(id) to Grab.MOVE else null
+        }
+        val part = HandPart.entries.firstOrNull { it.layer == id } ?: return null
+        val hands = layout.hands ?: return null
+        val tip = hands.tip(hands.pose(part) ?: return null)
+        if ((p - tip).getDistance() < slop) return Selection.Hand(part) to Grab.HAND_TIP
+        val from = p - Offset(hands.centerX.toFloat(), hands.centerY.toFloat())
+        val along = tip - Offset(hands.centerX.toFloat(), hands.centerY.toFloat())
+        val t = ((from.x * along.x + from.y * along.y) / along.getDistanceSquared()).coerceIn(0f, 1f)
+        return if ((from - along * t).getDistance() < slop / 3 + by) Selection.Hand(part) to Grab.MOVE else null
+    }
+    val fromTop = layout.layers.asReversed()
+    return fromTop.firstNotNullOfOrNull { touched(it, 0f) } ?: fromTop.firstNotNullOfOrNull { touched(it, slop / 3) }
+}
+
 /** What is under the finger, in watch pixels. The selected box wins, then hand tips, then small boxes. */
-private fun hit(state: FaceState, p: Offset, slop: Float): Pair<Selection, Grab>? {
+private fun hit(state: FaceState, p: Offset, slop: Float, moving: Boolean): Pair<Selection, Grab>? {
+    if (state.layout.isComposed) return hitLayer(state, p, slop, moving)
     val texts = state.layout.texts
     val chosen = (state.selection as? Selection.Text)?.let { s -> texts.firstOrNull { it.id == s.id } }
     if (chosen != null) {
@@ -482,7 +611,7 @@ private fun hit(state: FaceState, p: Offset, slop: Float): Pair<Selection, Grab>
 }
 
 @Composable
-private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
+private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (Purpose) -> Unit) {
     when (val selection = state.selection) {
         null -> Unit
         is Selection.Text -> {
@@ -523,6 +652,17 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
                 Meter.KINDS.forEach { kind -> FilterChip(meter.kind == kind, { model.setMeter(meter.id, kind) }, { Text(Meter.label(kind)) }) }
             }
         }
+        is Selection.Image -> {
+            val layer = state.layout.images.firstOrNull { it.id == selection.id } ?: return
+            val box = layer.box
+            PanelTitle(layer.label, "x ${box.x}, y ${box.y}, ${box.w} × ${box.h}", model)
+            Nudges { dx, dy -> model.placeImage(layer.id, box.w, box.centerX + dx, box.centerY + dy) }
+            Text("Size")
+            Slider(box.w.toFloat(), { model.placeImage(layer.id, it.roundToInt(), box.centerX, box.centerY) }, valueRange = 16f..600f)
+            val paper = remember(layer.clip) { Cutout.edgeColor(layer.clip.original.first()) != null }
+            if (paper) LabelledSwitch("Remove background", layer.clip.cutOut) { model.cutOutImage(layer.id, it) }
+            TextButton(onClick = { model.fillScreen(layer.id) }) { Text("Fill screen") }
+        }
         is Selection.Hand -> {
             val hands = state.layout.hands ?: return
             val pose = hands.pose(selection.part) ?: return
@@ -532,6 +672,23 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
                     Text("${pose.angle.roundToInt()}°, ${pose.length} px long")
                 }
                 TextButton(onClick = model::deleteSelection) { Text("Delete") }
+            }
+            val picture = pose.picture
+            if (picture != null) {
+                fun change(new: HandPicture) = model.setHand(selection.part, pose.copy(picture = new))
+                Text("Length ${pose.length} px")
+                Slider(pose.length.toFloat(), { model.setHand(selection.part, pose.copy(length = it.roundToInt())) }, valueRange = 20f..233f)
+                Text("Turning point ${(picture.pivot * 100).roundToInt()}%")
+                Slider(picture.pivot.toFloat(), { change(picture.copy(pivot = it.toDouble())) }, valueRange = 0.5f..1f)
+                val paper = remember(picture.clip) { Cutout.edgeColor(picture.clip.original.first()) != null }
+                if (paper) LabelledSwitch("Remove background", picture.clip.cutOut) { change(picture.copy(clip = picture.clip.withCutOut(it))) }
+                Text("Center ${hands.centerX}, ${hands.centerY}")
+                Nudges(model::movePivot)
+                Row {
+                    TextButton(onClick = { change(picture.copy(turns = picture.turns + 1)) }) { Text("Turn 90°") }
+                    HandImageButton(selection.part, addPicture)
+                }
+                return
             }
             val cut = pose.cut
             if (cut != null) {
@@ -544,7 +701,8 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
                 Swatches(cut.color) { model.setHand(selection.part, pose.copy(cut = cut.withArm(color = it))) }
                 Text("Center ${hands.centerX}, ${hands.centerY}")
                 Nudges(model::movePivot)
-                TextButton(onClick = { model.startPicking(selection.part) }) { Text("Select in picture") }
+                HandImageButton(selection.part, addPicture)
+                if (state.canSelectHands) TextButton(onClick = { model.startPicking(selection.part) }) { Text("Select in picture") }
                 return
             }
             Text("Thickness ${pose.halfWidth * 2} px")
@@ -555,9 +713,79 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel) {
             Slider(pose.tail.toFloat(), { model.setHand(selection.part, pose.copy(tail = it.roundToInt())) }, valueRange = 0f..90f)
             Text("Center ${hands.centerX}, ${hands.centerY}")
             Nudges(model::movePivot)
-            TextButton(onClick = { model.startPicking(selection.part) }) { Text("Select in picture") }
+            HandImageButton(selection.part, addPicture)
+            if (state.canSelectHands) TextButton(onClick = { model.startPicking(selection.part) }) { Text("Select in picture") }
         }
     }
+}
+
+@Composable
+private fun PanelTitle(title: String, details: String, model: FaceViewModel) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(details)
+        }
+        TextButton(onClick = model::deleteSelection) { Text("Delete") }
+    }
+}
+
+@Composable
+private fun HandImageButton(part: HandPart, addPicture: (Purpose) -> Unit) =
+    TextButton(onClick = { addPicture(Purpose.entries.first { it.hand == part }) }) { Text("Use an image") }
+
+/** Hands can only be taken from a screenshot, where they stand still. */
+private val FaceState.canSelectHands get() = layout.backdrop?.isSource != true
+
+private val ImageLayer.label get() = (if (clip.moves) "GIF " else "Image ") + id.removePrefix("image")
+
+/** Opens the photo picker for one of the uses in [Purpose]. */
+@Composable
+private fun picturePicker(model: FaceViewModel): (Purpose) -> Unit {
+    var purpose by rememberSaveable { mutableStateOf(Purpose.IMAGE) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) model.addPicture(purpose, uri) }
+    return { purpose = it; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+}
+
+/** The order of everything on the face, top layer first. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LayerSheet(state: FaceState, model: FaceViewModel, onClose: () -> Unit) {
+    val layout = state.layout
+    // No shade, so the face stays visible while its layers change places.
+    ModalBottomSheet(onDismissRequest = onClose, scrimColor = Color.Transparent) {
+        Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+            val layers = layout.layers.asReversed()
+            layers.forEachIndexed { i, id ->
+                val hand = HandPart.entries.firstOrNull { it.layer == id }
+                val text = layout.texts.firstOrNull { it.id == id }
+                val meter = layout.meters.firstOrNull { it.id == id }
+                val (label, selection) = when {
+                    hand != null -> hand.label to Selection.Hand(hand)
+                    text != null -> text.label to Selection.Text(id)
+                    meter != null -> "${meter.label} bar" to Selection.Bar(id)
+                    else -> layout.images.first { it.id == id }.label to Selection.Image(id)
+                }
+                LayerRow(label, state.selection == selection, { model.select(selection) }) {
+                    IconButton(onClick = { model.moveLayer(id, up = true) }, enabled = i > 0) { Icon(painterResource(R.drawable.ic_up), "Move $label up") }
+                    IconButton(onClick = { model.moveLayer(id, up = false) }, enabled = i < layers.lastIndex) { Icon(painterResource(R.drawable.ic_down), "Move $label down") }
+                }
+            }
+            LayerRow("Background", false, null) {
+                if (layout.backdrop != null) IconButton(onClick = model::removeBackground) { Icon(painterResource(R.drawable.ic_delete), "Remove background") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LayerRow(label: String, selected: Boolean, onClick: (() -> Unit)?, actions: @Composable () -> Unit) {
+    ListItem(
+        headlineContent = { Text(label) },
+        modifier = if (onClick != null) Modifier.selectable(selected, onClick = onClick) else Modifier,
+        trailingContent = { Row { actions() } },
+        colors = ListItemDefaults.colors(containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
+    )
 }
 
 @Composable
@@ -570,12 +798,16 @@ private fun Nudges(move: (Int, Int) -> Unit) {
 }
 
 @Composable
-private fun AddRow(state: FaceState, model: FaceViewModel) {
+private fun AddRow(state: FaceState, model: FaceViewModel, addPicture: (Purpose) -> Unit) {
     val present = state.layout.texts.map { it.kind }.toSet()
+    Text("Add image", style = MaterialTheme.typography.titleMedium)
+    ChipRow {
+        Purpose.entries.filter { it != Purpose.SECOND }.forEach { purpose -> FilterChip(false, { addPicture(purpose) }, { Text(purpose.label) }) }
+    }
     Text("Add", style = MaterialTheme.typography.titleMedium)
     ChipRow {
-        if (state.layout.hands?.hour == null) FilterChip(false, { model.startPicking(HandPart.HOUR) }, { Text("Select hour hand") })
-        if (state.layout.hands?.minute == null) FilterChip(false, { model.startPicking(HandPart.MINUTE) }, { Text("Select minute hand") })
+        if (state.canSelectHands && state.layout.hands?.hour == null) FilterChip(false, { model.startPicking(HandPart.HOUR) }, { Text("Select hour hand") })
+        if (state.canSelectHands && state.layout.hands?.minute == null) FilterChip(false, { model.startPicking(HandPart.MINUTE) }, { Text("Select minute hand") })
         if (state.layout.hands == null) FilterChip(false, model::addHands, { Text("Hands") })
         if (state.layout.hands?.let { it.second == null } == true) {
             FilterChip(false, { model.setHand(HandPart.SECOND, HandPose(216.0, 180, 2, 36)) }, { Text("Second hand") })

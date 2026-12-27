@@ -1,6 +1,7 @@
 package dev.faceforge.app
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,13 +38,17 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
 
@@ -171,7 +176,8 @@ fun HeartButton(favorite: Boolean, onClick: () -> Unit, modifier: Modifier = Mod
 
 /** A face shown in the case of a watch. */
 @Composable
-fun WatchPicture(picture: Bitmap?, modifier: Modifier = Modifier, description: String? = null) {
+fun WatchPicture(picture: Bitmap?, modifier: Modifier = Modifier, description: String? = null, film: Film? = null) {
+    val time = animationTime(film != null)
     Box(
         modifier.fillMaxWidth().aspectRatio(1f).drawBehind {
             val width = size.width
@@ -184,7 +190,12 @@ fun WatchPicture(picture: Bitmap?, modifier: Modifier = Modifier, description: S
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.fillMaxSize(0.91f).clip(CircleShape), contentAlignment = Alignment.Center) {
-            if (picture != null) Image(picture.asImageBitmap(), description, Modifier.fillMaxSize())
+            if (film != null) {
+                val pictures = remember(film) { film.pictures.map { it.asImageBitmap() } }
+                Canvas(Modifier.fillMaxSize().semantics { description?.let { contentDescription = it } }) {
+                    drawImage(pictures[(time.value * film.fps).toInt() % pictures.size], dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Medium)
+                }
+            } else if (picture != null) Image(picture.asImageBitmap(), description, Modifier.fillMaxSize())
             else Icon(painterResource(R.drawable.ic_gallery), null, Modifier.fillMaxSize(0.3f), tint = Color(0xFF5A5D66))
         }
     }
