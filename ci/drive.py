@@ -397,9 +397,9 @@ if PART in ("make", "clock", "panel", "figure", "sports"):
         up(); up(); up()
         tap("Build watch face"); check(wait("Install over Bluetooth", 90), "watch face builds"); shot("install")
         crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"); check(P not in crash, "no crash logged"); say("ALL PASSED"); sys.exit(0)
+    if not find("Build watch face"): sh("shell", "input", "swipe", "540", "1800", "540", "700", "400"); time.sleep(2)  # so that the chips under Add show
     t = texts(); check("Digital time" not in t, "the clock was found, so it is not offered under Add")
     if PART != "make": check("Hands" in t, "no hands were invented on a digital face")
-    if not find("Build watch face"): sh("shell", "input", "swipe", "540", "1800", "540", "700", "400")
     if PART == "sports":
         t = texts(); say(t)
         for part in ("Digital time", "Battery", "Steps", "Weekday", "Month", "Day of month", "AM or PM", "Kilometers", "Miles", "Sunset", "Second time zone"): say("PASS" if part not in t or part == "Battery" else "FAIL", part + " was found")
