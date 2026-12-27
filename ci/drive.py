@@ -178,7 +178,7 @@ def rename(name):
     for _ in range(4):
         m = [n for n in re.findall(r"<node[^>]*>", dump()) if "EditText" in n]
         if m: break
-        sh("shell", "input", "swipe", "540", "1900", "540", "1100", "400"); time.sleep(1)
+        sh("shell", "input", "swipe", "15", "1900", "15", "1100", "400"); time.sleep(1)
     b = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m[0]).groups()))
     sh("shell", "input", "tap", str(b[2] - 60), str((b[1] + b[3]) // 2)); time.sleep(1)
     sh("shell", "input", "keyevent", "123"); [sh("shell", "input", "keyevent", *["67"] * 10) for _ in range(3)]
@@ -197,7 +197,11 @@ if PART == "faces":
     for _ in range(3):
         if "Edit parts" in texts() or "Fit to circle" in texts(): back()
     tap("Duplicate Mine"); time.sleep(3); shot("own-copied"); check("Edit Mine copy" in texts() and "Edit Mine" in texts(), "own face is duplicated")
-    tap("Edit Mine copy"); edited("the copy opens in the editor"); check("Detect parts" not in texts() and "Mine copy" in texts(), "the copy has its own name and parts"); shot("copy-edit")
+    tap("Edit Mine copy"); edited("the copy opens in the editor"); check("Detect parts" not in texts(), "no cropping"); shot("copy-edit")
+    for _ in range(5):
+        if "Mine copy" in texts(): break
+        sh("shell", "input", "swipe", "15", "1900", "15", "1100", "400"); time.sleep(1)
+    check("Mine copy" in texts(), "the copy has its own name")
     rename("Other"); tap("Build watch face"); check(wait("Install over Bluetooth", 90), "the copy builds"); back(); back(); time.sleep(1); shot("copy-changed")
     t = texts(); check("Edit Other" in t and "Edit Mine" in t and "Edit Mine copy" not in t, "editing the copy leaves the original")
     sh("root"); time.sleep(5); sh("wait-for-device"); sh("shell", "rm", "-rf", "/sdcard/items"); sh("shell", "cp", "-r", f"/data/data/{P}/files/items", "/sdcard/items"); subprocess.run(["rm", "-rf", "saved"]); sh("pull", "/sdcard/items", "saved")
