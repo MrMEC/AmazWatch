@@ -2,6 +2,7 @@ package dev.faceforge.app
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -50,13 +52,21 @@ class LiveFace(private val layout: WatchfaceLayout, private val assets: FaceAsse
     private val clips = layout.images.map { it.clip }.distinct().associateWith { clip -> clip.frames.map { it.toBitmap().asImageBitmap() } }
     val moves = parts.motion != null || layout.images.any { it.clip.moves }
 
+    /** What shows after a tap at a point of the screen, from 0 to 1. Apps lie on top, and don't open here. */
+    fun tapped(x: Float, y: Float, shown: Map<String, String>): Map<String, String> {
+        val size = assets.background.width
+        val hit = layout.showing(shown).targets.filter { it.holds((x * size).toInt(), (y * size).toInt()) }
+        val cycle = hit.lastOrNull { it.app == null }?.takeIf { hit.none { target -> target.app != null } } ?: return shown
+        return layout.next(cycle, shown)
+    }
+
     /** The last picture made for each part, with what it says. */
     private val made = HashMap<String, Pair<Any, EditorParts.Piece?>>()
 
     private fun piece(id: String, says: Any, make: () -> EditorParts.Piece?): EditorParts.Piece? =
         (made[id]?.takeIf { it.first == says } ?: (says to make()).also { made[id] = it }).second
 
-    fun draw(scope: DrawScope, time: LocalDateTime, second: Float, running: Float, twelveHours: Boolean) {
+    fun draw(scope: DrawScope, time: LocalDateTime, second: Float, running: Float, twelveHours: Boolean, shown: Map<String, String>) {
         val hour = if (twelveHours) (time.hour + 11) % 12 + 1 else time.hour
         val pieces = parts.pieces.toMutableMap()
         fun put(id: String, says: Any, make: () -> EditorParts.Piece?) { piece(id, says, make)?.let { pieces[id] = it } }
@@ -80,7 +90,7 @@ class LiveFace(private val layout: WatchfaceLayout, private val assets: FaceAsse
             put(meter.id, second.toInt()) { PreviewRenderer.meter(meter, assets, second.toInt())?.piece() }
         }
         val minutes = time.minute + time.second / 60.0
-        val turned = layout.copy(
+        val turned = layout.showing(shown).copy(
             hands = layout.hands?.let {
                 it.copy(
                     hour = it.hour?.copy(angle = (time.hour % 12 + minutes / 60) * 30),
@@ -120,11 +130,12 @@ private fun rememberMoment(fast: Boolean, moves: Boolean): State<Moment> {
 @Composable
 fun ColumnScope.LivePicture(face: LiveFace, modifier: Modifier) {
     var fast by remember(face) { mutableStateOf(false) }
+    var shown by remember(face) { mutableStateOf(emptyMap<String, String>()) }
     val moment = rememberMoment(fast, face.moves)
     val twelveHours = !DateFormat.is24HourFormat(LocalContext.current)
     WatchPicture(null, modifier) {
-        Canvas(Modifier.fillMaxSize().semantics { contentDescription = "Preview of the watch face" }) {
-            moment.value.let { face.draw(this, it.time, it.second, it.running, twelveHours) }
+        Canvas(Modifier.fillMaxSize().pointerInput(face) { detectTapGestures { shown = face.tapped(it.x / size.width, it.y / size.height, shown) } }.semantics { contentDescription = "Preview of the watch face" }) {
+            moment.value.let { face.draw(this, it.time, it.second, it.running, twelveHours, shown) }
         }
     }
     OutlinedButton(onClick = { fast = !fast }, modifier = Modifier.align(Alignment.CenterHorizontally), contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {

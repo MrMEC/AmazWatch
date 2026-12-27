@@ -206,7 +206,65 @@ data class WatchfaceLayout(
     }
 
     /** The user has changed how the face looks, so the picture it was made from no longer shows that. */
-    val isComposed: Boolean get() = backdrop != null || images.isNotEmpty() || order.isNotEmpty() || hands?.all.orEmpty().any { it.picture != null } || texts.any { it.edited }
+    val isComposed: Boolean get() = backdrop != null || images.isNotEmpty() || order.isNotEmpty() || hands?.all.orEmpty().any { it.picture != null } || texts.any { it.edited } || cycles.isNotEmpty()
+
+    /** Touch targets that go through at least two values. */
+    val cycles: List<TouchTarget> get() = targets.filter { steps(it).size > 1 }
+
+    /** The values that [target] goes through, without those that are no longer on the face. */
+    fun steps(target: TouchTarget): List<TextElement> = target.cycle.mapNotNull { id -> texts.firstOrNull { it.id == id && it.takesCaption } }
+
+    /** The value in a cycle that a part comes and goes with: itself, that of a bar, or the one chosen for it. */
+    fun ownerOf(id: String): TextElement? {
+        val owner = texts.firstOrNull { it.id == id }
+            ?: meters.firstOrNull { it.id == id }?.let { bar -> texts.firstOrNull { it.kind != null && it.kind == bar.kind } }
+            ?: (images.firstOrNull { it.id == id }?.showsWith ?: targets.firstOrNull { it.id == id }?.showsWith)?.let { with -> texts.firstOrNull { it.id == with } }
+        return owner?.takeIf { cycleOf(it.id) != null }
+    }
+
+    fun cycleOf(text: String): TouchTarget? = cycles.firstOrNull { text in it.cycle }
+
+    /** The value that shows now. [shown] has the ids of values by those of their targets; each starts with its first. */
+    fun current(target: TouchTarget, shown: Map<String, String>): TextElement? = steps(target).let { all -> all.firstOrNull { it.id == shown[target.id] } ?: all.firstOrNull() }
+
+    /** After a tap on [target]. */
+    fun next(target: TouchTarget, shown: Map<String, String>): Map<String, String> {
+        val all = steps(target).ifEmpty { return shown }
+        return shown + (target.id to all[(all.indexOf(current(target, shown)) + 1) % all.size].id)
+    }
+
+    /** Only what is on the screen while the cycles are at [shown]. */
+    fun showing(shown: Map<String, String> = emptyMap()): WatchfaceLayout {
+        if (cycles.isEmpty()) return this
+        val now = cycles.mapNotNull { current(it, shown)?.id }
+        fun on(id: String) = ownerOf(id).let { it == null || it.id in now }
+        return copy(texts = texts.filter { on(it.id) }, meters = meters.filter { on(it.id) }, images = images.filter { on(it.id) }, targets = targets.filter { on(it.id) })
+    }
+
+    /** Adds a value to a cycle, along with the touch targets that lie on it or open its app. */
+    fun cycled(target: String, text: String): WatchfaceLayout {
+        val value = texts.firstOrNull { it.id == text } ?: return this
+        return copy(targets = targets.map { t ->
+            val covers = t.holds(value.box.centerX, value.box.centerY) && texts.none { it.id != text && t.holds(it.box.centerX, it.box.centerY) }
+            when {
+                t.id == target -> t.copy(cycle = t.cycle - text + text)
+                t.app == null -> t.copy(cycle = t.cycle - text)
+                t.showsWith == null && (covers || t.app.belongsTo(value.kind)) -> t.copy(showsWith = text)
+                else -> t
+            }
+        })
+    }
+
+    /** Puts the values of a cycle, and their touch targets, in the place of the first one. */
+    fun inOnePlace(target: TouchTarget): WatchfaceLayout {
+        val first = steps(target).firstOrNull()?.box ?: return this
+        val moves = steps(target).associate { it.id to (first.centerX - it.box.centerX to first.centerY - it.box.centerY) }
+        fun Box.moved(by: Pair<Int, Int>?) = if (by == null) this else copy(x = x + by.first, y = y + by.second)
+        return copy(
+            texts = texts.map { t -> if (t.id in moves) t.copy(box = t.box.moved(moves[t.id]), edited = true) else t },
+            targets = targets.map { t -> t.copy(box = t.box.moved(moves[t.showsWith])) },
+        )
+    }
 
     companion object {
         const val FLIP_UNTIL = 6

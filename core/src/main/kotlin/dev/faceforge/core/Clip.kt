@@ -10,7 +10,7 @@ class Clip(val original: List<RgbaImage>, val fps: Int = 0, val cutOut: Boolean 
 }
 
 /** A picture placed on the face. */
-data class ImageLayer(val id: String, val box: Box, val clip: Clip)
+data class ImageLayer(val id: String, val box: Box, val clip: Clip, /** As for a [TouchTarget]. */ val showsWith: String? = null)
 
 /** A picture used as a hand. */
 data class HandPicture(

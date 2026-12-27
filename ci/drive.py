@@ -769,8 +769,8 @@ if PART in ("arms", "flip"):
         sh("shell", "date", "0103" + clock + "2027.00"); top_of_page(); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("at-" + clock); back()
     tap("Preview"); time.sleep(2); try_preview("sheet"); back(); to_build(); shot("install")
     names, script = package("arms"); order = [script.index(x) for x in ("anim_prefix: 'image1'", "hand_hour.png", "head.png", "hand_minute.png")]; check(order == sorted(order) and "assets/head.png" in names, "the watch gets the same order")
-if PART == "touch":
-    label_face("label.png"); sh("push", "label.png", "/sdcard/Pictures/face.png")
+if PART in ("touch", "cycle"):
+    (label_face if PART == "touch" else panel_face)("label.png"); sh("push", "label.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
     sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose(["face.png"], "face.png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); edited("editor opens")
     def place(x, y):
@@ -791,6 +791,27 @@ if PART == "touch":
             if q and q[0] < 1000 and abs(q[1] - row) < 60: sh("shell", "input", "tap", str(q[0]), str(q[1])); time.sleep(3); say("chose", label); return
             sh("shell", "input", "swipe", "900", str(row), "400", str(row), "400"); time.sleep(1)
         shot("missing"); check(False, label + " can be chosen")
+    if PART == "cycle":
+        from PIL import Image, ImageChops
+        def bounds(label): return [list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())) for n in re.findall(r"<node[^>]*>", dump()) if f'"{label}"' in n][0]
+        def picture(b, x0, y0, x1, y1):
+            import io
+            w = (b[2] - b[0]) / 466
+            return Image.open(io.BytesIO(sh("exec-out", "screencap", "-p"))).convert("L").crop((int(b[0] + x0 * w), int(b[1] + y0 * w), int(b[0] + x1 * w), int(b[1] + y1 * w)))
+        touch(180, 363); shot("steps"); check("Steps" in texts(), "steps are selected"); down(); chip("Add touch target", "Activity"); top_of_page(); check("Opens Activity" in texts(), "steps have a touch target")
+        touch(233, 60); chip("Add touch target", "Cycle values"); top_of_page(); time.sleep(3); shot("cycle"); t = texts(); check("Cycle values" in t and "Next" in t and "Same place" in t, "a cycle with the values of the face"); area = box(); say("area", area)
+        tap("Next"); time.sleep(1); shot("next-steps"); tap("Next"); time.sleep(1); shot("next-weather"); tap("Next")
+        tap("Same place"); time.sleep(3); shot("same-place"); check("Same place" not in texts(), "they share a place"); check(box() == area, "the area stays"); tap("Next"); time.sleep(1); shot("same-place-steps"); tap("Next"); tap("Next")
+        tap("Heart rate"); time.sleep(3); shot("four"); check("Same place" in texts(), "heart rate joins"); tap("Heart rate"); time.sleep(2); check("Same place" not in texts(), "and leaves"); shot("three")
+        tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); b = bounds("Preview of the watch face"); say("preview", b); shots = []
+        for i in range(4):
+            shot(f"preview-{i}"); shots.append(picture(b, 60, 280, 400, 400)); w = (b[2] - b[0]) / 466
+            sh("shell", "input", "tap", str(int(b[0] + (area[0] + area[2] / 2) * w)), str(int(b[1] + (area[1] + area[3] / 2) * w))); time.sleep(2)
+        differs = [max(ImageChops.difference(shots[0], s).getextrema()) for s in shots[1:]]; say("differences", differs); check(differs[0] > 60 and differs[1] > 60 and differs[2] < 20, "a tap in the preview shows the next value, and the fourth is the first again"); back()
+        to_build(); shot("install"); names, script = package("cycle"); check("const steps_target_2 = ['battery', 'steps', 'temperature']" in script and "target_1.setProperty(hmUI.prop.VISIBLE, showing.steps)" in script and "present()" in script, "the watch gets the cycle")
+        sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
+        touch(area[0] + area[2] / 2, area[1] + area[3] / 2); shot("reopened-cycle"); check("Cycle values" in texts() and "Next" in texts(), "the cycle is kept")
+        check(P not in sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"), "no crash logged"); say("ALL PASSED"); sys.exit(0)
     shot("start"); touch(233, 281); check("Steps" in texts(), "steps are selected"); steps = box()
     down(); shot("add-row"); chip("Add touch target", "Activity"); top_of_page(); shot("added"); check("Opens Activity" in texts(), "a target is added and selected")
     x, y, w, h = box(); check(abs(x + w / 2 - steps[0] - steps[2] / 2) < 3 and abs(y + h / 2 - steps[1] - steps[3] / 2) < 3 and w >= 90 and h >= 90, f"it covers the steps {steps} {box()}")

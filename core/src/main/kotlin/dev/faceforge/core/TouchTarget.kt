@@ -1,7 +1,18 @@
 package dev.faceforge.core
 
-/** An invisible area of the face that opens an app of the watch. */
-data class TouchTarget(val id: String, val box: Box, val app: WatchApp) {
+/** An invisible area of the face that opens an app of the watch, or shows the next of some values. */
+data class TouchTarget(
+    val id: String,
+    val box: Box,
+    /** Null when it goes through [cycle]. */
+    val app: WatchApp?,
+    /** Ids of the values that show one at a time, in this order. */
+    val cycle: List<String> = emptyList(),
+    /** The value it comes and goes with, once that one is in a cycle. */
+    val showsWith: String? = null,
+) {
+    fun holds(x: Int, y: Int) = x in box.x until box.x + box.w && y in box.y until box.y + box.h
+
     companion object { const val MIN_SIZE = 40 }
 }
 
@@ -41,4 +52,13 @@ enum class WatchApp(val label: String, val dataType: String?, val permission: St
     SETTINGS("Settings", "Settings_homeScreen");
 
     constructor(label: String, screen: String) : this(label, null, null, screen)
+
+    fun belongsTo(kind: ComplicationKind?) = when (kind) {
+        ComplicationKind.BATTERY -> this == BATTERY
+        ComplicationKind.STEPS -> this == ACTIVITY
+        ComplicationKind.HEART_RATE -> this == HEART_RATE
+        ComplicationKind.TEMPERATURE -> this == WEATHER
+        ComplicationKind.SUNRISE, ComplicationKind.SUNSET -> this == SUN
+        else -> false
+    }
 }
