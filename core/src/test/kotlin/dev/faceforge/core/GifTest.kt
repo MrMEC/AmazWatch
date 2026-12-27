@@ -105,6 +105,8 @@ class GifTest {
             val truth = pictures[i].circularMasked()
             assertTrue((240 until 466).all { y -> (0 until 466).all { x -> colorDistance(truth[x, y], moving[i][x, y]) <= 8 } }, "picture $i")
         }
+        // The ball leaves no trace where it was in the first picture.
+        assertEquals(moving[9][20, 270], moving[9][105, 270])
         val zip = ZpkPackager(WatchfaceProjectGenerator(spec), spec).build(layout, assets, 7_000_001, 1_798_236_461).deviceZip
         val files = ZipInputStream(ByteArrayInputStream(zip)).use { z -> generateSequence { z.nextEntry }.associate { it.name to z.readBytes() } }
         val script = files.getValue("watchface/index.js").decodeToString()

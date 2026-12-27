@@ -48,7 +48,7 @@ class Motion(val frames: List<RgbaImage>, val x: Int, val y: Int, val fps: Int) 
         private fun differs(p: Int, q: Int) = onScreen(p) != onScreen(q)
 
         /** The colour as the watch stores backgrounds, with 5 or 6 bits per channel. */
-        private fun onScreen(c: Int): Int {
+        fun onScreen(c: Int): Int {
             val r = c.r shr 3; val g = c.g shr 2; val b = c.b shr 3
             return argbOf(255, r shl 3 or (r shr 2), g shl 2 or (g shr 4), b shl 3 or (b shr 2))
         }

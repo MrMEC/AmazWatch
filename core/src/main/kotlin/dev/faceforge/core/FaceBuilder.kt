@@ -92,7 +92,10 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         val pictures = inParallel(backdrop.frames.size) { i ->
             backdrop.frames[i].circularMasked().let { if (found.isEmpty()) it else Inpainter.fillSmooth(it, mask).circularMasked() }
         }
-        return Cleaned(backdrop, found, pictures.first(), Motion.of(pictures, backdrop.fps)).also { last = it }.let { it.background to it.motion }
+        val motion = Motion.of(pictures, backdrop.fps)
+        // With the same rounding of colours as the animation, or places that the animation uncovers would stand out.
+        val still = pictures.first().let { if (motion == null) it else RgbaImage(it.width, it.height, IntArray(it.argb.size) { i -> Motion.onScreen(it.argb[i]) }) }
+        return Cleaned(backdrop, found, still, motion).also { last = it }.let { it.background to it.motion }
     }
 
     private class Cleaned(val backdrop: Backdrop, val erased: List<Box>, val background: RgbaImage, val motion: Motion?)
