@@ -400,6 +400,8 @@ if PART in ("make", "clock", "panel", "figure", "sports"):
     if PART == "sports":
         t = texts(); say(t)
         for part in ("Digital time", "Battery", "Steps", "Weekday", "Month", "Day of month", "AM or PM", "Kilometers", "Miles", "Sunset", "Second time zone"): say("PASS" if part not in t or part == "Battery" else "FAIL", part + " was found")
+        for _ in range(3): sh("shell", "input", "swipe", "25", "700", "25", "1900", "300")  # beside the picture, so nothing is dragged
+        time.sleep(3)
         head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
         top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
         def touch(x, y): sh("shell", "input", "tap", str(int(54 + x * 972 / 466)), str(int(top + y * 972 / 466))); time.sleep(2)
