@@ -492,16 +492,21 @@ private fun dev.faceforge.core.Box.dragged(how: Grab, by: Offset) =
 /** Dashed, because the watch shows nothing there, with what a tap does. */
 fun DrawScope.drawTargets(layout: WatchfaceLayout, selection: Selection?, scale: Float, measurer: TextMeasurer) {
     layout.targets.sortedBy { it.app != null }.forEach { target -> drawBox(target.box, selection == Selection.Target(target.id), scale, dashed = true) }
+    val taken = mutableListOf<Rect>()
     for (target in layout.targets) {
         val words = measurer.measure(target.label, TextStyle(Color.White, 11.sp, FontWeight.Medium), maxLines = 1, softWrap = false)
         val pad = 4.dp.toPx()
         val area = Size(words.size.width + pad * 2, words.size.height.toFloat())
-        // On the upper edge, but never off the round screen.
-        val y = (target.box.y * scale - area.height / 2).coerceIn(0f, max(0f, size.height - area.height))
-        val radius = size.width / 2
-        val rise = max(abs(y - radius), abs(y + area.height - radius)).coerceAtMost(radius)
-        val room = max(0f, sqrt(radius * radius - rise * rise) - area.width / 2)
-        val at = Offset((target.box.centerX * scale).coerceIn(radius - room, radius + room) - area.width / 2, y)
+        // On an edge, but never off the round screen.
+        fun on(edge: Int): Offset {
+            val y = (edge * scale - area.height / 2).coerceIn(0f, max(0f, size.height - area.height))
+            val radius = size.width / 2
+            val rise = max(abs(y - radius), abs(y + area.height - radius)).coerceAtMost(radius)
+            val room = max(0f, sqrt(radius * radius - rise * rise) - area.width / 2)
+            return Offset((target.box.centerX * scale).coerceIn(radius - room, radius + room) - area.width / 2, y)
+        }
+        val at = on(target.box.y).takeIf { top -> taken.none { it.overlaps(Rect(top, area)) } } ?: on(target.box.y + target.box.h)
+        taken += Rect(at, area)
         drawRoundRect(Color(0xE6202124), at, area, CornerRadius(pad))
         drawText(words, topLeft = at + Offset(pad, 0f))
     }
