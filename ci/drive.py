@@ -862,8 +862,9 @@ if PART == "fonts":
     for _ in range(3):
         if find("Cycle values"): break
         sh("shell", "input", "swipe", "15", "1500", "15", "1000", "400"); time.sleep(1)
-    tap("Cycle values"); top_of_page(); time.sleep(2); shot("cycle"); down(); shot("cycle-panel"); down(); shot("cycle-end"); top_of_page(); tap("Try it in Preview"); wait("Tap an outlined area", 60); time.sleep(2); shot("preview"); back()
-    tap("Layers"); time.sleep(1); shot("layers"); back(); back(); time.sleep(1); shot("save-dialog"); tap("Save"); check(wait("Edit My face", 90), "saved"); time.sleep(2); shot("saved"); tap("My face"); time.sleep(3); shot("install"); down(); shot("install-end"); back()
+    def low(): sh("shell", "input", "swipe", "15", "1700", "15", "900", "300"); time.sleep(2)
+    tap("Cycle values"); top_of_page(); time.sleep(2); shot("cycle"); low(); shot("cycle-panel"); low(); shot("cycle-end"); top_of_page(); tap("Try it in Preview"); wait("Tap an outlined area", 60); time.sleep(2); shot("preview"); back()
+    top_of_page(); tap("Layers"); time.sleep(1); shot("layers"); back(); back(); time.sleep(1); shot("save-dialog"); tap("Save"); check(wait("Edit My face", 90), "saved"); time.sleep(2); shot("saved"); tap("My face"); time.sleep(3); shot("install"); down(); shot("install-end"); back()
     settings(); slide("Text size", 0); b = bounds("Text size"); sh("shell", "input", "tap", str(b[0] + 30), str((b[1] + b[3]) // 2)); time.sleep(2); check("Text size 100%" in texts(), "text can go back to 100%"); shot("text-back")
 if PART == "degrees":
     panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
