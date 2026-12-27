@@ -335,7 +335,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         val pose = hands.pose(part) ?: return
         val picture = pose.picture ?: return
         setHand(part, picture.replaces)
-        placeOnFace(picture.clip, (pose.length / picture.pivot).toInt(), hands.centerX, hands.centerY)
+        placeOnFace(picture.clip, (pose.length / picture.turningPoint).toInt(), hands.centerX, hands.centerY)
     }
 
     /** Gives the picture of one hand to another, which hands over its own if it has one. */
@@ -353,7 +353,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         val picture = withContext(Dispatchers.Default) {
             val bare = clip.withCutOut(clip.cutOut || Cutout.edgeColor(clip.original.first()) != null)
             val shape = bare.first.trimmed()
-            HandPicture(bare, turns = if (shape.width > shape.height) 3 else 0, replaces = old.inScreenshot).also { it.upright }
+            HandPicture(bare, turns = if (shape.width > shape.height) 3 else 0, replaces = old.inScreenshot).gloveUp()
         }
         setHand(part, (old ?: newHand(part)).showing(picture))
         select(Selection.Hand(part))
@@ -447,6 +447,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     fun select(selection: Selection?) = mutable.update { it.copy(selection = selection) }
     fun rename(name: String) = editLayout { it.copy(name = name.take(30)) }
+    fun setHourBehindHead(on: Boolean) = editLayout { it.copy(hourBehindHead = on) }
     fun setAlwaysOn(on: Boolean) = editLayout { it.copy(alwaysOnDisplay = on) }
     fun setLiftHands(lift: Boolean) = mutable.update { it.copy(liftHands = lift) }
     fun setHandColor(color: Int) = mutable.update { it.copy(handColor = color) }

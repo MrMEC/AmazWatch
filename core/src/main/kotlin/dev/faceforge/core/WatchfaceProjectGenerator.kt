@@ -14,8 +14,10 @@ class FaceAssets(
     val motion: Motion? = null,
     /** Key: [ImageLayer.id]. */
     val images: Map<String, Motion> = emptyMap(),
+    /** The head of the figure once more, right above the hour hand. */
+    val head: Motion? = null,
 ) {
-    val moves: Boolean get() = motion != null || images.values.any { it.moves }
+    val moves: Boolean get() = motion != null || head?.moves == true || images.values.any { it.moves }
 }
 
 /**
@@ -118,7 +120,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         val out = linkedMapOf<String, RgbaImage>()
         out["bg.png"] = assets.background
         out["preview.png"] = PreviewRenderer.render(layout, assets, spec).scaledTo(spec.previewSize, spec.previewSize)
-        for ((id, motion) in assets.images + listOfNotNull(assets.motion?.let { BACKGROUND to it })) {
+        for ((id, motion) in assets.images + listOfNotNull(assets.motion?.let { BACKGROUND to it }, assets.head?.let { HEAD to it })) {
             if (motion.moves || id == BACKGROUND) motion.frames.forEachIndexed { i, image -> out["${Motion.FOLDER}/${id}_$i.png"] = image }
             else out["$id.png"] = motion.frames.first()
         }
@@ -161,15 +163,18 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             if (always && layout.alwaysOnDisplay) js.hand(name, hands, sprite, "AOD")
         }
         // What is made later lies on top.
-        for (id in layout.layers) when (id) {
-            WatchfaceLayout.HOUR -> hand("hour", assets.hands?.hour, always = true)
-            WatchfaceLayout.MINUTE -> hand("minute", assets.hands?.minute, always = true)
-            WatchfaceLayout.SECOND -> hand("second", assets.hands?.second, always = false)
-            else -> {
-                layout.meters.firstOrNull { it.id == id }?.let { meter -> assets.meters[id]?.let { js.meter(meter, it) } }
-                layout.texts.firstOrNull { it.id == id }?.let { js.text(it, glyphsFor(it, assets), layout.alwaysOnDisplay) }
-                assets.images[id]?.let { js.image(id, it) }
+        for (id in layout.layers) {
+            when (id) {
+                WatchfaceLayout.HOUR -> hand("hour", assets.hands?.hour, always = true)
+                WatchfaceLayout.MINUTE -> hand("minute", assets.hands?.minute, always = true)
+                WatchfaceLayout.SECOND -> hand("second", assets.hands?.second, always = false)
+                else -> {
+                    layout.meters.firstOrNull { it.id == id }?.let { meter -> assets.meters[id]?.let { js.meter(meter, it) } }
+                    layout.texts.firstOrNull { it.id == id }?.let { js.text(it, glyphsFor(it, assets), layout.alwaysOnDisplay) }
+                    assets.images[id]?.let { js.image(id, it) }
+                }
             }
+            if (id == WatchfaceLayout.HOUR) assets.head?.let { js.image(HEAD, it) }
         }
         js.seconds(layout.meters.filter { it.kind == null }, assets)
         js.line("},")
@@ -345,6 +350,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
     companion object {
         const val TARGET = "default"
         private const val BACKGROUND = "bg"
+        private const val HEAD = "head"
         private const val APP_BODY = "  globalData: {},\n  onCreate() {},\n  onDestroy() {}"
 
         /** Stable per-face id, so re-installing an edited face replaces the old one. */
