@@ -49,7 +49,7 @@ class FontMatcher(index: InputStream) {
         val alike = if (clockFamily == null) emptyList() else texts.filter { t ->
             val ranked = ranks.getValue(t)
             val same = ranked.firstOrNull { it.name.substringBefore('@') == clockFamily }
-            t.kind != null && same != null && (t.kind == ComplicationKind.AM_PM || same.distance < ranked.first().distance * 2 + 0.03)
+            t.kind != null && same != null && (t.kind == ComplicationKind.AM_PM || same.distance < ranked.first().distance * 2 + (if (t.read.length <= 2) 0.06 else 0.03))
         }
         val small = alike.flatMap { t -> ranks.getValue(t).filter { it.name.substringBefore('@') == clockFamily } }.groupBy { it.name }
             .filterValues { it.size == alike.size }.minByOrNull { (_, all) -> all.sumOf { it.distance } }?.key?.let { weighed(image, alike, it) }

@@ -750,6 +750,9 @@ class PipelineTest {
         assertEquals(141, one(ComplicationKind.BATTERY).box.x)
         assertEquals(Align.RIGHT to false, one(ComplicationKind.BATTERY).let { it.align to it.percent })
         assertEquals("EEEE, MMMM d", one(ComplicationKind.DATE).pattern)
+        // An icon under the day belongs to something else.
+        val line = TextClassifier.classify(listOf(word("WED", 124, 328, 46, 19), word("28", 213, 322, 36, 31), word("FEB", 301, 327, 33, 20)), spec) { box -> if (box.x == 213) IconFinder.Icon(IconKind.BATTERY, Box(222, 360, 18, 32), false) else null }
+        assertEquals("28", line.single { it.kind == ComplicationKind.DAY }.text)
         assertTrue(one(ComplicationKind.WEEK).weekFromSunday && one(ComplicationKind.TEMPERATURE).unitLetter)
     }
 
@@ -784,6 +787,10 @@ class PipelineTest {
         val shown = PreviewRenderer.text(date, assets)!!
         assertTrue(kotlin.math.abs(shown.x + shown.frames.first().width / 2 - date.box.centerX) <= 1)
         assertEquals(listOf(7, 12, 31), assets.glyphs.getValue("date").parts.map { it.size })
+        // However wide its font, the time stays clear of what is beside it.
+        val tight = layout.copy(texts = layout.texts.map { if (it.id == "seconds") it.copy(box = it.box.copy(x = 340)) else it })
+        val fitted = FaceBuilder(spec, awt).build(shot, tight.copy(texts = tight.texts.map { if (it.kind == null) it.copy(box = Box(130, 164, 200, 91)) else it }), false, -1).glyphs.getValue("time")
+        assertTrue(fitted.digits.first().width * 4 + fitted.colon!!.width <= 220)
         // With one digit less, the time gets shorter on both sides, and the seconds follow it.
         fun at(hour: Int) = PreviewRenderer.text(seconds, assets, hour, layout = layout)!!.x
         assertTrue(at(9) < at(10))

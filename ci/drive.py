@@ -987,7 +987,8 @@ if PART in ("pixel", "pixelfont"):
             sh("shell", "input", "swipe", "900", str(y), "300", str(y), "400"); time.sleep(1)
         shot("missing"); say("FAIL: no chip", label, texts()); sys.exit(1)
 if PART == "pixel":
-    shot("editor"); tap("Layers"); time.sleep(1); t = " ".join(layers()); say("layers", t); shot("layers")
+    shot("editor"); tap("Layers"); time.sleep(1); t = " ".join(layers()); shot("layers")
+    for _ in range(3): sh("shell", "input", "swipe", "300", "2000", "300", "1300", "400"); time.sleep(1); t += " ".join(layers())
     for part in ("Digital time", "Date", "AM or PM", "Seconds", "Battery", "Steps", "Calories", "Temperature", "Week number"): say("PASS" if part in t else "FAIL", part, "was found")
     check("Heart rate" not in t and "Weekday" not in t, "nothing was made up"); back(); time.sleep(1)
     tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("preview"); back()
@@ -997,7 +998,7 @@ if PART == "pixel":
 if PART == "pixelfont":
     shot("editor"); low(); shot("font-row"); check("Font for whole face" in texts(), "the font can be picked for the whole face")
     chip("As in picture", "Orbitron Bold"); top_of_page(); time.sleep(2); shot("orbitron"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("orbitron-preview"); back()
-    touch(82, 330); low(); low(); shot("steps-panel"); b = nodes("Match color and font"); chip("Orbitron Bold", "Teko Bold"); shot("steps-teko"); tap("Use font for whole face"); time.sleep(2); top_of_page(); shot("teko-all"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("teko-preview"); back()
+    touch(82, 330); low(); low(); shot("steps-panel"); chip("Outfit Medium", "Teko Bold"); shot("steps-teko"); tap("Use font for whole face"); time.sleep(2); top_of_page(); shot("teko-all"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("teko-preview"); back()
     back(); check("Save changes?" in texts(), "asks to save"); tap("Save"); check(wait("Edit My face", 90), "saved"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
     low(); 
     for _ in range(12): sh("shell", "input", "swipe", "200", str(nodes("Font for whole face")[0][3] + 90), "1000", str(nodes("Font for whole face")[0][3] + 90), "120")
