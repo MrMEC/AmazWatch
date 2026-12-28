@@ -15,6 +15,12 @@ data class TextHit(
     val alsoRead: Boolean = false,
 ) {
     companion object {
+        private val PERCENT = Regex("""(\d{1,3}?)\s?[oO0]\s?/\s?[oO0]""")
+        private val DEGREES = Regex("""(-?\d{1,3})\s?[oO]\s?([CcFf])""")
+
+        /** Signs in wide fonts come out as letters: 9o/o for 9%, 84oF for 84°F. */
+        fun signs(text: String): String = PERCENT.replace(DEGREES.replace(text) { it.groupValues[1] + "°" + it.groupValues[2].uppercase() }) { it.groupValues[1] + "%" }
+
         private val DASHES = setOf("-", "–", "—", "_", "~")
 
         /** Readers run separate values on one line together, such as "60" and "49%" into "6049%". Splits [letters] at the wide gaps. */

@@ -37,7 +37,7 @@ object IconFinder {
         fun closest(shapes: (Box) -> List<Pair<Box, (Int, Int) -> Double>>) = areas.flatMap { (area, aside) ->
             shapes(area).filter { (icon, _) ->
                 val gap = if (aside) max(icon.x - box.x - box.w, box.x - icon.x - icon.w) else max(icon.y - box.y - box.h, box.y - icon.y - icon.h)
-                max(icon.w, icon.h) in h * 2 / 3..h * 13 / 5 && gap <= (if (aside) h * 7 / 5 else h * 5 / 4) &&
+                max(icon.w, icon.h) in h * 2 / 3..h * 13 / 5 && gap <= (if (aside) h * 2 else h * 5 / 4) &&
                     (if (aside) abs(icon.centerY - box.centerY) <= h / 2 else abs(icon.centerX - box.centerX) <= max(box.w / 3, h / 2)) &&
                     others.none { it != box && it.centerX in icon.x..icon.x + icon.w && it.centerY in icon.y..icon.y + icon.h && it.w > icon.w / 2 }
             }.filter { (icon, _) ->

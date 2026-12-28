@@ -1030,7 +1030,7 @@ if PART in ("stack", "bands", "slant", "dial"):
     faces.FACES[PART]("stand.png"); subprocess.run(["cp", "stand.png", "shots/original.png"]); sh("push", "stand.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
     sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose(["face.png"], "face.png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); edited("editor opens")
-    shot("editor"); parts, spot = {
+    open("shots/read.txt", "wb").write(sh("logcat", "-d", "-v", "raw", "-s", "AmazWatch")); shot("editor"); parts, spot = {
         "stack": (("Hours", "Minutes", "AM or PM", "Seconds", "Steps", "Calories", "Heart rate", "Temperature"), (233, 180)),
         "bands": (("Digital time", "Weekday", "Day of month", "Month", "Seconds", "Steps", "Battery", "Heart rate", "Temperature", "Today's high", "AM or PM"), (322, 105)),
         "slant": (("Hours", "Minutes", "Seconds", "Day of month", "Month", "Steps", "Calories", "Heart rate"), (297, 160)),
@@ -1053,5 +1053,5 @@ if PART == "reads":
         draw("stand.png"); subprocess.run(["cp", "stand.png", f"shots/{name}-original.png"]); sh("push", "stand.png", f"/sdcard/Pictures/{name}.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
     for name in faces.FACES:
-        sh("logcat", "-c"); sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose([f + ".png" for f in faces.FACES], name + ".png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); edited("editor opens"); shot(name)
+        sh("logcat", "-c"); sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose([f + ".png" for f in reversed(faces.FACES)], name + ".png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); edited("editor opens"); shot(name)
         open(f"shots/{name}-read.txt", "wb").write(sh("logcat", "-d", "-v", "raw", "-s", "AmazWatch"))
