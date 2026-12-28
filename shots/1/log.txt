@@ -1,0 +1,20 @@
+PASS gallery lists 69 open source faces
+gallery ['Gallery', 'Open source (69)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+tapped Search
+search ['Gallery', 'Open source (1)', 'Community (0)', 'More', 'Add to Favorites', 'Big Numbers', 'RTeran', 'Back', 'Big Numbers', 'Clear', 'Gallery', 'Create', 'My Faces', 'Favorites']
+install ['Preview of the watch face', 'Big Numbers', 'RTeran · MIT', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Add to Favorites', 'Back', 'AmazWatch', 'Menu']
+PASS opens and is ready to install: Big Numbers
+tapped Search
+search ['Gallery', 'Open source (1)', 'Community (0)', 'More', 'Add to Favorites', 'Hands8', 'dtsd, after novvember', 'Back', 'Hands8', 'Clear', 'Gallery', 'Create', 'My Faces', 'Favorites']
+install ['Preview of the watch face', 'Hands8', 'dtsd, after novvember · GPL-3.0', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Add to Favorites', 'Back', 'AmazWatch', 'Menu']
+PASS opens and is ready to install: Hands8
+tapped Search
+search ['Gallery', 'Open source (1)', 'Community (0)', 'More', 'Add to Favorites', 'Night Mountains', 'antann', 'Back', 'Night Mountains', 'Clear', 'Gallery', 'Create', 'My Faces', 'Favorites']
+install ['Preview of the watch face', 'Night Mountains', 'antann · MIT', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Add to Favorites', 'Back', 'AmazWatch', 'Menu']
+PASS opens and is ready to install: Night Mountains
+tapped Search
+search ['Gallery', 'Open source (1)', 'Community (0)', 'More', 'Add to Favorites', 'Prayer Times', 'yshalsager', 'Back', 'Prayer Times', 'Clear', 'Gallery', 'Create', 'My Faces', 'Favorites']
+install ['Preview of the watch face', 'Prayer Times', 'yshalsager · GPL-3.0', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Add to Favorites', 'Back', 'AmazWatch', 'Menu']
+PASS opens and is ready to install: Prayer Times
+PASS no crash logged
+ALL PASSED
