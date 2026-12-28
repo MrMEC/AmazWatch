@@ -976,6 +976,8 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         fonts.remove(name)
     }
 
+    fun warn(problem: String) = mutable.update { it.copy(message = problem, trouble = true) }
+
     fun say(message: String?) = mutable.update { it.copy(message = message, trouble = false) }
 
     private fun work(label: String, block: suspend () -> Unit) {

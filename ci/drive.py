@@ -934,6 +934,7 @@ if PART == "fontface":
             sh("shell", "input", "swipe", "900", str(y), "300", str(y), "400"); time.sleep(1)
         shot("missing"); say("FAIL: no chip", label, texts()); sys.exit(1)
     touch(230, 215)
+    chip("Add font"); file("notafont.ttf"); shot("bad-file"); check("No TTF or OTF font found." in texts(), "a wrong file is explained in the editor"); tap("OK")
     chip("Add font"); file("fontpack.zip"); shot("added"); top_of_page(); time.sleep(2); shot("pacifico-clock")
     tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("preview"); back()
     to_build(); shot("install"); names, script = package("fonts"); check(len(names) > 20, "the face is made"); time.sleep(6); sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened"); back(); time.sleep(1); check("Save changes?" not in texts(), "nothing to save")
