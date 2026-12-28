@@ -1,0 +1,7 @@
+PASS gallery lists 70 open source faces
+gallery ['Gallery', 'Open source (70)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+tapped Search
+search ['Gallery', 'Open source (1)', 'Community (0)', 'More', 'Add to Favorites', 'Beer Time', 'mmolotov', 'Back', 'Beer Time', 'Clear', 'Gallery', 'Create', 'My Faces', 'Favorites']
+install ["Couldn't download Beer Time. Check your connection.", 'OK']
+FAIL opens and is ready to install: Beer Time
+failed ["Couldn't download Beer Time. Check your connection.", 'OK']
