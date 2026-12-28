@@ -38,7 +38,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         }
         if (fromPhoto && layout.texts.isNotEmpty()) {
             val mask = Mask(spec.screenSize, spec.screenSize)
-            layout.texts.forEach { text ->
+            layout.wiped.forEach { text ->
                 val own = Mask(spec.screenSize, spec.screenSize).apply { addText(source, text) }
                 if (!wipedEvenly(clean, own, text)) for (i in own.bits.indices) if (own.bits[i]) mask.bits[i] = true
             }
@@ -152,7 +152,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
     /** The background without the parts that the watch draws itself, first at rest and then in motion. */
     private fun background(clean: RgbaImage, layout: WatchfaceLayout): Pair<RgbaImage, Motion?> {
         val backdrop = layout.backdrop ?: return clean.circularMasked() to null
-        val found = if (backdrop.isSource) layout.texts.filter { it.read.isNotEmpty() } else emptyList()
+        val found = if (backdrop.isSource) layout.wiped.filter { it.read.isNotEmpty() } else emptyList()
         last?.let { if (it.backdrop === backdrop && it.erased == found.map(::placeOf)) return it.background to it.motion }
         val mask = Mask(spec.screenSize, spec.screenSize)
         found.forEach { mask.addText(backdrop.frames.first(), it) }

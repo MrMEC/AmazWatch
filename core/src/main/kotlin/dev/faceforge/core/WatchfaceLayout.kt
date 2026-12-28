@@ -333,6 +333,23 @@ data class WatchfaceLayout(
         return copy(texts = texts.filter { on(it.id) }.map { it.copy(edited = true) }, meters = meters.filter { on(it.id) }, images = images.filter { on(it.id) }, targets = targets.filter { on(it.id) })
     }
 
+    /**
+     * The texts at the places where the picture must lose what it says. The user's own words are new to it, and what came to the place
+     * of others in a cycle was wiped out where it was.
+     */
+    val wiped: List<TextElement> get() {
+        val came = cycles.filter { it.samePlace }.flatMap { cycle ->
+            val together = steps(cycle).filter { !it.staysPut }.mapNotNull { it.text }
+            val place = together.firstOrNull()?.box ?: return@flatMap emptyList()
+            val stays = together.firstOrNull { it.found?.let { f -> place.centerX in f.x until f.x + f.w && place.centerY in f.y until f.y + f.h } == true }
+                ?: together.filter { it.found == null && it.kind != ComplicationKind.TEXT }.minByOrNull { it.box.w }
+            together - setOfNotNull(stays)
+        }.map { it.id }.toSet()
+        return texts.mapNotNull { text ->
+            if (text.id in came || text.kind == ComplicationKind.TEXT) text.found?.let { text.copy(box = it, curve = text.foundCurve) } else text
+        }
+    }
+
     /** Adds a text or an image to a cycle, along with the touch targets that lie on it or open its app. */
     fun cycled(target: String, text: String): WatchfaceLayout {
         val value = step(text) ?: return this
