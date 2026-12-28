@@ -82,7 +82,8 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         val (background, motion) = background(clean, layout)
         val images = if (withImages) layout.images.mapNotNull { layer -> Motion.of(layer, spec.screenSize)?.let { layer.id to it } }.toMap() else emptyMap()
         val (head, onImage) = head(background, motion, layout, lift)
-        return FaceAssets(background, layout.texts.associate { it.id to likePicture(glyphSet(it), it, source, layout) }, sprites, painted, motion, images, head, headInBackground = !onImage)
+        val drawn = layout.texts.associate { it.id to glyphSet(it) }
+        return FaceAssets(background, layout.texts.associate { it.id to likePicture(drawn.getValue(it.id), it, source, roomFor(it, layout, drawn)) }, sprites, painted, motion, images, head, headInBackground = !onImage)
     }
 
     /** The head of the figure that the hour hand is an arm of, and whether it is on an image under the hands. Otherwise it is in the background. */
@@ -200,20 +201,31 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         RgbaImage(cell, digit.height).also { it.draw(digit, cell / 2 - (ink.first + ink.last + 1) / 2, 0) }
     }
 
-    /** What a time has to leave free: the values to its left and right. */
-    private fun roomFor(clock: TextElement, layout: WatchfaceLayout): Int {
-        val beside = layout.texts.filter { it.id != clock.id && it.box.y < clock.box.y + clock.box.h && it.box.y + it.box.h > clock.box.y }.map { it.box }
+    /** How wide a time can be without running into the values to its left and right. */
+    private fun roomFor(clock: TextElement, layout: WatchfaceLayout, drawn: Map<String, GlyphSet>): Int {
+        if (clock.kind != null) return clock.box.w
+        val beside = layout.texts.filter { it.id != clock.id && it.box.y < clock.box.y + clock.box.h && it.box.y + it.box.h > clock.box.y }.map { text ->
+            val set = drawn.getValue(text.id)
+            // In another font they can be wider than in the picture.
+            val width = when (text.kind) {
+                ComplicationKind.AM_PM -> set.words.first().width
+                ComplicationKind.SECONDS -> set.digits.first().width * 2
+                else -> text.box.w
+            }
+            Box(min(text.box.x, text.startOf(width)), text.box.y, max(text.box.w, width), text.box.h)
+        }
+        val center = clock.box.centerX
         val left = beside.filter { it.centerX < clock.box.x }.maxOfOrNull { it.x + it.w } ?: 0
         val right = beside.filter { it.centerX > clock.box.x + clock.box.w }.minOfOrNull { it.x } ?: spec.screenSize
-        val center = clock.box.centerX
-        return max(clock.box.w, 2 * min(center - left, right - center) - 2)
+        return max(clock.box.w / 2, 2 * min(center - left, right - center) - 4)
     }
 
     /** A time gets the colon of the picture, and digits that take no more room than those there. */
-    private fun likePicture(set: GlyphSet, element: TextElement, source: RgbaImage, layout: WatchfaceLayout): GlyphSet {
-        val found = element.found ?: return set
+    private fun likePicture(set: GlyphSet, element: TextElement, source: RgbaImage, room: Int): GlyphSet {
+        val found = element.found
+        if (found == null && element.kind != null) return set
         if (':' !in element.kind?.sample.orEmpty() && element.kind != null) return set
-        val own = ColonFinder.find(source, found, element.color.takeIf { element.shades.isEmpty() })
+        val own = if (found == null) null else ColonFinder.find(source, found, element.color.takeIf { element.shades.isEmpty() })
         val height = set.digits.first().height
         val colon = own?.let {
             val scaled = it.resized(max(1, it.width * height / it.height), height)
@@ -224,11 +236,17 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         if (element.kind == null) {
             // Less space between the digits first, and only then narrower digits, as far as that does not show.
             val widest = set.digits.map(::inkOf).maxOf { it.last - it.first + 1 }
-            val seen = ((found.w * height / found.h * 1.02 - colon.width) / 4).toInt()
-            val cell = min(seen.coerceIn(min(widest + height / 9, wide), wide), (roomFor(element, layout) - colon.width) / 4)
+            val seen = if (found == null) wide else ((found.w * height / found.h * 1.02 - colon.width) / 4).toInt()
+            val cell = min(seen.coerceIn(min(widest + height / 9, wide), wide), (room - colon.width) / 4)
             val loose = min(widest + max(1, height / 24), wide)
             val digits = spaced(set.digits, max(cell, loose))
-            return set.copy(colon = colon, digits = if (cell >= loose) digits else digits.map { it.resized(max(cell, loose * 85 / 100), height) })
+            val narrow = loose * 85 / 100
+            if (cell >= loose) return set.copy(colon = colon, digits = digits)
+            if (cell >= narrow) return set.copy(colon = colon, digits = digits.map { it.resized(cell, height) })
+            // A font this wide only fits when all of it gets smaller.
+            val scale = room.toDouble() / (narrow * 4 + colon.width)
+            val tall = max(8, (height * scale).toInt())
+            return set.copy(colon = colon.resized(max(1, (colon.width * scale).toInt()), tall), digits = digits.map { it.resized(max(1, (narrow * scale).toInt()), tall) })
         }
         // Only as far as it does not show.
         val fits = ((element.box.w * 1.02 - colon.width) / 4).toInt().coerceIn(wide * 85 / 100, wide)

@@ -787,6 +787,10 @@ class PipelineTest {
         val shown = PreviewRenderer.text(date, assets)!!
         assertTrue(kotlin.math.abs(shown.x + shown.frames.first().width / 2 - date.box.centerX) <= 1)
         assertEquals(listOf(7, 12, 31), assets.glyphs.getValue("date").parts.map { it.size })
+        // However wide its font, the time stays clear of what is beside it.
+        val tight = layout.copy(texts = layout.texts.map { if (it.id == "seconds") it.copy(box = it.box.copy(x = 340)) else it })
+        val fitted = FaceBuilder(spec, awt).build(shot, tight.copy(texts = tight.texts.map { if (it.kind == null) it.copy(box = Box(130, 164, 200, 91)) else it }), false, -1).glyphs.getValue("time")
+        assertTrue(fitted.digits.first().width * 4 + fitted.colon!!.width <= 220)
         // With one digit less, the time gets shorter on both sides, and the seconds follow it.
         fun at(hour: Int) = PreviewRenderer.text(seconds, assets, hour, layout = layout)!!.x
         assertTrue(at(9) < at(10))
