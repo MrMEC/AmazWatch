@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
@@ -44,7 +45,8 @@ private const val OWN = "@own"
  * For faces it finds the closest one to a picture and downloads it once, from Google Fonts or this project, unless it comes with the app.
  */
 class Fonts(private val context: Context) {
-    private val folder = File(context.filesDir, "fonts").apply { mkdirs() }
+    // Those of build 47 and earlier have no small letters.
+    private val folder = File(context.filesDir, "fonts2").apply { mkdirs(); File(context.filesDir, "fonts").deleteRecursively() }
     private val ownFolder = File(context.filesDir, "ownfonts").apply { mkdirs() }
     private val loaded = ConcurrentHashMap<String, Typeface>()
     private val families = ConcurrentHashMap<String, FontFamily>()
@@ -156,8 +158,14 @@ class Fonts(private val context: Context) {
     private fun address(name: String): String {
         val (family, weight) = name.split('@').takeIf { it.size == 2 } ?: return "https://$OWN_FONTS/$name.ttf"
         // Google sends only the characters a face needs, a few kilobytes.
-        val characters = URLEncoder.encode("0123456789:.%°-ABCDEFGHIJKLMNOPQRSTUVWXYZ", "UTF-8")
-        val css = String(fetch("https://fonts.googleapis.com/css2?family=${URLEncoder.encode(family, "UTF-8")}:wght@$weight&text=$characters", 100_000))
+        val characters = URLEncoder.encode("0123456789:.,/%°- ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", "UTF-8")
+        fun css(weight: String) = String(fetch("https://fonts.googleapis.com/css2?family=${URLEncoder.encode(family, "UTF-8")}:wght@$weight&text=$characters", 100_000))
+        // Not every family has the weights in between.
+        val css = when (weight) {
+            "500" -> try { css(weight) } catch (e: FileNotFoundException) { css("400") }
+            "600" -> try { css(weight) } catch (e: FileNotFoundException) { css("700") }
+            else -> css(weight)
+        }
         return Regex("""url\((https://fonts\.gstatic\.com/[^)]+)\) format\('truetype'\)""").find(css)?.groupValues?.get(1)
             ?: throw IOException("No usable font file")
     }
@@ -174,6 +182,8 @@ fun fontLabel(name: String): String {
     return when (name.substringAfter('@', "")) {
         "own" -> family
         "300" -> "$family Light"
+        "500" -> "$family Medium"
+        "600" -> "$family Semibold"
         "700" -> "$family Bold"
         else -> family.replace('-', ' ')
     }

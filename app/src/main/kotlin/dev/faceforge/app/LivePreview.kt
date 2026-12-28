@@ -90,12 +90,14 @@ class LiveFace(private val layout: WatchfaceLayout, private val assets: FaceAsse
         for (text in layout.texts) {
             val says: Any = when (text.kind) {
                 null -> hour * 60 + time.minute
-                ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY -> time.toLocalDate()
+                ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY, ComplicationKind.DATE, ComplicationKind.WEEK -> time.toLocalDate()
+                ComplicationKind.SECONDS -> second.toInt() to (hour < 10)
                 ComplicationKind.AM_PM -> time.hour / 12 to (hour < 10)
                 ComplicationKind.SECOND_TIME -> time.hour * 60 + time.minute
                 else -> continue
             }
             val value = when (text.kind) {
+                ComplicationKind.SECONDS -> "%02d".format(Locale.ROOT, second.toInt())
                 ComplicationKind.AM_PM -> if (time.hour < 12) "AM" else "PM"
                 ComplicationKind.SECOND_TIME -> time.atZone(ZoneId.systemDefault()).withZoneSameInstant(ZoneId.of(text.zone ?: City.UTC.zone))
                     .let { "%02d:%02d".format(Locale.ROOT, if (twelveHours) (it.hour + 11) % 12 + 1 else it.hour, it.minute) }

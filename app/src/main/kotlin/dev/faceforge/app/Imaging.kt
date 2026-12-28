@@ -10,6 +10,7 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.net.Uri
 import dev.faceforge.core.FontStyle
+import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.GlyphRenderer
 import dev.faceforge.core.RgbaImage
 import dev.faceforge.core.TextElement
@@ -62,12 +63,13 @@ fun cropToWatch(bitmap: Bitmap, crop: CropTransform, window: Float, size: Int): 
 
 /** Draws replacement digits and words with the matched font, or one of the phone's own. */
 class CanvasGlyphRenderer(private val fonts: Fonts) : GlyphRenderer {
-    override fun render(text: String, height: Int, element: TextElement, cellWidth: Int?): RgbaImage {
+    override fun render(text: String, height: Int, element: TextElement, cellWidth: Int?, room: Int): RgbaImage {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = element.color
             typeface = element.typeface?.let(fonts::typeface) ?: typefaceFor(element.font)
             textSize = 100f
-            fontFeatureSettings = "tnum" // equal-width digits, so the clock does not wobble
+            // Equal-width digits, so the clock does not wobble, but not in a date, where nothing has to line up. All on one line.
+            fontFeatureSettings = if (element.kind == ComplicationKind.DATE) "lnum" else "tnum, lnum"
         }
         // Size by digit height: the detected box hugs the digits, not the font's line height.
         val bounds = Rect()
@@ -77,8 +79,8 @@ class CanvasGlyphRenderer(private val fonts: Fonts) : GlyphRenderer {
 
         val advance = paint.measureText(text)
         val width = cellWidth ?: ceil(advance).toInt().coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        Canvas(bitmap).drawText(text, (width - advance) / 2, height - 1f - bounds.bottom, paint)
+        val bitmap = Bitmap.createBitmap(width, height + 2 * room, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).drawText(text, (width - advance) / 2, room + height - 1f - bounds.bottom, paint)
         return bitmap.toRgba()
     }
 

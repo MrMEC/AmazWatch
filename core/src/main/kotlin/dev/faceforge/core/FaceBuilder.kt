@@ -3,6 +3,7 @@ package dev.faceforge.core
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -81,7 +82,8 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         val (background, motion) = background(clean, layout)
         val images = if (withImages) layout.images.mapNotNull { layer -> Motion.of(layer, spec.screenSize)?.let { layer.id to it } }.toMap() else emptyMap()
         val (head, onImage) = head(background, motion, layout, lift)
-        return FaceAssets(background, layout.texts.associate { it.id to likePicture(glyphSet(it), it, source) }, sprites, painted, motion, images, head, headInBackground = !onImage)
+        val drawn = layout.texts.associate { it.id to glyphSet(it) }
+        return FaceAssets(background, layout.texts.associate { it.id to likePicture(drawn.getValue(it.id), it, source, roomFor(it, layout, drawn)) }, sprites, painted, motion, images, head, headInBackground = !onImage)
     }
 
     /** The head of the figure that the hour hand is an arm of, and whether it is on an image under the hands. Otherwise it is in the background. */
@@ -153,7 +155,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
     private fun placeOf(text: TextElement) = listOf(text.box, text.found, text.kind)
 
     private fun Mask.addText(source: RgbaImage, text: TextElement) = listOfNotNull(text.box, text.found).distinct().forEach { box ->
-        val grow = (box.h * 3 / 10).coerceIn(4, 6) // commas hang below the digits
+        val grow = if (text.kind == ComplicationKind.DATE) box.h * 3 / 10 + 1 else (box.h * 3 / 10).coerceIn(4, 6) // commas hang below the digits
         val kept = Leftovers.beside(source, box, grow)
         val before = bits.copyOf()
         addBox(box, grow)
@@ -174,11 +176,56 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         return argbOf(255, middle { it.r }, middle { it.g }, middle { it.b })
     }
 
-    /** A time gets the colon of the picture, and digits that are no wider than those there. */
-    private fun likePicture(set: GlyphSet, element: TextElement, source: RgbaImage): GlyphSet {
-        val found = element.found ?: return set
+    /**
+     * Digits as close together as those in the picture. Fonts give digits of one width a lot of room, most of all around a "1".
+     * The digits themselves keep their shape.
+     */
+    private fun snug(element: TextElement, digits: List<RgbaImage>): List<RgbaImage> {
+        val found = element.found ?: return digits
+        val wide = digits.first().width
+        if (element.kind == null || element.read.length < 2 || !element.read.all { it.isDigit() } || element.hasCaption || element.kind == ComplicationKind.BATTERY && element.percent) return digits
+        val ink = digits.map(::inkOf)
+        val first = ink[element.read.first() - '0']
+        val last = ink[element.read.last() - '0']
+        val scale = element.box.h / found.h.toDouble()
+        val cell = (found.w * scale - (first.last - first.first + 1) / 2.0 - (last.last - last.first + 1) / 2.0) / (element.read.length - 1)
+        return spaced(digits, cell.roundToInt().coerceIn(min(ink.maxOf { it.last - it.first + 1 } + max(1, element.box.h / 14), wide), wide))
+    }
+
+    private fun inkOf(digit: RgbaImage): IntRange =
+        (0 until digit.width).filter { x -> (0 until digit.height).any { digit[x, it].a > 60 } }.let { if (it.isEmpty()) 0..0 else it.first()..it.last() }
+
+    /** Each in the middle of a place of [cell] pixels. */
+    private fun spaced(digits: List<RgbaImage>, cell: Int) = digits.map { digit ->
+        val ink = inkOf(digit)
+        RgbaImage(cell, digit.height).also { it.draw(digit, cell / 2 - (ink.first + ink.last + 1) / 2, 0) }
+    }
+
+    /** How wide a time can be without running into the values to its left and right. */
+    private fun roomFor(clock: TextElement, layout: WatchfaceLayout, drawn: Map<String, GlyphSet>): Int {
+        if (clock.kind != null) return clock.box.w
+        val beside = layout.texts.filter { it.id != clock.id && it.box.y < clock.box.y + clock.box.h && it.box.y + it.box.h > clock.box.y }.map { text ->
+            val set = drawn.getValue(text.id)
+            // In another font they can be wider than in the picture.
+            val width = when (text.kind) {
+                ComplicationKind.AM_PM -> set.words.first().width
+                ComplicationKind.SECONDS -> set.digits.first().width * 2
+                else -> text.box.w
+            }
+            Box(min(text.box.x, text.startOf(width)), text.box.y, max(text.box.w, width), text.box.h)
+        }
+        val center = clock.box.centerX
+        val left = beside.filter { it.centerX < clock.box.x }.maxOfOrNull { it.x + it.w } ?: 0
+        val right = beside.filter { it.centerX > clock.box.x + clock.box.w }.minOfOrNull { it.x } ?: spec.screenSize
+        return max(clock.box.w / 2, 2 * min(center - left, right - center) - 4)
+    }
+
+    /** A time gets the colon of the picture, and digits that take no more room than those there. */
+    private fun likePicture(set: GlyphSet, element: TextElement, source: RgbaImage, room: Int): GlyphSet {
+        val found = element.found
+        if (found == null && element.kind != null) return set
         if (':' !in element.kind?.sample.orEmpty() && element.kind != null) return set
-        val own = ColonFinder.find(source, found, element.color.takeIf { element.shades.isEmpty() })
+        val own = if (found == null) null else ColonFinder.find(source, found, element.color.takeIf { element.shades.isEmpty() })
         val height = set.digits.first().height
         val colon = own?.let {
             val scaled = it.resized(max(1, it.width * height / it.height), height)
@@ -186,6 +233,21 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             RgbaImage(width, height).apply { draw(scaled, (width - scaled.width) / 2, 0) }
         } ?: set.colon ?: return set
         val wide = set.digits.first().width
+        if (element.kind == null) {
+            // Less space between the digits first, and only then narrower digits, as far as that does not show.
+            val widest = set.digits.map(::inkOf).maxOf { it.last - it.first + 1 }
+            val seen = if (found == null) wide else ((found.w * height / found.h * 1.02 - colon.width) / 4).toInt()
+            val cell = min(seen.coerceIn(min(widest + height / 9, wide), wide), (room - colon.width) / 4)
+            val loose = min(widest + max(1, height / 24), wide)
+            val digits = spaced(set.digits, max(cell, loose))
+            val narrow = loose * 85 / 100
+            if (cell >= loose) return set.copy(colon = colon, digits = digits)
+            if (cell >= narrow) return set.copy(colon = colon, digits = digits.map { it.resized(cell, height) })
+            // A font this wide only fits when all of it gets smaller.
+            val scale = room.toDouble() / (narrow * 4 + colon.width)
+            val tall = max(8, (height * scale).toInt())
+            return set.copy(colon = colon.resized(max(1, (colon.width * scale).toInt()), tall), digits = digits.map { it.resized(max(1, (narrow * scale).toInt()), tall) })
+        }
         // Only as far as it does not show.
         val fits = ((element.box.w * 1.02 - colon.width) / 4).toInt().coerceIn(wide * 85 / 100, wide)
         return set.copy(colon = colon, digits = set.digits.map { it.resized(fits, height) })
@@ -194,16 +256,16 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
     /** A screenshot only shows a few digits, so all glyphs are redrawn in a matching colour, size and style. */
     private fun glyphSet(element: TextElement): GlyphSet {
         val height = element.box.h.coerceIn(10, 220)
-        fun draw(text: String, cell: Int? = null, like: TextElement = element, tall: Int = height) = glyphs.render(text, tall, like, cell).also { glyph ->
+        fun draw(text: String, cell: Int? = null, like: TextElement = element, tall: Int = height, room: Int = 0) = glyphs.render(text, tall, like, cell, room).also { glyph ->
             // The same run of colours from top to bottom as in the picture.
             if (like.shades.isNotEmpty()) for (i in glyph.argb.indices) {
-                val shade = like.shades[i / glyph.width * like.shades.size / glyph.height]
+                val shade = like.shades[((i / glyph.width - room) * like.shades.size / tall).coerceIn(like.shades.indices)]
                 glyph.argb[i] = argbOf(glyph.argb[i].a, shade.r, shade.g, shade.b)
             }
         }
         fun digits(): List<RgbaImage> {
             val cell = (0..9).maxOf { draw(it.toString()).width }
-            return (0..9).map { draw(it.toString(), cell) }
+            return snug(element, (0..9).map { draw(it.toString(), cell) })
         }
         fun words(list: List<String>): List<RgbaImage> {
             val drawn = list.map { draw(it) }
@@ -221,9 +283,10 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             ComplicationKind.DISTANCE, ComplicationKind.MILES -> GlyphSet(digits(), colon = draw("."))
             ComplicationKind.SUNRISE, ComplicationKind.SUNSET -> GlyphSet(digits(), colon = draw(":"), noData = draw("--"))
             ComplicationKind.SECOND_TIME -> GlyphSet(digits(), colon = draw(":"))
-            ComplicationKind.DAY -> GlyphSet(digits())
-            ComplicationKind.BATTERY -> GlyphSet(digits(), unit = draw("%"))
-            ComplicationKind.TEMPERATURE -> GlyphSet(digits(), unit = draw("°"), minus = draw("-"), noData = draw("--"))
+            ComplicationKind.DAY, ComplicationKind.SECONDS, ComplicationKind.WEEK -> GlyphSet(digits())
+            ComplicationKind.DATE -> GlyphSet(emptyList(), parts = DatePattern(element.pattern).parts.map { part -> part.words.map { draw(it, room = height * 2 / 5 + 1) } })
+            ComplicationKind.BATTERY -> GlyphSet(digits(), unit = if (element.percent) draw("%") else null)
+            ComplicationKind.TEMPERATURE -> GlyphSet(digits(), unit = draw(element.degrees), minus = draw("-"), noData = draw("--"))
             else -> GlyphSet(digits(), noData = draw("--"))
         }
         if (!element.hasCaption) return set

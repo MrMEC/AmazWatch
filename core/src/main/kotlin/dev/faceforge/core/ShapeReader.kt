@@ -119,7 +119,7 @@ class ShapeReader(private val fonts: FontMatcher) {
 
     companion object {
         /** Adds what was read by shape to what text recognition [read]. Where both saw a value, the shape has the exact edges. */
-        fun join(read: List<TextHit>, shapes: List<TextHit>): List<TextHit> {
+        fun join(read: List<TextHit>, shapes: List<TextHit>, /** The icon beside a value, which text recognition may take for another character. */ icon: (Box) -> Box? = { null }): List<TextHit> {
             fun same(a: Box, b: Box): Boolean {
                 val w = minOf(a.x + a.w, b.x + b.w) - max(a.x, b.x)
                 val h = minOf(a.y + a.h, b.y + b.h) - max(a.y, b.y)
@@ -129,7 +129,8 @@ class ShapeReader(private val fonts: FontMatcher) {
             fun parts(hit: TextHit) = hit.words.ifEmpty { listOf(hit) }
             // A sign, or a character that the shapes missed, makes the read text the better one.
             val good = shapes.filter { shape ->
-                read.flatMap(::parts).none { same(it.box, shape.box) && (size(it.text) > size(shape.text) || it.text.any { c -> c in "%°º˚" }) }
+                val mark = if (shape.text.length > 1 && shape.text.all { it.isDigit() }) icon(shape.box) else null
+                read.flatMap(::parts).none { same(it.box, shape.box) && !(mark != null && same(it.box, mark) && it.text.none { c -> c in "%°º˚" }) && (size(it.text) > size(shape.text) || it.text.any { c -> c in "%°º˚" }) }
             }
             val left = read.flatMap { hit ->
                 if (good.none { same(it.box, hit.box) }) listOf(hit) else parts(hit).filter { part -> good.none { same(it.box, part.box) } }

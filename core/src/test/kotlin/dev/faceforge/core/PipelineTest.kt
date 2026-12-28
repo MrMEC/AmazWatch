@@ -22,18 +22,18 @@ class PipelineTest {
 
     private val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "fonts/build.py").exists() }
 
-    private val awt = GlyphRenderer { text, height, element, cell ->
+    private val awt = GlyphRenderer { text, height, element, cell, room ->
         val font = Font(if (element.font == FontStyle.MONO) Font.MONOSPACED else Font.SANS_SERIF, Font.BOLD, (height * 1.3).toInt())
         val probe = BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics().apply { this.font = font }
         val w = cell ?: probe.fontMetrics.stringWidth(text).coerceAtLeast(1)
-        val image = BufferedImage(w, height, BufferedImage.TYPE_INT_ARGB)
+        val image = BufferedImage(w, height + 2 * room, BufferedImage.TYPE_INT_ARGB)
         image.createGraphics().apply {
             setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
             this.font = font
             this.color = Color(element.color)
-            drawString(text, (w - fontMetrics.stringWidth(text)) / 2, height * 97 / 100)
+            drawString(text, (w - fontMetrics.stringWidth(text)) / 2, room + height * 97 / 100)
         }
-        RgbaImage(w, height, image.getRGB(0, 0, w, height, null, 0, w))
+        RgbaImage(w, height + 2 * room, image.getRGB(0, 0, w, height + 2 * room, null, 0, w))
     }
 
     private fun dial(hour: Int, minute: Int, second: Int, drawHands: Boolean = true): RgbaImage {
@@ -171,8 +171,8 @@ class PipelineTest {
     @Test fun doesNotTakeAnHourOnTheDialForTheDay() {
         fun word(text: String, x: Int, y: Int, w: Int, h: Int) = TextHit(text, Box(x, y, w, h))
         val hits = listOf(TextHit("10 L", Box(50, 117, 80, 40), listOf(word("10", 50, 117, 50, 40), word("L", 110, 117, 20, 40))), word("MON, FEB 17", 282, 225, 108, 14))
-        val day = TextClassifier.classify(hits, spec).single { it.kind == ComplicationKind.DAY }
-        assertEquals("17", day.text)
+        val date = TextClassifier.classify(hits, spec).single()
+        assertEquals(ComplicationKind.DATE to "^EEE, MMM d", date.kind to date.pattern)
     }
 
     @Test fun seesNoProgressBarsInAFigure() {
@@ -715,8 +715,98 @@ class PipelineTest {
             WatchfaceProjectGenerator(spec).writeProject(layout, assets, 7_000_000, dir)
             val script = dir.walk().first { it.name == "index.js" && it.parentFile.name == "watchface" }.readText()
             assertEquals(if (half == inside) 2 else 1, Regex("am_x").findAll(script).count())
-            assertEquals(half == inside, "narrowHalf]" in script)
+            assertEquals(half == inside, "narrow_half]" in script)
         }
+    }
+
+    @Test fun readsWrittenDates() {
+        fun read(line: String) = DatePattern.read(line)?.pattern?.text
+        assertEquals("EEEE, MMMM d", read("Monday, October 17"))
+        assertEquals("EEEE, MMMM d", read("Monclay,October17"))
+        assertEquals("EEE d MMM", read("Tue 5 May"))
+        assertEquals("^EEE, MMM dd", read("MON, FEB 07"))
+        assertEquals("d MMMM yyyy", read("17 October 2022"))
+        assertEquals("EEEE", read("Wednesday"))
+        for (other in listOf("10:09", "865 KCAL", "50", "PM", "Monday run", "17 38")) assertEquals(null, read(other))
+        assertEquals(false, DatePattern.read("FRI 25 DEC")!!.isWritten)
+        for (pattern in DatePattern.CHOICES) assertEquals(pattern, read(DatePattern(pattern).write(java.time.LocalDate.of(2026, 9, 16))))
+        val (sundays, mondays) = DatePattern.read("Monday, October 17")!!.weeks()
+        assertTrue(43 in sundays && 42 in mondays && 43 !in mondays)
+    }
+
+    @Test fun tellsValuesByTheirIconsAndPlace() {
+        fun word(text: String, x: Int, y: Int, w: Int, h: Int) = TextHit(text, Box(x, y, w, h))
+        val icons = mapOf(141 to IconKind.WATCH, 295 to IconKind.PHONE, 262 to IconKind.FLAME, 370 to IconKind.CALENDAR)
+        val hits = listOf(
+            word("50", 141, 89, 32, 20), word("50", 295, 89, 33, 20), word("Monday, October 17", 98, 125, 272, 28), word("10:09", 78, 164, 314, 91), word("PM", 32, 232, 34, 19),
+            word("38", 400, 233, 26, 19), word("2567", 54, 320, 56, 19), word("22°C", 155, 320, 55, 18), word("865", 262, 320, 43, 19), word("43", 370, 320, 28, 19),
+        )
+        val found = TextClassifier.classify(hits, spec, ClockFinder.Found(Box(78, 164, 314, 91), 0.95f)) { box -> icons[box.x]?.let { IconFinder.Icon(it, Box(if (it == IconKind.WATCH) box.x + 37 else box.x, box.y, 14, 20), it == IconKind.WATCH) } }
+        assertEquals(
+            setOf(null, ComplicationKind.BATTERY, ComplicationKind.DATE, ComplicationKind.AM_PM, ComplicationKind.SECONDS, ComplicationKind.STEPS, ComplicationKind.TEMPERATURE, ComplicationKind.CALORIES, ComplicationKind.WEEK),
+            found.map { it.kind }.toSet(),
+        )
+        fun one(kind: ComplicationKind) = found.single { it.kind == kind }.let { it.fill(TextElement("x", it.kind, it.box, -1)) }
+        assertEquals(141, one(ComplicationKind.BATTERY).box.x)
+        assertEquals(Align.RIGHT to false, one(ComplicationKind.BATTERY).let { it.align to it.percent })
+        assertEquals("EEEE, MMMM d", one(ComplicationKind.DATE).pattern)
+        // An icon under the day belongs to something else.
+        val line = TextClassifier.classify(listOf(word("WED", 124, 328, 46, 19), word("28", 213, 322, 36, 31), word("FEB", 301, 327, 33, 20)), spec) { box -> if (box.x == 213) IconFinder.Icon(IconKind.BATTERY, Box(222, 360, 18, 32), false) else null }
+        assertEquals("28", line.single { it.kind == ComplicationKind.DAY }.text)
+        assertTrue(one(ComplicationKind.WEEK).weekFromSunday && one(ComplicationKind.TEMPERATURE).unitLetter)
+    }
+
+    @Test fun knowsIcons() {
+        // A drop with a hole, a round watch between two straps, and a phone.
+        fun draw(shape: java.awt.Graphics2D.() -> Unit): RgbaImage {
+            val image = BufferedImage(466, 466, BufferedImage.TYPE_INT_ARGB)
+            image.createGraphics().apply {
+                setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+                color = Color.BLACK; fillRect(0, 0, 466, 466); color = Color(0x40, 0xA0, 0xF0); shape()
+            }
+            return RgbaImage(466, 466, image.getRGB(0, 0, 466, 466, null, 0, 466))
+        }
+        val watch = draw { fillRect(205, 100, 14, 6); fillRect(205, 118, 14, 6); fillOval(202, 103, 19, 19); color = Color.BLACK; fillOval(205, 106, 13, 13) }
+        val phone = draw { fillRoundRect(204, 100, 16, 24, 4, 4); color = Color.BLACK; fillRect(206, 103, 12, 16) }
+        val value = Box(165, 102, 32, 20)
+        assertEquals(IconKind.WATCH to true, IconFinder.beside(watch, value)?.let { it.kind to it.aside })
+        assertEquals(IconKind.PHONE, IconFinder.beside(phone, value)?.kind)
+        assertEquals(null, IconFinder.beside(draw { }, value))
+    }
+
+    @Test fun keepsAWrittenDateTogether() {
+        val date = TextElement("date", ComplicationKind.DATE, Box(98, 125, 272, 22), -1, found = Box(98, 125, 272, 22), read = "Monday, October 17")
+        val time = TextElement("time", null, Box(78, 164, 314, 91), -1, leadingZero = false)
+        val seconds = TextElement("seconds", ComplicationKind.SECONDS, Box(400, 233, 26, 19), -1)
+        val layout = WatchfaceLayout("Date", texts = listOf(date, time, seconds, TextElement("week", ComplicationKind.WEEK, Box(370, 320, 28, 19), -1)))
+        val shot = RgbaImage(466, 466, IntArray(466 * 466) { RgbaImage.BLACK })
+        for (y in 147..153) for (x in 160..163) shot[x, y] = -1 // the tail of a "y"
+        for (y in 130..147) for (x in 160..163) shot[x, y] = -1
+        val assets = FaceBuilder(spec, awt).build(shot, layout, false, -1)
+        assertTrue((140..160).all { y -> (150..170).all { x -> assets.background[x, y].g < 20 } })
+        val shown = PreviewRenderer.text(date, assets)!!
+        assertTrue(kotlin.math.abs(shown.x + shown.frames.first().width / 2 - date.box.centerX) <= 1)
+        assertEquals(listOf(7, 12, 31), assets.glyphs.getValue("date").parts.map { it.size })
+        // However wide its font, the time stays clear of what is beside it.
+        val tight = layout.copy(texts = layout.texts.map { if (it.id == "seconds") it.copy(box = it.box.copy(x = 340)) else it })
+        val fitted = FaceBuilder(spec, awt).build(shot, tight.copy(texts = tight.texts.map { if (it.kind == null) it.copy(box = Box(130, 164, 200, 91)) else it }), false, -1).glyphs.getValue("time")
+        assertTrue(fitted.digits.first().width * 4 + fitted.colon!!.width <= 220)
+        // With one digit less, the time gets shorter on both sides, and the seconds follow it.
+        fun at(hour: Int) = PreviewRenderer.text(seconds, assets, hour, layout = layout)!!.x
+        assertTrue(at(9) < at(10))
+        val dir = File(out, "date")
+        WatchfaceProjectGenerator(spec).writeProject(layout, assets, 7_000_000, dir)
+        val script = dir.walk().first { it.name == "index.js" && it.parentFile.name == "watchface" }.readText()
+        assertTrue("narrow_seconds]" in script && "dateWrite" in script && "getUTCFullYear" in script)
+        assertTrue(script.lines().none { it.trim().startsWith("[") || it.trim().startsWith("(") })
+    }
+
+    @Test fun givesTheWholeFaceOneFont() {
+        val texts = listOf(TextElement("time", null, Box(0, 0, 90, 30), -1, typeface = "A@400"), TextElement("steps", ComplicationKind.STEPS, Box(0, 0, 90, 30), -1, typeface = "B@700", caption = "STEPS", captionStyle = CaptionStyle(typeface = "C@400")))
+        val layout = WatchfaceLayout("Font", texts = texts)
+        assertEquals(null, layout.commonFont)
+        assertEquals("D@400" to FontStyle.SANS, layout.inFont("D@400", null).commonFont)
+        assertEquals(null to FontStyle.MONO, layout.inFont(null, FontStyle.MONO).commonFont)
     }
 
     @Test fun marksDoNotGlowIntoTheFilledArea() {
