@@ -261,16 +261,6 @@
    "size": 370865
   },
   {
-   "id": "maximusprimeforever-glyphmatrix2",
-   "name": "Glyph Matrix",
-   "author": "MaximusPrimeForever",
-   "license": "GPL-3.0",
-   "version": "1.1.0",
-   "source": "https://github.com/MaximusPrimeForever/AmazfitWatchFaces/tree/258a9ebf8652518abe8c5cea8d08ab2b83cb93f6/GlyphMatrix2",
-   "sha256": "383c0a0aa4f622c384004a7c18d7dcb0f2e361cba7d5ad58bd8675ea49f5eb85",
-   "size": 370734
-  },
-  {
    "id": "novvember-glyph-matrix-2",
    "name": "Glyph Matrix 2",
    "author": "novvember",
@@ -313,7 +303,7 @@
   {
    "id": "dtsd-zepp-hands7",
    "name": "Hands8",
-   "author": "dtsd",
+   "author": "dtsd, after novvember",
    "license": "GPL-3.0",
    "version": "3.0.1",
    "source": "https://github.com/dtsd/zepp_hands7/tree/12f3bb4e4873e575c8ef5fd3b2e9cf9c082221a2",

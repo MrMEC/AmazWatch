@@ -129,19 +129,9 @@
   {
     "repo": "dtsd/zepp_hands7",
     "commit": "12f3bb4e4873e575c8ef5fd3b2e9cf9c082221a2",
-    "author": "dtsd",
+    "author": "dtsd, after novvember",
     "license": "GPL-3.0",
     "faces": ".",
-    "previews": [
-      "preview.png"
-    ]
-  },
-  {
-    "repo": "MaximusPrimeForever/AmazfitWatchFaces",
-    "commit": "258a9ebf8652518abe8c5cea8d08ab2b83cb93f6",
-    "author": "MaximusPrimeForever",
-    "license": "GPL-3.0",
-    "faces": "GlyphMatrix2",
     "previews": [
       "preview.png"
     ]
