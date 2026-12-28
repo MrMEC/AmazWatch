@@ -8,6 +8,21 @@ import kotlin.math.min
  * the word. This moves the edges to where the letters really start and end.
  */
 object TextBoxSnapper {
+    /** A line in small letters is as high as its first character, which is a capital or a digit. What hangs below the line does not count. */
+    fun snapLine(image: RgbaImage, box: Box): Box {
+        val color = ColorPicker.textColor(image, box)
+        fun ink(x: Int, y: Int) = image.contains(x, y) && colorDistance(image[x, y], color) < 110
+        val rows = max(0, box.y - box.h / 5)..min(image.height - 1, box.y + box.h + box.h / 5)
+        fun column(x: Int) = rows.any { ink(x, it) }
+        val reach = max(3, box.h / 4)
+        val left = (box.x - reach..box.x + box.w).firstOrNull(::column) ?: return box
+        val right = (box.x + box.w + reach downTo left).firstOrNull(::column) ?: return box
+        val end = (left..right).firstOrNull { !column(it) } ?: return box
+        val tall = rows.filter { y -> (left until end).any { ink(it, y) } }
+        val height = tall.last() - tall.first() + 1
+        return if (height < box.h / 2) box else Box(left, tall.first(), right - left + 1, height)
+    }
+
     fun snap(image: RgbaImage, box: Box, others: List<Box> = emptyList()): Box {
         val top = box.y.coerceIn(0, image.height - 1)
         val bottom = min(box.y + box.h, image.height)

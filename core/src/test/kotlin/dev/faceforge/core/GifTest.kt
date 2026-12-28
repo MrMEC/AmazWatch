@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 
 class GifTest {
     private val spec = DeviceSpec.GTR_4
-    private val glyphs = GlyphRenderer { _, height, element, cell -> RgbaImage(cell ?: 20, height).also { it.argb.fill(element.color) } }
+    private val glyphs = GlyphRenderer { _, height, element, cell, room -> RgbaImage(cell ?: 20, height + 2 * room).also { it.argb.fill(element.color) } }
 
     /** Written by Java's own GIF writer. */
     private fun gif(pictures: List<BufferedImage>, delay: Int, after: String = "none", interlaced: Boolean = false): ByteArray {

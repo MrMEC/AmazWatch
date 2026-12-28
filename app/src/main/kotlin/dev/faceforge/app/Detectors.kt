@@ -19,6 +19,7 @@ import dev.faceforge.core.FigureHandFinder
 import dev.faceforge.core.FontStyle
 import dev.faceforge.core.HandDetector
 import dev.faceforge.core.HandPose
+import dev.faceforge.core.IconFinder
 import dev.faceforge.core.RgbaImage
 import dev.faceforge.core.ShapeReader
 import dev.faceforge.core.TextBoxSnapper
@@ -61,14 +62,16 @@ class OnDeviceDetector(private val spec: DeviceSpec, private val fonts: Fonts) :
             recognizer.close()
         }
         val shapes = fonts.read(image)
-        val hits = ShapeReader.join(read, shapes)
+        val icons = HashMap<Box, IconFinder.Icon?>()
+        fun icon(box: Box) = icons.getOrPut(box) { IconFinder.beside(image, box, shapes.filter { it.text.length > 1 }.map { it.box }) }
+        val hits = ShapeReader.join(read, shapes) { icon(it)?.box }
         Log.i("AmazWatch", "Read: " + read.joinToString { it.text } + "; by shape: " + shapes.joinToString { it.text } + "; joined: " + hits.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" })
         return withContext(Dispatchers.Default) {
             val clock = ClockFinder.find(image)
-            val guesses = TextClassifier.classify(hits, spec, clock)
+            val guesses = TextClassifier.classify(hits, spec, clock, ::icon)
             val texts = guesses.map { guess ->
-                val box = if (guess.exact) guess.box else TextBoxSnapper.snap(image, guess.box, guesses.map { it.box })
-                TextElement(
+                val box = if (guess.exact) guess.box else if (guess.kind == ComplicationKind.DATE) TextBoxSnapper.snapLine(image, guess.box) else TextBoxSnapper.snap(image, guess.box, guesses.map { it.box })
+                guess.fill(TextElement(
                     id = idFor(guess.kind),
                     kind = guess.kind,
                     box = box,
@@ -77,11 +80,11 @@ class OnDeviceDetector(private val spec: DeviceSpec, private val fonts: Fonts) :
                     confidence = guess.confidence,
                     read = guess.text,
                     shades = ColorPicker.shades(image, box),
-                    zone = guess.zone,
                     fahrenheit = prefersFahrenheit(),
+                    weekFromSunday = weekStartsOnSunday(),
                     // Lined up with its caption: a longer value then grows to the right.
                     align = if (guess.kind != null && hits.any { abs(it.box.x - box.x) <= 3 && abs(it.box.centerY - box.centerY) in box.h * 2 / 3..box.h * 2 && it.box.w != box.w }) Align.LEFT else Align.CENTER,
-                )
+                ))
             }
             val captions = texts.mapNotNull { text -> TextClassifier.captionBehind(text.kind, text.box, hits)?.let { (word, at) -> text.id to (word to TextBoxSnapper.snap(image, at, texts.map { it.box })) } }.toMap()
             val boxes = texts.map { it.box } + captions.values.map { it.second }
@@ -226,7 +229,8 @@ class VisionModelDetector(private val apiKey: String, private val spec: DeviceSp
 
             Rules:
             - kind is one of TIME, BATTERY, STEPS, HEART_RATE, CALORIES, TEMPERATURE, DAY, MONTH, WEEKDAY,
-              AM_PM, DISTANCE (kilometers), MILES, SUNRISE, SUNSET, SECOND_TIME (the time in another place).
+              AM_PM, DISTANCE (kilometers), MILES, SUNRISE, SUNSET, SECOND_TIME (the time in another place),
+              SECONDS, WEEK (the number of the week), DATE (a weekday, month or day written out on one line).
               Use nearby icons to tell bare numbers apart. Use each kind at most once.
             - TIME covers hours and minutes together, without seconds or AM/PM.
             - box must hug the glyphs tightly and must not include icons or labels.
@@ -242,4 +246,7 @@ class VisionModelDetector(private val apiKey: String, private val spec: DeviceSp
 fun idFor(kind: ComplicationKind?): String = kind?.name?.lowercase() ?: "time"
 
 /** Where the phone's region measures temperatures in Fahrenheit. */
+/** In the US, Canada and Japan among others, unlike in Europe. */
+fun weekStartsOnSunday(): Boolean = java.time.temporal.WeekFields.of(java.util.Locale.getDefault()).firstDayOfWeek == java.time.DayOfWeek.SUNDAY
+
 fun prefersFahrenheit(): Boolean = java.util.Locale.getDefault().country in setOf("US", "PR", "GU", "VI", "AS", "MP", "BS", "BZ", "KY", "PW", "FM", "MH", "LR")

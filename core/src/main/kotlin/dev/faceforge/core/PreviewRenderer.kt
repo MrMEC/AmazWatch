@@ -13,9 +13,6 @@ import kotlin.math.sin
 
 /** Draws the face the way the watch will, at Zepp's standard sample time of 10:09:36. */
 object PreviewRenderer {
-    /** A Friday in December, like the sample values of [ComplicationKind]. */
-    private val SAMPLE_DATE = LocalDate.of(2026, 12, 25)
-
     fun render(
         layout: WatchfaceLayout,
         assets: FaceAssets,
@@ -53,7 +50,7 @@ object PreviewRenderer {
     private val Motion.first get() = frames.first()
 
     /** The time or date, or a sample of any other value, in its place. */
-    fun text(element: TextElement, assets: FaceAssets, hour: Int? = null, minute: Int = 9, date: LocalDate = SAMPLE_DATE, /** Instead of the sample. */ value: String? = null, /** What moves with the time needs it. */ layout: WatchfaceLayout? = null): Motion? {
+    fun text(element: TextElement, assets: FaceAssets, hour: Int? = null, minute: Int = 9, date: LocalDate = TextElement.SAMPLE_DATE, /** Instead of the sample. */ value: String? = null, /** What moves with the time needs it. */ layout: WatchfaceLayout? = null): Motion? {
         val set = assets.glyphs[element.id] ?: return null
         val box = element.box
         /** Side by side. */
@@ -77,14 +74,19 @@ object PreviewRenderer {
                 val shift = if (layout == null || (hour ?: 9) > 9) 0 else ClockPlacement.shift(layout, assets, element)
                 Motion(listOf(word), element.startOf(word.width) + shift, box.centerY - word.height / 2, 0)
             }
+            ComplicationKind.DATE -> {
+                val line = row(DatePattern(element.pattern).parts.zip(set.parts) { part, words -> words[part.index(date)] }.ifEmpty { return null })
+                Motion(listOf(line), element.startOf(line.width), box.centerY - line.height / 2, 0)
+            }
             ComplicationKind.WEEKDAY, ComplicationKind.MONTH -> {
                 val word = set.words[if (element.kind == ComplicationKind.WEEKDAY) date.dayOfWeek.value - 1 else date.monthValue - 1]
                 Motion(listOf(word), element.startOf(word.width), box.centerY - word.height / 2, 0)
             }
             else -> {
-                val sample = if (element.kind == ComplicationKind.DAY) "%02d".format(java.util.Locale.ROOT, date.dayOfMonth) else value ?: element.sample.let { if (element.wholeNumber) it.substringBefore('.') else it }
+                val sample = if (element.kind == ComplicationKind.DAY) "%02d".format(java.util.Locale.ROOT, date.dayOfMonth) else if (element.kind == ComplicationKind.WEEK) "${DatePattern.week(date, element.weekFromSunday)}" else value ?: element.sample.let { if (element.wholeNumber) it.substringBefore('.') else it }
                 val shown = row(listOfNotNull(set.front) + sample.mapNotNull { c -> if (c.isDigit()) set.digits[c - '0'] else if (c in ".:") set.colon else null } + listOfNotNull(set.unit))
-                Motion(listOf(shown), element.startOf(shown.width), box.centerY - shown.height / 2, 0)
+                val shift = if (element.kind != ComplicationKind.SECONDS || layout == null || (hour ?: 9) > 9) 0 else ClockPlacement.shift(layout, assets, element)
+                Motion(listOf(shown), element.startOf(shown.width) + shift, box.centerY - shown.height / 2, 0)
             }
         }
     }

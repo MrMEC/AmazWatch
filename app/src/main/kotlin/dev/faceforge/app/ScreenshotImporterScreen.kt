@@ -110,6 +110,7 @@ import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.CaptionStyle
 import dev.faceforge.core.City
 import dev.faceforge.core.ComplicationKind
+import dev.faceforge.core.DatePattern
 import dev.faceforge.core.Clip
 import dev.faceforge.core.Cutout
 import dev.faceforge.core.FontStyle
@@ -266,7 +267,10 @@ private fun EditStep(state: FaceState, model: FaceViewModel) {
     val addPicture = picturePicker(model)
     LayoutCanvas(state, model)
     // Shown before anything is selected too, or the choice stays hidden until the clock is tapped.
-    if (state.selection == null) state.layout.texts.firstOrNull { it.kind == null }?.let { LeadingZeroSwitch(it, model) }
+    if (state.selection == null) {
+        FaceFont(state, model)
+        state.layout.texts.firstOrNull { it.kind == null }?.let { LeadingZeroSwitch(it, model) }
+    }
     SelectionPanel(state, model, addPicture)
     AddRow(state, model, addPicture)
     if (showLayers) LayerSheet(state, model) { showLayers = false }
@@ -748,6 +752,12 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
             if (element.kind == ComplicationKind.TEMPERATURE) ChipRow {
                 listOf("°F" to true, "°C" to false).forEach { (label, on) -> FilterChip(element.fahrenheit == on, { model.updateText(element.id) { it.copy(fahrenheit = on) } }, { Text(label) }) }
             }
+            if (element.kind == ComplicationKind.TEMPERATURE) LabelledSwitch("Show unit letter", element.unitLetter) { on -> model.updateText(element.id) { it.resized { t -> t.copy(unitLetter = on) } } }
+            if (element.kind == ComplicationKind.BATTERY) LabelledSwitch("Percent sign", element.percent) { on -> model.updateText(element.id) { it.resized { t -> t.copy(percent = on) } } }
+            if (element.kind == ComplicationKind.DATE) DateFormats(element, model)
+            if (element.kind == ComplicationKind.WEEK) ChipRow {
+                listOf("From Sunday" to true, "From Monday" to false).forEach { (label, on) -> FilterChip(element.weekFromSunday == on, { model.updateText(element.id) { it.copy(weekFromSunday = on) } }, { Text(label) }) }
+            }
             if (element.takesCaption) OutlinedTextField(
                 value = element.caption, onValueChange = { words -> model.updateText(element.id) { it.captioned(words) } }, label = { Text("Label") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
@@ -769,6 +779,8 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                 FontChips(model, element.typefaces, element.typeface, element.font) { name, font -> model.updateText(element.id) { it.copy(typeface = name, font = font ?: it.font) } }
                 Swatches(element.color) { color -> model.updateText(element.id) { it.copy(color = color, shades = emptyList()) } }
                 TextButton(onClick = { model.matchPicture(element.id) }) { Text("Match color and font") }
+                val same = element.typeface to if (element.typeface == null) element.font else FontStyle.SANS
+                if (state.layout.texts.size > 1) TextButton(onClick = { model.setFont(element.typeface, element.font) }, enabled = state.layout.commonFont != same) { Text("Use font for whole face") }
             }
         }
         is Selection.Bar -> {
@@ -867,7 +879,9 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
 
 /** The closest downloaded fonts, then the phone's own. */
 @Composable
-private fun FontChips(model: FaceViewModel, typefaces: List<String>, typeface: String?, font: FontStyle, onPick: (String?, FontStyle?) -> Unit) {
+private fun FontChips(
+    model: FaceViewModel, typefaces: List<String>, typeface: String?, font: FontStyle?, first: (@Composable () -> Unit)? = null, onPick: (String?, FontStyle?) -> Unit,
+) {
     val own by model.fonts.own.collectAsStateWithLifecycle()
     val hidden by model.preferences.hiddenFonts.collectAsStateWithLifecycle()
     val pick by rememberUpdatedState(onPick)
@@ -876,6 +890,7 @@ private fun FontChips(model: FaceViewModel, typefaces: List<String>, typeface: S
         problem?.let(model::warn)
     }
     ChipRow {
+        first?.invoke()
         // What looks like the picture comes first.
         val offered = typefaces + (own + WATCH_FONTS).filter { it !in hidden }
         (if (typeface == null || typeface in offered) offered else listOf(typeface) + offered).distinct()
@@ -1062,6 +1077,33 @@ private fun ShowWith(state: FaceState, value: String?, onPick: (String?) -> Unit
         FilterChip(chosen == null, { onPick(null) }, { Text("Always") })
         values.forEach { v -> FilterChip(chosen == v, { onPick(v.id) }, { Text(v.label) }) }
     }
+}
+
+/** One font for everything on the face. */
+@Composable
+private fun FaceFont(state: FaceState, model: FaceViewModel) {
+    val texts = state.layout.texts.ifEmpty { return }
+    val matched = texts.any { it.typefaces.isNotEmpty() }
+    val asPicture = matched && texts.all { it.typeface == (it.typefaces.firstOrNull() ?: it.typeface) }
+    val (typeface, font) = (if (asPicture) null else state.layout.commonFont) ?: (null to null)
+    Text("Font for whole face", style = MaterialTheme.typography.titleMedium)
+    FontChips(model, texts.first().typefaces, typeface, font, first = if (matched) ({ FilterChip(asPicture, model::matchFonts, { Text("As in picture") }) }) else null) { name, phone -> model.setFont(name, phone) }
+}
+
+/** Written as today would be. */
+@Composable
+private fun DateFormats(element: TextElement, model: FaceViewModel) {
+    val pattern = DatePattern(element.pattern)
+    fun change(to: String) = model.updateText(element.id) { it.resized { t -> t.copy(pattern = to) } }
+    val today = remember { java.time.LocalDate.now() }
+    // In a fixed order, so chips stay put while choosing. The one of the picture comes first when it is another.
+    val found = remember(element.id) { pattern.inCapitals(false).text }
+    ChipRow {
+        (listOf(found).filter { it !in DatePattern.CHOICES } + DatePattern.CHOICES).map { DatePattern(it).inCapitals(pattern.capitals) }.forEach { choice ->
+            FilterChip(choice.text == pattern.text, { change(choice.text) }, { Text(choice.write(today)) })
+        }
+    }
+    LabelledSwitch("Capitals", pattern.capitals) { on -> change(pattern.inCapitals(on).text) }
 }
 
 @Composable
