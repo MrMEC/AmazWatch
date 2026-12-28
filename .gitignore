@@ -8,3 +8,4 @@ local.properties
 .env
 *.apk
 fonts/cache/
+__pycache__/
