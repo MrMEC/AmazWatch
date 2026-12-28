@@ -717,7 +717,7 @@ if PART == "live":
     for _ in range(3): down()
     tap("Remove from My Faces" if find("Remove from My Faces") else "Add to My Faces"); time.sleep(1)
     if "Add to My Faces" in texts(): tap("Add to My Faces")
-    sh("shell", "am", "force-stop", P); start(); tap("My Faces"); time.sleep(1); tap("My face"); check(wait("Fast forward", 60), "a saved face runs too"); time.sleep(1); try_preview("item")
+    sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Fast forward", 60), "a saved face runs too"); time.sleep(1); try_preview("item")
     back(); tap("Gallery"); time.sleep(4); first = [t for t in texts() if t in known][0]; tap(first); check(wait("Install over Bluetooth", 60), "gallery face opens"); shot("gallery-face"); check("Fast forward" not in texts(), "a gallery face stays a picture")
 if PART == "livepanel":
     set_clock(); panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
@@ -1073,7 +1073,7 @@ if PART in ("stack", "bands", "slant", "dial"):
     sh("shell", "input", "swipe", "15", "1700", "15", "1100", "400"); time.sleep(2); shot("options"); tap("\u2192")
     to_build(); shot("install"); names, script = package(PART)
     # Fetching the face put it into My Faces.
-    time.sleep(10); sh("shell", "am", "force-stop", P); start(); tap("My Faces"); time.sleep(1); tap("My face"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
+    time.sleep(10); sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
     tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("reopened-preview")
 if PART == "reads":
     sys.path.insert(0, "ci"); import faces
