@@ -14,6 +14,7 @@ import dev.faceforge.core.Box
 import dev.faceforge.core.ClockFinder
 import dev.faceforge.core.ColorPicker
 import dev.faceforge.core.ComplicationKind
+import dev.faceforge.core.CurvedText
 import dev.faceforge.core.DeviceSpec
 import dev.faceforge.core.FigureHandFinder
 import dev.faceforge.core.FontStyle
@@ -26,6 +27,8 @@ import dev.faceforge.core.TextBoxSnapper
 import dev.faceforge.core.TextClassifier
 import dev.faceforge.core.TextElement
 import dev.faceforge.core.TextHit
+import dev.faceforge.core.placesOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -36,12 +39,25 @@ import java.net.URL
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.abs
+import kotlin.math.max
 
 data class Detection(
     val texts: List<TextElement>, val hands: AnalogHands?,
     /** Words that belong to a text, by its id. */
     val captions: Map<String, Pair<String, Box>> = emptyMap(),
+    /** Values that run along a circle. */
+    val curved: List<TextElement> = emptyList(),
 )
+
+/** One part of the detection that fails must not take the others with it. */
+inline fun <T> safely(what: String, otherwise: T, find: () -> T): T = try {
+    find()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    Log.w("AmazWatch", "Could not look for $what", e)
+    otherwise
+}
 
 fun interface FaceDetector {
     suspend fun detect(image: RgbaImage): Detection
@@ -52,12 +68,26 @@ class OnDeviceDetector(private val spec: DeviceSpec, private val fonts: Fonts) :
     override suspend fun detect(image: RgbaImage): Detection {
         val bitmap = image.toBitmap()
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val read = try {
+        val sheets = withContext(Dispatchers.Default) { safely("curved text", emptyList()) { CurvedText.sheets(image, spec.center, spec.center) } }
+        val (read, curvedHits, sideways) = try {
+            val curvedHits = sheets.map { it to recognizer.read(it.image.toBitmap(), Box(0, 0, it.image.width, it.image.height), 3) }
+            val sideways = listOf(90, 270).flatMap { turned ->
+                val upright = CurvedText.sideways(image, turned)
+                recognizer.read(upright.toBitmap(), Box(0, 0, upright.width, upright.height), 2).flatMap { it.words.ifEmpty { listOf(it) } }
+                    .filter { it.text.trim().uppercase() in listOf("AM", "PM") }.map { hit ->
+                        val at = TextBoxSnapper.snap(upright, hit.box)
+                        TextElement(
+                            idFor(ComplicationKind.AM_PM), ComplicationKind.AM_PM, CurvedText.fromSideways(at, turned, image), ColorPicker.textColor(upright, at),
+                            confidence = 0.8f, read = hit.text.trim().uppercase(), turned = turned,
+                        )
+                    }
+            }
             // Once as a whole, then closer up in overlapping parts, because small values are easily missed.
             val part = image.width * 3 / 5
             val far = image.width - part
-            recognizer.read(bitmap, Box(0, 0, image.width, image.height), 2) +
+            val read = recognizer.read(bitmap, Box(0, 0, image.width, image.height), 2) +
                 listOf(0 to 0, far to 0, 0 to far, far to far).flatMap { (x, y) -> recognizer.read(bitmap, Box(x, y, part, part), 4) }
+            Triple(read, curvedHits, sideways)
         } finally {
             recognizer.close()
         }
@@ -69,8 +99,8 @@ class OnDeviceDetector(private val spec: DeviceSpec, private val fonts: Fonts) :
         return withContext(Dispatchers.Default) {
             val clock = ClockFinder.find(image)
             val guesses = TextClassifier.classify(hits, spec, clock, ::icon)
-            val texts = guesses.map { guess ->
-                val box = if (guess.exact) guess.box else if (guess.kind == ComplicationKind.DATE) TextBoxSnapper.snapLine(image, guess.box) else TextBoxSnapper.snap(image, guess.box, guesses.map { it.box })
+            val upright = guesses.map { guess ->
+                val box = if (guess.exact) guess.box else if (guess.kind == ComplicationKind.DATE) TextBoxSnapper.snapLine(image, guess.box) else TextBoxSnapper.snap(image, guess.box, guesses.map { it.box } + guesses.mapNotNull { it.icon?.box })
                 guess.fill(TextElement(
                     id = idFor(guess.kind),
                     kind = guess.kind,
@@ -86,12 +116,21 @@ class OnDeviceDetector(private val spec: DeviceSpec, private val fonts: Fonts) :
                     align = if (guess.kind != null && hits.any { abs(it.box.x - box.x) <= 3 && abs(it.box.centerY - box.centerY) in box.h * 2 / 3..box.h * 2 && it.box.w != box.w }) Align.LEFT else Align.CENTER,
                 ))
             }
+            // A word on its side only says which half of the day it is when there is a digital time.
+            val texts = upright + sideways.take(if (upright.any { it.hasHours } && upright.none { it.kind == ComplicationKind.AM_PM }) 1 else 0)
             val captions = texts.mapNotNull { text -> TextClassifier.captionBehind(text.kind, text.box, hits)?.let { (word, at) -> text.id to (word to TextBoxSnapper.snap(image, at, texts.map { it.box })) } }.toMap()
-            val boxes = texts.map { it.box } + captions.values.map { it.second }
-            Detection(texts, FigureHandFinder.find(image, spec.center, spec.center, boxes) ?: HandDetector.detect(image, spec.center, spec.center, boxes), captions)
+            val boxes = placesOf(texts) + captions.values.map { it.second }
+            val hands = safely("hands", null) { FigureHandFinder.find(image, spec.center, spec.center, boxes) ?: HandDetector.detect(image, spec.center, spec.center, boxes) }
+            val curved = safely("curved text", emptyList()) {
+                CurvedText.find(image, curvedHits, TextElement("", null, Box(0, 0, 1, 1), 0, fahrenheit = prefersFahrenheit(), weekFromSunday = weekStartsOnSunday()))
+            }
+            Detection(texts, hands, captions, curved)
         }
     }
 }
+
+/** Text turned by more degrees is not read where it is. */
+private const val SLANTED = 12f
 
 /** Reads one [area] of the picture, enlarged [zoom] times. */
 private suspend fun TextRecognizer.read(picture: Bitmap, area: Box, zoom: Int): List<TextHit> {
@@ -103,8 +142,9 @@ private suspend fun TextRecognizer.read(picture: Bitmap, area: Box, zoom: Int): 
     }
     return result.textBlocks.flatMap { it.lines }.mapNotNull { line ->
         fun hit(text: String, at: Rect, words: List<TextHit> = emptyList()) =
-            TextHit(text, Box(area.x + at.left / zoom, area.y + at.top / zoom, at.width() / zoom, at.height() / zoom), words)
+            TextHit(text, Box(area.x + at.left / zoom, area.y + at.top / zoom, max(1, at.width() / zoom), max(1, at.height() / zoom)), words)
         val at = line.boundingBox ?: return@mapNotNull null
+        if (abs(line.angle) > SLANTED) return@mapNotNull null // it runs along a circle, or on its side
         // Text at the edge of a part is cut off. Another part has all of it.
         fun cut(start: Int, end: Int, from: Int, size: Int, whole: Int) = (from > 0 && start < 3 * zoom) || (from + size < whole && end > (size - 3) * zoom)
         if (cut(at.left, at.right, area.x, area.w, picture.width) || cut(at.top, at.bottom, area.y, area.h, picture.height)) return@mapNotNull null
@@ -228,7 +268,7 @@ class VisionModelDetector(private val apiKey: String, private val spec: DeviceSp
             }
 
             Rules:
-            - kind is one of TIME, BATTERY, STEPS, HEART_RATE, CALORIES, TEMPERATURE, DAY, MONTH, WEEKDAY,
+            - kind is one of TIME, HOUR and MINUTE (when these stand apart, instead of TIME), BATTERY, STEPS, HEART_RATE, CALORIES, TEMPERATURE, HIGH and LOW (today's highest and lowest temperature), DAY, MONTH, WEEKDAY,
               AM_PM, DISTANCE (kilometers), MILES, SUNRISE, SUNSET, SECOND_TIME (the time in another place),
               SECONDS, WEEK (the number of the week), DATE (a weekday, month or day written out on one line).
               Use nearby icons to tell bare numbers apart. Use each kind at most once.

@@ -18,8 +18,8 @@ import kotlin.math.sin
  * 3. Pick the hour/minute pair that best obeys clock maths: the hour hand's position between two
  *    hour marks must agree with where the minute hand points.
  *
- * Works best on a clean dial. Busy textures and sub-dials can fool it, so the editor lets the
- * user correct every value.
+ * A busy dial with sub-dials hides hands from that, so straight bars that point away from the center are looked for
+ * first, see [bars]. The editor lets the user correct every value.
  */
 object HandDetector {
     private const val STEPS = 720            // half-degree resolution
@@ -29,11 +29,21 @@ object HandDetector {
     private const val EDGE = 2               // soft edges of letters reach just outside their box
     private const val MAX_CLOCK_ERROR = 40.0 // minute-hand degrees; = 3.3 degrees of hour-hand error
 
+    private const val NEAREST = 18           // where a bar may begin, from the center
+    private const val LATEST = 75
+    private const val SHORTEST = 42
+    private const val WIDEST = 20
+    private const val ALIKE = 70
+    private const val EDGED = 80
+
     private class Candidate(val angle: Double, val length: Int, val halfWidth: Int)
 
     fun detect(image: RgbaImage, cx: Int, cy: Int, ignore: List<Box> = emptyList()): AnalogHands? {
         // A digital clock across the middle leaves no place for hands.
-        if (ignore.any { it.w > image.width * 0.3 && cx in it.x until it.x + it.w && cy in it.y until it.y + it.h }) return null
+        if (ignore.any { max(it.w, it.h) > image.width * 0.3 && cx in it.x until it.x + it.w && cy in it.y until it.y + it.h }) return null
+        // Hands stand out from the dial: they are light on a dark one. The other way round, the dial inside of an outline would pass for a hand.
+        val dark = (0 until STEPS step 4).flatMap { a -> (60..180 step 20).map { light(at(image, cx, cy, it.toDouble(), a * 360.0 / STEPS)) } }.sorted().let { it[it.size / 2] < 110 }
+        (bars(image, cx, cy, dark) ?: bars(image, cx, cy, !dark))?.let { return it }
         val outer = (min(image.width, image.height) / 2 * 0.95).toInt()
         val differs = Array(outer + 1) { BooleanArray(STEPS) }
         val covered = Array(outer + 1) { BooleanArray(STEPS) }
@@ -110,6 +120,98 @@ object HandDetector {
         return AnalogHands(cx, cy, pose(hour), pose(minute), second?.let { pose(it) })
     }
 
+    private fun light(color: Int) = maxOf(color.r, color.g, color.b)
+
+    /** A bar along a line from the center, solid or only an outline. [side] is how far its edges are from that line. */
+    private class Bar(val step: Int, val side: Int, val from: Int, val to: Int, val color: Int) {
+        val angle get() = step * 360.0 / STEPS
+        val run get() = to - from
+        /** The outline of a wide hand is seen from more angles than the dial between its edges, but for a shorter part. */
+        val size get() = run * (1 + side / 20.0)
+    }
+
+    /**
+     * Hands as bars of one colour whose two edges run alongside a line from the center. Numerals, ticks and arcs have no
+     * such edges, or short ones. Only a pair that shows a possible time counts.
+     */
+    private fun bars(image: RgbaImage, cx: Int, cy: Int, lighter: Boolean): AnalogHands? {
+        val outer = (min(image.width, image.height) / 2 * 0.97).toInt()
+        val found = (0 until STEPS).toList().parallelStream().map { bar(image, cx, cy, it, outer, lighter) }.toList().filterNotNull()
+        // Neighbouring angles see the same hand. The middle of those that see nearly all of it is where it points.
+        val kept = mutableListOf<Bar>()
+        for (best in found.sortedByDescending { it.size }) {
+            if (kept.any { angleGap(it.angle, best.angle) < 10 }) continue
+            val alike = found.filter { angleGap(it.angle, best.angle) < 5 && it.size >= best.size * 0.9 && abs(it.side - best.side) <= 2 }
+            val middle = alike.map { (it.step - best.step + STEPS / 2).mod(STEPS) - STEPS / 2 }.average().roundToInt()
+            kept += alike.minBy { abs((it.step - best.step + STEPS / 2).mod(STEPS) - STEPS / 2 - middle) }
+        }
+        val pairs = kept.flatMap { hour -> kept.map { hour to it } }.mapNotNull { (hour, minute) ->
+            val error = angleGap(hour.angle.mod(30.0) * 12, minute.angle)
+            if (hour === minute || hour.to > minute.to * 0.93 || minute.run < outer * 0.36 || error > MAX_CLOCK_ERROR / 2) return@mapNotNull null
+            Triple(hour, minute, hour.run + minute.run - error * 2 + (if (colorDistance(hour.color, minute.color) < 60) 40 else 0) - abs(hour.side - minute.side) * 3)
+        }
+        val (hour, minute) = pairs.maxByOrNull { it.third } ?: return null
+        val second = kept.filter { it !== hour && it !== minute && it.side <= 3 && it.side <= minute.side && it.to > hour.to && it.run > outer * 0.4 }.maxByOrNull { it.run }
+        val hub = hubOf(image, cx, cy, hour, minute)
+        fun pose(bar: Bar) = HandPose(bar.angle, bar.to, bar.side + 1, INNER / 2, from = if (bar === second) 0 else hub, outline = bar.color.takeIf { isHollow(image, cx, cy, bar) })
+        return AnalogHands(cx, cy, pose(hour), pose(minute), second?.let { pose(it) })
+    }
+
+    private fun bar(image: RgbaImage, cx: Int, cy: Int, step: Int, outer: Int, lighter: Boolean): Bar? {
+        val x = sin(step * 2 * PI / STEPS)
+        val y = -cos(step * 2 * PI / STEPS)
+        /** The colour [along] the line, and [aside] of it. */
+        fun at(along: Int, aside: Double): Int {
+            val px = (cx + along * x - aside * y).roundToInt().coerceIn(0, image.width - 1)
+            val py = (cy + along * y + aside * x).roundToInt().coerceIn(0, image.height - 1)
+            return image[px, py]
+        }
+        val all = mutableListOf<Bar>()
+        for (side in 0..WIDEST) {
+            var from = -1
+            var last = 0
+            var color = 0
+            var gap = 0
+            var seen = 0
+            fun end() { if (from >= 0 && last - from >= SHORTEST && seen >= (last - from) * 0.6) all += Bar(step, side, from, last, color) }
+            for (r in NEAREST..outer) {
+                val left = at(r, -side.toDouble())
+                val right = at(r, side.toDouble())
+                fun edge(own: Int, aside: Int) = colorDistance(at(r, aside.toDouble()), own) > EDGED && (light(own) > light(at(r, aside.toDouble()))) == lighter
+                val alike = colorDistance(left, right) < ALIKE && (from < 0 || colorDistance(left, color) < ALIKE)
+                val ink = alike && (3..5).any { edge(left, -(side + it)) } && (3..5).any { edge(right, side + it) }
+                if (ink) {
+                    if (from < 0) { if (r > LATEST) break; from = r; color = left }
+                    if ((light(left) > light(color)) == lighter) color = left // the strongest, not that of a blurred end
+                    last = r; gap = 0; seen++
+                    // Text of the same colour that touches the hand hides its edge, but does not end it.
+                } else if (from >= 0 && !alike && ++gap > MAX_GAP) { end(); from = -1; gap = 0; seen = 0 }
+            }
+            end()
+        }
+        // The dial that shows through an outline has edges too, just inside of the hand's own.
+        val longest = all.maxOfOrNull { it.run } ?: return null
+        val rim = all.filter { it.run > longest * 0.5 }.maxBy { it.side }.let { rim ->
+            // Something of the same colour that touches the hand hides a part of its edge.
+            val same = all.filter { it.side in rim.side - 6..rim.side && colorDistance(it.color, rim.color) < ALIKE }
+            Bar(step, rim.side, same.minOf { it.from }, same.maxOf { it.to }, rim.color)
+        }
+        // The end is often round or pointed, so it reaches furthest in the middle.
+        val tip = (rim.to..min(outer, rim.to + rim.side + 4)).lastOrNull { colorDistance(at(it, 0.0), rim.color) < ALIKE } ?: rim.to
+        return Bar(step, rim.side, rim.from, tip, rim.color)
+    }
+
+    private fun isHollow(image: RgbaImage, cx: Int, cy: Int, bar: Bar): Boolean =
+        bar.side >= 4 && (bar.from..bar.to).count { colorDistance(at(image, cx, cy, it.toDouble(), bar.angle), bar.color) > EDGED } > bar.run / 2
+
+    /** How far a cap of another colour covers the hands around the center, or 0 when they reach it. */
+    private fun hubOf(image: RgbaImage, cx: Int, cy: Int, hour: Bar, minute: Bar): Int {
+        val cap = image[cx, cy]
+        if (colorDistance(cap, hour.color) < 90 || colorDistance(cap, minute.color) < 90) return 0
+        fun covered(r: Int) = (0 until 12).count { colorDistance(at(image, cx, cy, r.toDouble(), it * 30.0), cap) < 60 } >= 9
+        return (2..NEAREST + 10).takeWhile(::covered).lastOrNull()?.plus(2) ?: 0
+    }
+
     private fun tailOf(differs: Array<BooleanArray>, c: Candidate): Int {
         val opposite = ((c.angle + 180).mod(360.0) * STEPS / 360).roundToInt().mod(STEPS)
         var last = INNER / 2
@@ -164,6 +266,7 @@ object HandSpriteMaker {
             val s = source.sample(x, y)
             val c = clean.sample(x, y)
             // Near the hub the other hands cross this one; keep only this hand's own strip there.
+            if (up < pose.from) return@paint 0
             val strip = if (up < HUB) (pose.halfWidth + 1.5 - kotlin.math.abs(side)).coerceIn(0.0, 1.0) else 1.0
             val alpha = ((colorDistance(s, c) - 14) / 44.0).coerceIn(0.0, 1.0) * strip
             if (alpha == 0.0) 0 else {
@@ -231,7 +334,7 @@ object HandSpriteMaker {
 
     /** Clean vector replacement, for blurry photos or overlapping hands. */
     fun draw(pose: HandPose, color: Int): HandSprite = paint(pose) { side, up ->
-        val along = up.coerceIn(-pose.tail.toDouble(), pose.length.toDouble())
+        val along = up.coerceIn(if (pose.from > 0) pose.from + pose.halfWidth.toDouble() else -pose.tail.toDouble(), pose.length.toDouble())
         val taper = if (along > 0) 1 - 0.45 * along / pose.length else 1.0
         val distance = hypot(side, up - along) - pose.halfWidth * taper
         val alpha = (0.5 - distance).coerceIn(0.0, 1.0)

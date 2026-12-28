@@ -42,7 +42,7 @@ object Leftovers {
                 }
             }
             val end = box.x + box.w
-            val sign = (kind == ComplicationKind.TEMPERATURE && maxY < box.centerY || kind == ComplicationKind.BATTERY) && minX in end..end + box.h * 3 / 10
+            val sign = (kind?.isTemperature == true && maxY < box.centerY || kind == ComplicationKind.BATTERY) && minX in end..end + box.h * 3 / 10
             if (!inside || !covered && !sign) continue
             for (i in shape) for (dy in -2..2) for (dx in -2..2) {
                 val nx = i % image.width + dx; val ny = i / image.width + dy

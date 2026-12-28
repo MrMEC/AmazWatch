@@ -35,11 +35,17 @@ class FontMatcher(index: InputStream) {
 
     /** Gives every text its font and the runners-up. */
     fun match(image: RgbaImage, texts: List<TextElement>): List<TextElement> {
+        val (flat, straight) = CurvedText.unrolled(image, texts)
+        return matchStraight(flat, straight).mapIndexed { i, matched -> texts[i].copy(typeface = matched.typeface, typefaces = matched.typefaces) }
+    }
+
+    private fun matchStraight(image: RgbaImage, texts: List<TextElement>): List<TextElement> {
         val ranks = texts.associateWith { rank(image, it) }
-        val clock = texts.firstOrNull { it.kind == null }?.let { ranks[it] }.orEmpty()
-        val clockFamily = family(clock, texts.filter { it.kind != null && it.read.length > 1 }.mapNotNull { t -> ranks[t]?.takeIf { it.isNotEmpty() }?.to(t.read.length.coerceAtMost(5)) })
+        // Hours and minutes that stand apart often differ in weight, so the bolder hours alone speak for the clock.
+        val clock = texts.firstOrNull { it.hasHours }?.let { ranks[it] }.orEmpty()
+        val clockFamily = family(clock, texts.filter { !it.hasHours && it.read.length > 1 }.mapNotNull { t -> ranks[t]?.takeIf { it.isNotEmpty() }?.to(t.read.length.coerceAtMost(5)) })
         // Small text says little about its font, and a face seldom mixes many. So the small numbers together choose one, and so do the words.
-        val shared = texts.filter { it.kind != null }.groupBy { isWord(it) }.mapValues { (_, group) ->
+        val shared = texts.filter { !isClock(it) }.groupBy { isWord(it) }.mapValues { (_, group) ->
             val sums = HashMap<String, Double>()
             val known = group.mapNotNull { ranks[it]?.takeIf(List<Match>::isNotEmpty)?.to(it.read.length.coerceIn(1, 5)) }
             for ((ranked, weight) in known) for (match in ranked) sums.merge(match.name, match.distance * weight, Double::plus)
@@ -49,7 +55,7 @@ class FontMatcher(index: InputStream) {
         val alike = if (clockFamily == null) emptyList() else texts.filter { t ->
             val ranked = ranks.getValue(t)
             val same = ranked.firstOrNull { it.name.substringBefore('@') == clockFamily }
-            t.kind != null && same != null && (t.kind == ComplicationKind.AM_PM || same.distance < ranked.first().distance * 2 + (if (t.read.length <= 2) 0.06 else 0.03))
+            !isClock(t) && same != null && (t.kind == ComplicationKind.AM_PM || same.distance < ranked.first().distance * 2 + (if (t.read.length <= 2) 0.06 else 0.03))
         }
         val small = alike.flatMap { t -> ranks.getValue(t).filter { it.name.substringBefore('@') == clockFamily } }.groupBy { it.name }
             .filterValues { it.size == alike.size }.minByOrNull { (_, all) -> all.sumOf { it.distance } }?.key?.let { weighed(image, alike, it) }
@@ -62,7 +68,7 @@ class FontMatcher(index: InputStream) {
                 best == null -> clock.firstOrNull()
                 small != null && element in alike -> Match(small, 0.0)
                 same != null && same.distance < best.distance * 2 + 0.03 -> same
-                element.kind != null && common != null && common.distance < best.distance * 2 + 0.03 -> common
+                !isClock(element) && common != null && common.distance < best.distance * 2 + 0.03 -> common
                 else -> best
             } ?: return@map element
             val name = if (element in alike && small != null) small else weighed(image, listOf(element), chosen.name)
@@ -103,6 +109,8 @@ class FontMatcher(index: InputStream) {
         val weight = 400 + 300.0 * (own - from) / (to - from)
         return if (weight < 450) regular.name else if (weight > 650) bold.name else "$family@${if (weight < 550) 500 else 600}"
     }
+
+    private fun isClock(element: TextElement) = element.kind == null || element.kind.isTime
 
     private fun isWord(element: TextElement) = element.kind == ComplicationKind.MONTH || element.kind == ComplicationKind.WEEKDAY || element.kind == ComplicationKind.AM_PM
 

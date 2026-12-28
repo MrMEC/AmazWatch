@@ -21,7 +21,7 @@ SETS = {
                 "s/battery_full", "s/battery_0_bar", "s/battery_3_bar", "s/battery_5_bar", "s/battery_horiz_050", "s/battery_horiz_075", "s/battery_android_4", "s/battery_android_full", "s/bolt", "s/bolt-fill"],
     "HEART": ["m/heart", "m/heart-outline", "m/heart-pulse", "m/pulse", "b/heart", "b/heart-fill", "b/heart-pulse", "b/heart-pulse-fill", "b/suit-heart", "b/suit-heart-fill", "b/activity", "s/favorite", "s/favorite-fill", "s/ecg_heart", "s/ecg_heart-fill", "s/cardiology", "s/ecg"],
     "STEPS": ["m/walk", "m/run", "m/run-fast", "m/shoe-print", "m/foot-print", "m/shoe-sneaker", "b/person-walking", "s/directions_walk", "s/directions_run", "s/footprint", "s/footprint-fill", "s/steps", "s/steps-fill"],
-    "FLAME": ["m/fire", "b/fire", "s/local_fire_department", "s/local_fire_department-fill", "s/mode_heat", "s/mode_heat-fill"],
+    "FLAME": ["m/fire", "b/fire", "s/local_fire_department", "s/local_fire_department-fill", "s/mode_heat", "s/mode_heat-fill", "o/flame-drop"],
     "CALENDAR": ["m/calendar", "m/calendar-blank", "m/calendar-blank-outline", "m/calendar-month", "m/calendar-month-outline", "m/calendar-today", "m/calendar-week", "b/calendar", "b/calendar-fill", "b/calendar-date", "b/calendar-date-fill",
                  "b/calendar-event", "b/calendar-event-fill", "b/calendar-week", "b/calendar3", "b/calendar3-fill", "b/calendar4", "s/calendar_today", "s/calendar_today-fill", "s/calendar_month", "s/calendar_month-fill"],
     "WEATHER": ["m/thermometer", "m/thermometer-high", "m/weather-cloudy", "m/weather-partly-cloudy", "m/weather-rainy", "m/weather-sunny", "m/weather-lightning", "m/weather-snowy", "m/weather-night", "b/thermometer", "b/thermometer-half", "b/cloud", "b/cloud-fill",
@@ -32,7 +32,8 @@ SETS = {
               "m/bluetooth", "b/bluetooth", "m/water", "m/water-outline", "b/droplet", "b/droplet-fill", "m/umbrella", "b/umbrella", "b/moon", "b/moon-fill", "m/bed", "m/sleep", "b/clock", "b/clock-fill", "m/weather-windy", "b/wind",
               "m/weather-sunset-up", "m/weather-sunset-down", "b/sunrise", "b/sunset", "m/stairs", "m/star", "b/star", "m/cog", "b/gear", "m/wifi", "m/percent", "m/music", "b/telephone", "b/telephone-fill", "m/emoticon-outline", "b/lungs", "m/brain", "m/arrow-up", "m/arrow-down", "m/trophy", "m/target"],
 }
-FOLDERS = {"m": "mdi/svg", "b": "bootstrap/icons", "s": "material/rounded"}
+# "o" is for drawings of our own, of styles that none of the sets have.
+FOLDERS = {"o": os.path.join(HERE, "icons"), "m": "mdi/svg", "b": "bootstrap/icons", "s": "material/rounded"}
 
 
 def shape(path):

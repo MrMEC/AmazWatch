@@ -269,7 +269,7 @@ private fun EditStep(state: FaceState, model: FaceViewModel) {
     // Shown before anything is selected too, or the choice stays hidden until the clock is tapped.
     if (state.selection == null) {
         FaceFont(state, model)
-        state.layout.texts.firstOrNull { it.kind == null }?.let { LeadingZeroSwitch(it, model) }
+        state.layout.texts.firstOrNull { it.hasHours }?.let { LeadingZeroSwitch(it, model) }
     }
     SelectionPanel(state, model, addPicture)
     AddRow(state, model, addPicture)
@@ -488,7 +488,7 @@ private fun LayoutCanvas(whole: FaceState, model: FaceViewModel) {
             drawImage(shape, dstSize = IntSize(size.width.toInt(), size.height.toInt()), alpha = 0.6f, colorFilter = ColorFilter.tint(color))
         }
         state.layout.hands?.let { drawHands(it, state.selection, scale) }
-        state.layout.texts.forEach { drawBox(it.box, state.selection == Selection.Text(it.id), scale) }
+        state.layout.texts.forEach { drawText(it, state.selection == Selection.Text(it.id), scale) }
         drawTargets(state.layout, state.selection, scale, measurer, labelSize)
     }
 }
@@ -550,7 +550,7 @@ fun DrawScope.drawParts(
             }
             val ring = layout.meters.firstOrNull { it.id == id && it.kind == null }
             val arc = ring?.shape as? MeterShape.Arc
-            if (second != null && ring != null && arc != null) {
+            if (second != null && ring != null && arc != null && arc.stripes == 0) {
                 val radius = arc.radius * scale
                 drawArc(
                     Color(ring.lit), arc.start - 90f, arc.sweep * second / 60, false,
@@ -576,7 +576,7 @@ fun DrawScope.drawParts(
 private fun DrawScope.drawSelected(layout: WatchfaceLayout, selection: Selection?, scale: Float) {
     when (selection) {
         null, is Selection.Target -> Unit
-        is Selection.Text -> layout.texts.firstOrNull { it.id == selection.id }?.let { drawBox(it.box, true, scale, fill = false) }
+        is Selection.Text -> layout.texts.firstOrNull { it.id == selection.id }?.let { drawText(it, true, scale, fill = false) }
         is Selection.Image -> layout.images.firstOrNull { it.id == selection.id }?.let { drawBox(it.box, true, scale, fill = false) }
         is Selection.Bar -> layout.meters.firstOrNull { it.id == selection.id }?.let { drawMeter(it.shape, true, scale) }
         is Selection.Hand -> layout.hands?.let { hands ->
@@ -587,6 +587,17 @@ private fun DrawScope.drawSelected(layout: WatchfaceLayout, selection: Selection
             drawCircle(Color.White, 4.dp.toPx(), center, style = Stroke(1.5.dp.toPx()))
         }
     }
+}
+
+/** Its box, turned along with a text that runs along a circle. */
+private fun DrawScope.drawText(text: TextElement, selected: Boolean, scale: Float, fill: Boolean = true) =
+    rotate(text.curve?.turn(text.box)?.toFloat() ?: 0f, Offset(text.box.x + text.box.w / 2f, text.box.y + text.box.h / 2f) * scale) { drawBox(text.box, selected, scale, fill) }
+
+/** Where a finger is on the box as it lies before it is turned. */
+private fun TextElement.untwisted(p: Offset): Offset {
+    val turn = -(curve?.turn(box) ?: return p) * PI / 180
+    val from = p - Offset(box.x + box.w / 2f, box.y + box.h / 2f)
+    return p - from + Offset((from.x * cos(turn) - from.y * sin(turn)).toFloat(), (from.x * sin(turn) + from.y * cos(turn)).toFloat())
 }
 
 private fun DrawScope.drawBox(box: dev.faceforge.core.Box, selected: Boolean, scale: Float, fill: Boolean = true, dashed: Boolean = false) {
@@ -650,21 +661,22 @@ private fun dev.faceforge.core.Box.holdsCorner(p: Offset, slop: Float) =
 /** The same for a face with layers: the top one wins. A drag moves what is selected, even when something covers it. */
 private fun hitLayer(state: FaceState, p: Offset, slop: Float, moving: Boolean): Pair<Selection, Grab>? {
     val layout = state.layout
-    fun near(box: dev.faceforge.core.Box, by: Float) = p.x in box.x - by..box.x + box.w + by && p.y in box.y - by..box.y + box.h + by
+    fun near(box: dev.faceforge.core.Box, by: Float, at: Offset = p) = at.x in box.x - by..box.x + box.w + by && at.y in box.y - by..box.y + box.h + by
     val chosen = when (val s = state.selection) {
         is Selection.Text -> layout.texts.firstOrNull { it.id == s.id }?.box
         is Selection.Image -> layout.images.firstOrNull { it.id == s.id }?.box
         else -> null
     }
     if (moving && chosen != null) {
-        if (chosen.holdsCorner(p, slop)) return state.selection!! to Grab.RESIZE
-        if (near(chosen, slop / 3)) return state.selection!! to Grab.MOVE
+        val at = (state.selection as? Selection.Text)?.let { s -> layout.texts.first { it.id == s.id }.untwisted(p) } ?: p
+        if (chosen.holdsCorner(at, slop)) return state.selection!! to Grab.RESIZE
+        if (near(chosen, slop / 3, at)) return state.selection!! to Grab.MOVE
     }
     fun touched(id: String, by: Float): Pair<Selection, Grab>? {
-        layout.texts.firstOrNull { it.id == id }?.let { return if (near(it.box, by)) Selection.Text(id) to Grab.MOVE else null }
+        layout.texts.firstOrNull { it.id == id }?.let { return if (near(it.box, by, it.untwisted(p))) Selection.Text(id) to Grab.MOVE else null }
         layout.meters.firstOrNull { it.id == id }?.let { meter ->
             val shape = meter.shape
-            val on = if (shape is MeterShape.Arc) abs(hypot(p.x - shape.centerX, p.y - shape.centerY) - shape.radius) < shape.width / 2f + by else near(shape.bounds, by)
+            val on = if (shape is MeterShape.Arc) shape.holds(p.x.toDouble(), p.y.toDouble(), by.toDouble()) else near(shape.bounds, by)
             return if (on) Selection.Bar(id) to Grab.MOVE else null
         }
         layout.images.firstOrNull { it.id == id }?.let { layer ->
@@ -708,7 +720,7 @@ private fun hitPart(state: FaceState, p: Offset, slop: Float, moving: Boolean): 
     val texts = state.layout.texts
     val chosen = (state.selection as? Selection.Text)?.let { s -> texts.firstOrNull { it.id == s.id } }
     if (chosen != null) {
-        if (chosen.box.holdsCorner(p, slop)) return Selection.Text(chosen.id) to Grab.RESIZE
+        if (chosen.box.holdsCorner(chosen.untwisted(p), slop)) return Selection.Text(chosen.id) to Grab.RESIZE
     }
     state.layout.hands?.let { hands ->
         HandPart.entries.mapNotNull { part -> hands.pose(part)?.let { part to (hands.tip(it) - p).getDistance() } }
@@ -719,11 +731,11 @@ private fun hitPart(state: FaceState, p: Offset, slop: Float, moving: Boolean): 
         HandPart.entries.firstOrNull { part -> hands.pose(part)?.cut?.pixels?.get(p.x.toInt(), p.y.toInt()) == true }?.let { return Selection.Hand(it) to Grab.MOVE }
     }
     val margin = slop / 3
-    fun near(box: dev.faceforge.core.Box, by: Float) = p.x in box.x - by..box.x + box.w + by && p.y in box.y - by..box.y + box.h + by
-    fun text(by: Float) = texts.sortedBy { it.box.w * it.box.h }.firstOrNull { near(it.box, by) }?.let { Selection.Text(it.id) to Grab.MOVE }
+    fun near(box: dev.faceforge.core.Box, by: Float, at: Offset = p) = at.x in box.x - by..box.x + box.w + by && at.y in box.y - by..box.y + box.h + by
+    fun text(by: Float) = texts.sortedBy { it.box.w * it.box.h }.firstOrNull { near(it.box, by, it.untwisted(p)) }?.let { Selection.Text(it.id) to Grab.MOVE }
     fun bar(by: Float) = state.layout.meters.firstOrNull { meter ->
         when (val shape = meter.shape) {
-            is MeterShape.Arc -> abs(hypot(p.x - shape.centerX, p.y - shape.centerY) - shape.radius) < shape.width / 2f + by
+            is MeterShape.Arc -> shape.holds(p.x.toDouble(), p.y.toDouble(), by.toDouble())
             else -> near(shape.bounds, by)
         }
     }?.let { Selection.Bar(it.id) to Grab.MOVE }
@@ -748,11 +760,11 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
             ChipRow {
                 Align.entries.forEach { side -> FilterChip(element.align == side, { model.updateText(element.id) { it.copy(align = side) } }, { Text(side.label) }) }
             }
-            if (element.kind == null) LeadingZeroSwitch(element, model)
-            if (element.kind == ComplicationKind.TEMPERATURE) ChipRow {
+            if (element.hasHours) LeadingZeroSwitch(element, model)
+            if (element.kind?.isTemperature == true) ChipRow {
                 listOf("°F" to true, "°C" to false).forEach { (label, on) -> FilterChip(element.fahrenheit == on, { model.updateText(element.id) { it.copy(fahrenheit = on) } }, { Text(label) }) }
             }
-            if (element.kind == ComplicationKind.TEMPERATURE) LabelledSwitch("Show unit letter", element.unitLetter) { on -> model.updateText(element.id) { it.resized { t -> t.copy(unitLetter = on) } } }
+            if (element.kind?.isTemperature == true) LabelledSwitch("Show unit letter", element.unitLetter) { on -> model.updateText(element.id) { it.resized { t -> t.copy(unitLetter = on) } } }
             if (element.kind == ComplicationKind.BATTERY) LabelledSwitch("Percent sign", element.percent) { on -> model.updateText(element.id) { it.resized { t -> t.copy(percent = on) } } }
             if (element.kind == ComplicationKind.DATE) DateFormats(element, model)
             if (element.kind == ComplicationKind.WEEK) ChipRow {
