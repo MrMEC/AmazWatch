@@ -155,7 +155,8 @@ fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings:
                 Step.CROP -> CropStep(state, model, pick)
                 else -> if (state.picking != null) PickStep(state, state.picking, model) else EditStep(state, model)
             }
-            state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+            // Below the whole page a problem would go unseen.
+            state.message?.let { if (state.trouble) Problem(it, null, model) else Text(it, color = MaterialTheme.colorScheme.primary) }
         }
     }
 }
