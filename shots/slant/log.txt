@@ -1,0 +1,2 @@
+PASS app opens
+tapped Menu
