@@ -1,0 +1,24 @@
+PASS gallery lists 69 open source faces
+gallery ['Gallery', 'Open source (69)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+tapped Search
+search ['Gallery', 'Open source (1)', 'Community (0)', 'More', 'Add to Favorites', 'Beer Time', 'mmolotov', 'Back', 'Beer Time', 'Clear', 'Gallery', 'Create', 'My Faces', 'Favorites']
+install ['Preview of the watch face', 'Beer Time', 'mmolotov · MIT', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Add to Favorites', 'Back', 'AmazWatch', 'Menu']
+PASS opens and is ready to install: Beer Time
+tapped Search
+search ['Gallery', 'Open source (1)', 'Community (0)', 'More', 'Add to Favorites', 'Dual Rings Analog', 'sjuhas1', 'Back', 'Dual Rings Analog', 'Clear', 'Gallery', 'Create', 'My Faces', 'Favorites']
+install ['Preview of the watch face', 'Dual Rings Analog', 'sjuhas1 · MIT', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Add to Favorites', 'Back', 'AmazWatch', 'Menu']
+PASS opens and is ready to install: Dual Rings Analog
+tapped Search
+search ['Gallery', 'Open source (1)', 'Community (0)', 'More', 'Add to Favorites', 'modular-wellness', 'roto1212, after…', 'Back', 'modular-wellness', 'Clear', 'Gallery', 'Create', 'My Faces', 'Favorites']
+install ['Preview of the watch face', 'modular-wellness', 'roto1212, after novvember · GPL-3.0', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Add to Favorites', 'Back', 'AmazWatch', 'Menu']
+PASS opens and is ready to install: modular-wellness
+tapped Search
+search ['Gallery', 'Open source (1)', 'Community (0)', 'More', 'Add to Favorites', 'P-Tek', 'sebo-b', 'Back', 'P-Tek', 'Clear', 'Gallery', 'Create', 'My Faces', 'Favorites']
+install ['Preview of the watch face', 'P-Tek', 'sebo-b · MIT', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Add to Favorites', 'Back', 'AmazWatch', 'Menu']
+PASS opens and is ready to install: P-Tek
+tapped Search
+search ['Gallery', 'Open source (1)', 'Community (0)', 'More', 'Add to Favorites', 'Rampart GMT', 'soumiks17', 'Back', 'Rampart GMT', 'Clear', 'Gallery', 'Create', 'My Faces', 'Favorites']
+install ['Preview of the watch face', 'Rampart GMT', 'soumiks17 · MIT', "Maker's page", 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Add to Favorites', 'Back', 'AmazWatch', 'Menu']
+PASS opens and is ready to install: Rampart GMT
+PASS no crash logged
+ALL PASSED
