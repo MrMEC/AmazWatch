@@ -1141,7 +1141,16 @@ class PipelineTest {
         val back = sheets.indices.flatMap { close.on(it, listOf(seen)) }.single()
         val part = shapes.flatten().first { it.text.length > 1 }.box
         assertTrue(part.x >= back.box.x && part.x + part.w <= back.box.x + back.box.w && part.y >= back.box.y && part.y + part.h <= back.box.y + back.box.h, "$part ${back.box}")
-        val steps = CurvedText.find(face, sheets.mapIndexed { i, sheet -> sheet to CurvedText.joined(close.on(i, listOf(seen)), shapes[i]) }, TextElement("", null, Box(0, 0, 1, 1), 0)).single()
+        val steps = CurvedText.find(face, sheets.mapIndexed { i, sheet -> sheet to CurvedText.joined(sheet, close.on(i, listOf(seen)), shapes[i]) }, TextElement("", null, Box(0, 0, 1, 1), 0)).single()
         assertEquals(ComplicationKind.STEPS, steps.kind); assertTrue(steps.curve!!.turn(steps.box) in -52.0..-40.0, "${steps.curve?.turn(steps.box)}")
+    }
+
+    @Test fun seesAPercentSign() {
+        for (size in listOf(18f, 24f)) for ((sign, isPercent) in listOf("%" to true, "S" to false, "8" to false, "B" to false, "" to false)) {
+            val font = Font.createFont(Font.TRUETYPE_FONT, File(root, "app/src/main/assets/watchfonts/Quantico@700.ttf")).deriveFont(size)
+            val number = font.createGlyphVector(java.awt.font.FontRenderContext(null, true, false), "85").getPixelBounds(null, 100f, 100f).let { Box(it.x, it.y, it.width, it.height) }
+            val shot = drawn { color = Color(70, 160, 190); this.font = font; drawString("85$sign", 100, 100) }
+            assertEquals(isPercent, CurvedText.percentBehind(shot, number) != null, "85$sign at $size")
+        }
     }
 }

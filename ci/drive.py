@@ -1044,9 +1044,9 @@ if PART in ("stack", "bands", "slant", "dial"):
     sh("shell", "input", "tap", str(int(54 + spot[0] * 972 / 466)), str(int(top + spot[1] * 972 / 466))); time.sleep(2); shot("selected")
     sh("shell", "input", "swipe", "15", "1700", "15", "1100", "400"); time.sleep(2); shot("options"); tap("\u2192")
     to_build(); shot("install"); names, script = package(PART)
-    back(); check("Save changes?" in texts() or "Edit parts" in texts(), "back in the editor")
-    if "Save changes?" not in texts(): back()
-    check("Save changes?" in texts(), "asks to save"); tap("Save"); check(wait("Edit My face", 90), "saved"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
+    # Fetching the face put it into My Faces.
+    sh("shell", "am", "force-stop", P); start(); tap("My Faces"); time.sleep(1); tap("My face"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
+    tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("reopened-preview")
 if PART == "reads":
     sys.path.insert(0, "ci"); import faces
     for name, draw in faces.FACES.items():

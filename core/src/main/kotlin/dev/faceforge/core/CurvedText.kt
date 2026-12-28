@@ -173,14 +173,53 @@ object CurvedText {
             // Behind the number there is room for its unit.
             CloseUps.Part(one.sheet, Box(left, top, min(sheet.width, from.x + from.w + from.h * 6) - left, min(row + ROW, from.y + from.h * 5 / 3) - top), y).also { y += it.from.h + GAP }
         }
-        val image = RgbaImage(parts.maxOf { it.from.w } + 2 * GAP, y).also { it.argb.fill(RgbaImage.BLACK) }
+        val image = RgbaImage(max(sheets[0].image.width, parts.maxOf { it.from.w } + 2 * GAP), max(sheets[0].image.height, y)).also { it.argb.fill(RgbaImage.BLACK) }
         parts.forEach { part -> for (dy in 0 until part.from.h) for (dx in 0 until part.from.w) image[GAP + dx, part.y + dy] = sheets[part.sheet].image[part.from.x + dx, part.from.y + dy] }
         return CloseUps(image, parts)
     }
 
-    /** What text recognition [read] on a sheet, with the exact places from [shapes]. Those count by themselves only when a comma gives the number away. */
-    fun joined(read: List<TextHit>, shapes: List<TextHit>): List<TextHit> = ShapeReader.join(read, shapes).mapNotNull { hit ->
-        if (hit.byShape && GROUPED.matches(hit.text)) hit.copy(text = hit.text.replace('.', ',')) else hit.takeIf { !it.byShape || it.alsoRead }
+    /**
+     * What text recognition [read] on a [sheet], with the exact places from [shapes]. Those count by themselves only when a comma
+     * or a percent sign gives the number away.
+     */
+    fun joined(sheet: Sheet, read: List<TextHit>, shapes: List<TextHit>): List<TextHit> = ShapeReader.join(read, shapes).mapNotNull { hit ->
+        if (!hit.byShape) return@mapNotNull hit
+        if (GROUPED.matches(hit.text)) return@mapNotNull hit.copy(text = hit.text.replace('.', ','))
+        val percent = if (hit.text.toIntOrNull() in 1..100) percentBehind(sheet.image, hit.box) else null
+        if (percent != null) hit.copy(text = hit.text + "%", box = hit.box.copy(w = percent.x + percent.w - hit.box.x)) else hit.takeIf { it.alsoRead }
+    }
+
+    /** The percent sign behind a number: as high as the digits, with one opening at the top left and one at the bottom right. */
+    internal fun percentBehind(image: RgbaImage, number: Box): Box? {
+        val h = number.h
+        val paper = ColorPicker.background(image, number)
+        val ink = colorDistance(ColorPicker.textColor(image, number), paper)
+        val left = number.x + number.w
+        val top = max(0, number.y - 2)
+        val w = min(image.width - left, h * 2)
+        val rows = min(image.height - top, h + 4)
+        if (w < h || ink < 40) return null
+        fun away(x: Int, y: Int) = colorDistance(image[left + x, top + y], paper)
+        val inked = (0 until w).map { x -> (0 until rows).any { away(x, it) > ink / 2 } }
+        val first = inked.indexOf(true)
+        if (first < 0 || first > h * 2 / 5) return null
+        // Its parts can stand apart by a pixel or two.
+        val gap = max(2, h / 6)
+        val end = (first until w).firstOrNull { x -> (x..x + gap).all { it >= w || !inked[it] } } ?: return null
+        val sign = end - first
+        if (sign !in h * 3 / 5..h * 8 / 5) return null
+        for (level in listOf(0.35, 0.5, 0.65)) {
+            // One more column and row all around lets the outside run together.
+            val holes = ClockFinder.shapes(sign + 2, rows + 2, 0) { i ->
+                val x = i % (sign + 2) - 1
+                val y = i / (sign + 2) - 1
+                x !in 0 until sign || y !in 0 until rows || away(first + x, y) < ink * level
+            }.filter { it.left > 0 && it.top > 0 && it.right <= sign && it.bottom <= rows }
+            val upper = holes.any { it.cx < sign * 0.45 && it.cy < rows * 0.5 }
+            val lower = holes.any { it.cx > sign * 0.55 && it.cy > rows * 0.5 }
+            if (upper && lower && holes.size == 2) return Box(left + first, number.y, sign, h)
+        }
+        return null
     }
 
     /** Values that run along a circle, given what was read on each of the [sheets]. */
