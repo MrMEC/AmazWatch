@@ -750,6 +750,9 @@ class PipelineTest {
         assertEquals(141, one(ComplicationKind.BATTERY).box.x)
         assertEquals(Align.RIGHT to false, one(ComplicationKind.BATTERY).let { it.align to it.percent })
         assertEquals("EEEE, MMMM d", one(ComplicationKind.DATE).pattern)
+        // An icon under the day belongs to something else.
+        val line = TextClassifier.classify(listOf(word("WED", 124, 328, 46, 19), word("28", 213, 322, 36, 31), word("FEB", 301, 327, 33, 20)), spec) { box -> if (box.x == 213) IconFinder.Icon(IconKind.BATTERY, Box(222, 360, 18, 32), false) else null }
+        assertEquals("28", line.single { it.kind == ComplicationKind.DAY }.text)
         assertTrue(one(ComplicationKind.WEEK).weekFromSunday && one(ComplicationKind.TEMPERATURE).unitLetter)
     }
 

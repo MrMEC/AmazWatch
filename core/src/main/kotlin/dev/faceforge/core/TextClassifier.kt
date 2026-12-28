@@ -106,7 +106,8 @@ object TextClassifier {
                 val own = if (word.any { it.isDigit() }) mark ?: icon(box) else null
                 if (own != null) when (val kind = shown(own.kind, word)) {
                     null -> if (own.kind == IconKind.PHONE) return@mapNotNull null // the watch does not know the phone's battery
-                    else -> return@mapNotNull Guess(kind, box, 0.8f, word, hit.byShape, icon = own)
+                    // Specks can pass for tiny digits and icons. Those need text recognition to agree.
+                    else -> return@mapNotNull Guess(kind, box, if (word.length == 1 || box.h < 16) 0.7f else 0.8f, word, hit.byShape, icon = own)
                 }
                 if (isSeconds(word, box, clockBox)) return@mapNotNull Guess(ComplicationKind.SECONDS, box, 0.8f, word, hit.byShape)
                 if (isDialNumeral(word, box, spec) && word.toInt() <= 12) return@mapNotNull null // read together with something beside it
@@ -117,7 +118,7 @@ object TextClassifier {
         // Everything on the line of a written date is part of it.
         val dayLine = guesses.filter { it.kind == ComplicationKind.WEEKDAY || it.kind == ComplicationKind.MONTH }
         for ((i, guess) in guesses.withIndex()) {
-            if (guess.kind == ComplicationKind.SECONDS && guess.text.toInt() in 1..31 && dayLine.any { abs(it.box.centerY - guess.box.centerY) <= it.box.h / 2 }) guesses[i] = guess.copy(kind = ComplicationKind.DAY)
+            if ((guess.kind == ComplicationKind.SECONDS || guess.icon?.aside == false) && guess.text.toIntOrNull() in 1..31 && dayLine.any { abs(it.box.centerY - guess.box.centerY) <= it.box.h / 2 }) guesses[i] = guess.copy(kind = ComplicationKind.DAY, icon = null)
         }
         if (date != null && date.first.isWritten) {
             guesses.removeAll { it.kind != null && date.second.holds(it.box) }
