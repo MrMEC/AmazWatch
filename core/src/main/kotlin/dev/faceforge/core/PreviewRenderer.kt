@@ -60,6 +60,7 @@ object PreviewRenderer {
             for (g in glyphs) { out.draw(g, x, 0); x += g.width }
             return out
         }
+        if (element.curve != null) return CurvedText.draw(element, set, if (element.kind == ComplicationKind.DAY) "%02d".format(java.util.Locale.ROOT, date.dayOfMonth) else value ?: element.sample)
         return when (element.kind) {
             null -> {
                 val shown = hour ?: if (element.leadingZero) 10 else 9
@@ -68,6 +69,13 @@ object PreviewRenderer {
                 val hours = if (single) listOf(set.digits[shown]) else listOf(set.digits[shown / 10], set.digits[shown % 10])
                 val picture = row(hours + listOfNotNull(set.colon) + listOf(set.digits[minute / 10], set.digits[minute % 10]))
                 Motion(listOf(picture), if (single) p.hourX + set.digits.first().width else p.hourX, p.y, 0)
+            }
+            ComplicationKind.HOUR -> {
+                val shown = hour ?: if (element.leadingZero) 10 else 9
+                val single = !element.leadingZero && shown < 10
+                val p = ClockPlacement.of(element, set, single)
+                val digits = if (single) listOf(set.digits[shown]) else listOf(set.digits[shown / 10], set.digits[shown % 10])
+                Motion(listOf(row(digits)), if (single) p.hourX + set.digits.first().width else p.hourX, p.y, 0)
             }
             ComplicationKind.AM_PM -> {
                 val word = set.words[if (value == "PM") 1 else 0]
@@ -83,7 +91,7 @@ object PreviewRenderer {
                 Motion(listOf(word), element.startOf(word.width), box.centerY - word.height / 2, 0)
             }
             else -> {
-                val sample = if (element.kind == ComplicationKind.DAY) "%02d".format(java.util.Locale.ROOT, date.dayOfMonth) else if (element.kind == ComplicationKind.WEEK) "${DatePattern.week(date, element.weekFromSunday)}" else value ?: element.sample.let { if (element.wholeNumber) it.substringBefore('.') else it }
+                val sample = if (element.kind == ComplicationKind.DAY) "%02d".format(java.util.Locale.ROOT, date.dayOfMonth) else if (element.kind == ComplicationKind.WEEK) "${DatePattern.week(date, element.weekFromSunday)}" else if (element.kind == ComplicationKind.MINUTE) "%02d".format(java.util.Locale.ROOT, minute) else value ?: element.sample.let { if (element.wholeNumber) it.substringBefore('.') else it }
                 val shown = row(listOfNotNull(set.front) + sample.mapNotNull { c -> if (c.isDigit()) set.digits[c - '0'] else if (c in ".:") set.colon else null } + listOfNotNull(set.unit))
                 val shift = if (element.kind != ComplicationKind.SECONDS || layout == null || (hour ?: 9) > 9) 0 else ClockPlacement.shift(layout, assets, element)
                 Motion(listOf(shown), element.startOf(shown.width) + shift, box.centerY - shown.height / 2, 0)
@@ -95,7 +103,7 @@ object PreviewRenderer {
         val painted = assets.meters[meter.id] ?: return null
         val level = if (meter.kind == null) second / 60.0 else meter.sample
         val shape = meter.shape
-        if (shape !is MeterShape.Arc) {
+        if (shape !is MeterShape.Arc || shape.stripes > 0) {
             return Motion(listOf(painted.frames[(ceil(level * painted.frames.size).toInt() - 1).coerceIn(painted.frames.indices)]), painted.x, painted.y, 0)
         }
         val area = shape.bounds
@@ -107,6 +115,12 @@ object PreviewRenderer {
         for (y in 0 until height) for (x in 0 until width) {
             val dx = (x - shape.centerX).toDouble()
             val dy = (y - shape.centerY).toDouble()
+            if (shape.round) {
+                val part = shape.copy(sweep = (shape.sweep * level).toInt())
+                val ink = (shape.width / 2.0 + 0.5 - part.distance(x.toDouble(), y.toDouble())).coerceIn(0.0, 1.0)
+                if (ink > 0 && level > 0) blend(x, y, argbOf((ink * 255).toInt(), color.r, color.g, color.b))
+                continue
+            }
             val cover = (shape.width / 2.0 + 0.5 - abs(hypot(dx, dy) - shape.radius)).coerceIn(0.0, 1.0)
             if (cover == 0.0 || (atan2(dx, -dy) * 180 / PI - shape.start).mod(360.0) > shape.sweep * level) continue
             blend(x, y, argbOf((cover * 255).toInt(), color.r, color.g, color.b))

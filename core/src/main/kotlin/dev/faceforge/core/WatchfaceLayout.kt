@@ -20,6 +20,10 @@ enum class ComplicationKind(
     HEART_RATE("Heart rate", "HEART", "data:user.hd.heart_rate", "72"),
     CALORIES("Calories", "CAL", "data:user.hd.calorie", "430"),
     TEMPERATURE("Temperature", "WEATHER_CURRENT", "data:os.weather", "21°"),
+    HIGH("Today's high", "WEATHER_HIGH", "data:os.weather", "24°"),
+    LOW("Today's low", "WEATHER_LOW", "data:os.weather", "15°"),
+    HOUR("Hours", null, null, "10"),
+    MINUTE("Minutes", null, null, "09"),
     DAY("Day of month", null, null, "25"),
     MONTH("Month", null, null, "DEC"),
     WEEKDAY("Weekday", null, null, "FRI"),
@@ -32,6 +36,12 @@ enum class ComplicationKind(
     SUNRISE("Sunrise", "SUN_RISE", "data:os.weather", "06:41"),
     SUNSET("Sunset", "SUN_SET", "data:os.weather", "18:52"),
     SECOND_TIME("Second time zone", null, null, "15:09"),
+    ;
+
+    val isTemperature: Boolean get() = this == TEMPERATURE || this == HIGH || this == LOW
+
+    /** Half of a digital clock whose hours and minutes stand apart. */
+    val isTime: Boolean get() = this == HOUR || this == MINUTE
 }
 
 enum class FontStyle(val label: String) { SANS("Sans"), BOLD("Bold"), LIGHT("Light"), CONDENSED("Condensed"), MONO("Mono"), SERIF("Serif") }
@@ -49,6 +59,13 @@ data class CaptionStyle(
     val font: FontStyle? = null,
     val typeface: String? = null,
 )
+
+/** The places of [texts], along with that of the whole time when its hours and minutes stand apart. */
+fun placesOf(texts: List<TextElement>): List<Box> {
+    val halves = texts.filter { it.kind?.isTime == true }.map { it.box }
+    val time = if (halves.size < 2) null else Box(halves.minOf { it.x }, halves.minOf { it.y }, halves.maxOf { it.x + it.w } - halves.minOf { it.x }, halves.maxOf { it.y + it.h } - halves.minOf { it.y })
+    return texts.map { it.box } + listOfNotNull(time)
+}
 
 /** What the user sees and edits as one box. */
 data class TextElement(
@@ -79,9 +96,9 @@ data class TextElement(
     /** Words right beside the value, such as "BATTERY" in "86% BATTERY". They move along when the value gets longer. */
     val caption: String = "",
     val captionStyle: CaptionStyle = CaptionStyle(),
-    /** For [ComplicationKind.TEMPERATURE]. */
+    /** For temperatures. */
     val fahrenheit: Boolean = false,
-    /** For [ComplicationKind.TEMPERATURE]: 70°F instead of 70°. */
+    /** For temperatures: 70°F instead of 70°. */
     val unitLetter: Boolean = false,
     /** For [ComplicationKind.BATTERY]: 85% instead of 85. */
     val percent: Boolean = true,
@@ -89,10 +106,24 @@ data class TextElement(
     val pattern: String = DatePattern.DEFAULT,
     /** For [ComplicationKind.WEEK]: weeks start on Sunday and count from January 1, as in the US. */
     val weekFromSunday: Boolean = false,
+    /** Set when the text runs along a circle. Its [box] then lies around the middle of it. */
+    val curve: TextCurve? = null,
+    /** The same for the place in the picture, [found]. */
+    val foundCurve: TextCurve? = null,
+    /** For [ComplicationKind.AM_PM]: how far it is turned clockwise, 0, 90 or 270 degrees. The [box] is that of the turned word. */
+    val turned: Int = 0,
 ) {
+    /** The time, or its hours when they stand apart. */
+    val hasHours: Boolean get() = kind == null || kind == ComplicationKind.HOUR
+
+    /** 8,250 instead of 8250. Only the script can write it like that. */
+    val grouped: Boolean get() = curve != null && kind == ComplicationKind.STEPS && ',' in read
+
     /** Shown until the real value is known. */
     val sample: String get() = when (kind) {
         ComplicationKind.TEMPERATURE -> (if (fahrenheit) "70" else "21") + degrees
+        ComplicationKind.HIGH -> (if (fahrenheit) "75" else "24") + degrees
+        ComplicationKind.LOW -> (if (fahrenheit) "59" else "15") + degrees
         ComplicationKind.BATTERY -> if (percent) kind.sample else kind.sample.trimEnd('%')
         ComplicationKind.DATE -> DatePattern(pattern).write(SAMPLE_DATE)
         else -> kind?.sample.orEmpty()
@@ -102,7 +133,7 @@ data class TextElement(
     val degrees: String get() = if (!unitLetter) "°" else if (fahrenheit) "°F" else "°C"
 
     /** The watch can only keep words beside a number. */
-    val takesCaption: Boolean get() = kind != null && kind !in setOf(ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY, ComplicationKind.DATE, ComplicationKind.AM_PM, ComplicationKind.SECONDS)
+    val takesCaption: Boolean get() = kind != null && curve == null && kind !in setOf(ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY, ComplicationKind.DATE, ComplicationKind.AM_PM, ComplicationKind.SECONDS, ComplicationKind.HOUR, ComplicationKind.MINUTE)
 
     val hasCaption: Boolean get() = takesCaption && caption.isNotBlank()
 
@@ -162,6 +193,10 @@ data class HandPose(
     val size: Double = 1.0,
     /** Set when the hand is a picture of the user's own. */
     val picture: HandPicture? = null,
+    /** How far from the center it begins, when a cap that stays in the picture covers the rest. */
+    val from: Int = 0,
+    /** The colour of a hand that is only an outline, with the dial inside of it. */
+    val outline: Int? = null,
 ) {
     /** The arm of a figure. */
     val isArm: Boolean get() = cut != null || picture?.isArm == true

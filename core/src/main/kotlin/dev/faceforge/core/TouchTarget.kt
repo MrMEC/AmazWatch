@@ -61,7 +61,7 @@ enum class WatchApp(val label: String, val dataType: String?, val permission: St
         ComplicationKind.BATTERY -> this == BATTERY
         ComplicationKind.STEPS -> this == ACTIVITY
         ComplicationKind.HEART_RATE -> this == HEART_RATE
-        ComplicationKind.TEMPERATURE -> this == WEATHER
+        ComplicationKind.TEMPERATURE, ComplicationKind.HIGH, ComplicationKind.LOW -> this == WEATHER
         ComplicationKind.SUNRISE, ComplicationKind.SUNSET -> this == SUN
         else -> false
     }

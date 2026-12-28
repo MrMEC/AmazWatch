@@ -19,7 +19,7 @@ object MeterPainter {
     fun paint(source: RgbaImage, background: RgbaImage, meter: Meter): Painted = when (val shape = meter.shape) {
         is MeterShape.Blocks -> blocks(source, background, shape, meter)
         is MeterShape.Bar -> bar(source, background, shape, meter)
-        is MeterShape.Arc -> { empty(source, background, shape, meter); Painted(shape.bounds.x, shape.bounds.y, emptyList()) }
+        is MeterShape.Arc -> if (shape.round) rim(source, background, shape, meter) else { empty(source, background, shape, meter); Painted(shape.bounds.x, shape.bounds.y, emptyList()) }
     }
 
     private fun blocks(source: RgbaImage, background: RgbaImage, shape: MeterShape.Blocks, meter: Meter): Painted {
@@ -67,6 +67,57 @@ object MeterPainter {
         val steps = (length / 4).coerceIn(5, 40)
         background.draw(filled(0.0), area.x - edge, area.y - edge)
         return Painted(area.x - edge, area.y - edge, (1..steps).map { filled(length.toDouble() * it / steps) })
+    }
+
+    /**
+     * An arc along the edge of the dial, drawn anew, because hands may cover parts of it in the picture. One with stripes gets
+     * a picture of every level, as the watch only draws plain lines.
+     */
+    private fun rim(source: RgbaImage, background: RgbaImage, arc: MeterShape.Arc, meter: Meter): Painted {
+        val half = arc.width / 2.0
+        val left = background.width; val area = intArrayOf(left, background.height, -1, -1)
+        for (y in 0 until background.height) for (x in 0 until background.width) {
+            val away = arc.distance(x.toDouble(), y.toDouble())
+            if (away > half + 3) continue
+            area[0] = min(area[0], x); area[1] = min(area[1], y); area[2] = max(area[2], x); area[3] = max(area[3], y)
+            // The dial beside it, for the blurred edge.
+            val dx = (x - arc.centerX).toDouble()
+            val dy = (y - arc.centerY).toDouble()
+            val r = max(1.0, hypot(dx, dy))
+            fun beside(by: Double) = background.sample(arc.centerX + dx / r * by, arc.centerY + dy / r * by)
+            val paper = listOf(beside(arc.radius - half - 5), beside(arc.radius + half + 5)).minBy { colorDistance(it, RgbaImage.BLACK) }
+            background[x, y] = mix(paper, meter.unlit, (half + 0.5 - away).coerceIn(0.0, 1.0))
+        }
+        if (arc.stripes == 0 || area[2] < 0) return Painted(arc.bounds.x, arc.bounds.y, emptyList())
+        val x0 = area[0]; val y0 = area[1]
+        val size = abs(arc.sweep).toDouble()
+        val cap = half / arc.radius * 180 / PI
+        val pitch = (size + cap * 2) / arc.stripes
+        // About as wide as the gaps, unless the picture shows otherwise.
+        val thick = pitch * stripeShare(source, arc, meter)
+        val frame = RgbaImage(area[2] - x0 + 1, area[3] - y0 + 1)
+        return Painted(x0, y0, (0 until arc.stripes).map { stripe ->
+            val middle = -cap + (stripe + 0.5) * pitch
+            for (y in 0 until frame.height) for (x in 0 until frame.width) {
+                val px = (x + x0).toDouble()
+                val py = (y + y0).toDouble()
+                val off = abs(arc.along(atan2(px - arc.centerX, arc.centerY - py) * 180 / PI) - middle)
+                if (off > pitch) continue
+                val cover = min(half + 0.5 - arc.distance(px, py), (thick / 2 - off) * PI / 180 * arc.radius + 0.5).coerceIn(0.0, 1.0)
+                if (cover > 0) frame.blend(x, y, argbOf((cover * 255).roundToInt(), meter.lit.r, meter.lit.g, meter.lit.b))
+            }
+            frame.copy()
+        })
+    }
+
+    /** How much of a striped arc its stripes take up. */
+    private fun stripeShare(source: RgbaImage, arc: MeterShape.Arc, meter: Meter): Double {
+        val lit = (0..(abs(arc.sweep) * meter.filled * 4).toInt()).map { step ->
+            val angle = (arc.start + (if (arc.sweep < 0) -1 else 1) * step / 4.0) * PI / 180
+            source.sample(arc.centerX + arc.radius * sin(angle), arc.centerY - arc.radius * cos(angle))
+        }.filter { min(colorDistance(it, meter.lit), colorDistance(it, meter.unlit)) < 60 }
+        if (lit.size < 20) return 0.5
+        return (lit.count { colorDistance(it, meter.lit) < colorDistance(it, meter.unlit) }.toDouble() / lit.size).coerceIn(0.25, 0.75)
     }
 
     /** Covers the filled part of an arc with the look of the rest of its track. */

@@ -26,9 +26,21 @@ class Mask(val width: Int, val height: Int) {
         for (y in 0 until height) for (x in 0 until width) {
             val px = (x - cx).toDouble()
             val py = (y - cy).toDouble()
+            if (pose.from > 0 && px * dx + py * dy < pose.from) continue
             val along = (px * dx + py * dy).coerceIn(-pose.tail.toDouble() - grow, pose.length.toDouble() + grow)
             if (hypot(px - along * dx, py - along * dy) <= pose.halfWidth + grow) bits[y * width + x] = true
         }
+    }
+
+    /** The same, without the dial that shows through a hand that is only an outline. */
+    fun addHand(source: RgbaImage, cx: Int, cy: Int, pose: HandPose, grow: Int) {
+        val whole = Mask(width, height).also { it.addHand(cx, cy, pose, grow) }
+        val color = pose.outline
+        if (color != null) {
+            val ink = Mask(width, height).also { m -> for (i in bits.indices) m.bits[i] = whole.bits[i] && colorDistance(source.argb[i], color) < 150 }.grown(3)
+            for (i in bits.indices) whole.bits[i] = whole.bits[i] && ink.bits[i]
+        }
+        for (i in bits.indices) if (whole.bits[i]) bits[i] = true
     }
 
     /** The same area, [by] pixels larger on every side. */
@@ -90,6 +102,17 @@ object Inpainter {
     fun fillAlongRings(image: RgbaImage, mask: Mask, cx: Int, cy: Int): RgbaImage {
         val out = image.copy()
         val leftovers = Mask(image.width, image.height)
+        /** The usual colour of each ring, by its radius. */
+        val usual = HashMap<Int, Int>()
+        fun usual(radius: Int) = usual.getOrPut(radius) {
+            val seen = (0 until 360 step 2).mapNotNull { a ->
+                val sx = (cx + radius * sin(a * PI / 180)).roundToInt()
+                val sy = (cy - radius * cos(a * PI / 180)).roundToInt()
+                if (image.contains(sx, sy) && !mask[sx, sy]) image[sx, sy] else null
+            }
+            fun mid(channel: (Int) -> Int) = if (seen.isEmpty()) 0 else seen.map(channel).sorted()[seen.size / 2]
+            argbOf(255, mid { it.r }, mid { it.g }, mid { it.b })
+        }
         for (y in 0 until image.height) for (x in 0 until image.width) {
             if (!mask[x, y]) continue
             val radius = hypot((x - cx).toDouble(), (y - cy).toDouble())
@@ -109,6 +132,10 @@ object Inpainter {
             val right = probe(1)
             if (left == null || right == null) {
                 leftovers.bits[y * image.width + x] = true
+            } else if (colorDistance(left.first, right.first) > 50) {
+                // A letter or icon ends on one side. Blending would draw it out into a smear.
+                val own = usual(radius.roundToInt())
+                out[x, y] = if (colorDistance(left.first, own) < colorDistance(right.first, own)) left.first else right.first
             } else {
                 val t = left.second.toDouble() / (left.second + right.second)
                 out[x, y] = lerp(left.first, right.first, t)
