@@ -873,7 +873,7 @@ private fun FontChips(model: FaceViewModel, typefaces: List<String>, typeface: S
     val pick by rememberUpdatedState(onPick)
     val add = rememberFontPicker(model) { names, problem ->
         names.firstOrNull()?.let { pick(it, null) }
-        model.say(problem)
+        problem?.let(model::warn)
     }
     ChipRow {
         // What looks like the picture comes first.
