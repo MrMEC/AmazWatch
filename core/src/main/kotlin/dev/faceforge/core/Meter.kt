@@ -1,8 +1,13 @@
 package dev.faceforge.core
 
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 /** The form of a progress bar. */
 sealed interface MeterShape {
@@ -22,9 +27,34 @@ sealed interface MeterShape {
         override val bounds: Box get() = box
     }
 
-    /** Fills clockwise from [start], in degrees from 12 o'clock. */
-    data class Arc(val centerX: Int, val centerY: Int, val radius: Int, val start: Int, val sweep: Int, val width: Int) : MeterShape {
+    /** Fills clockwise from [start], in degrees from 12 o'clock, or the other way when [sweep] is below 0. */
+    data class Arc(
+        val centerX: Int, val centerY: Int, val radius: Int, val start: Int, val sweep: Int, val width: Int,
+        /** How many stripes light up along it; 0 is one line. */
+        val stripes: Int = 0,
+        /** Round ends, which reach out beyond [start] and [sweep]. */
+        val round: Boolean = false,
+    ) : MeterShape {
         override val bounds: Box get() = (radius + width / 2 + 1).let { Box(centerX - it, centerY - it, it * 2, it * 2) }
+
+        /** How far along it a direction is, in degrees from its start: below 0 or above its length for what lies beyond its ends. */
+        fun along(degrees: Double): Double {
+            val size = abs(sweep)
+            val turn = (if (sweep < 0) start - degrees else degrees - start).mod(360.0)
+            return if (turn > size + (360 - size) / 2.0) turn - 360 else turn
+        }
+
+        /** Whether a point is on it, or at most [by] pixels away. */
+        fun holds(x: Double, y: Double, by: Double): Boolean = distance(x, y) <= width / 2.0 + by
+
+        /** From the line through its middle. */
+        fun distance(x: Double, y: Double): Double {
+            val dx = x - centerX
+            val dy = y - centerY
+            val at = along(atan2(dx, -dy) * 180 / PI)
+            if (at in 0.0..abs(sweep).toDouble()) return abs(hypot(dx, dy) - radius)
+            return listOf(start, start + sweep).minOf { end -> hypot(dx - radius * sin(end * PI / 180), dy + radius * cos(end * PI / 180)) }
+        }
     }
 }
 
@@ -76,10 +106,13 @@ object MeterLinker {
             linked[i] = value.kind to if (cost < 60) 0.8f else 0.5f
             free -= value
         }
-        val meters = found.mapIndexed { i, bar ->
+        val meters = found.mapIndexedNotNull { i, bar ->
+            // A part of the dial's edge in one colour can be decoration, unless there is a value for it.
+            if (linked[i] == null && (bar.shape as? MeterShape.Arc)?.round == true) return@mapIndexedNotNull null
             val (kind, confidence) = linked[i] ?: when {
                 // A full ring around the dial that agrees with no value counts the seconds.
                 aroundDial(bar.shape, spec) && (bar.shape as MeterShape.Arc).sweep == 360 -> null to 0.5f
+                shown[bar.icon] != null && linked.none { it?.first == shown[bar.icon] } -> shown[bar.icon] to 0.7f
                 else -> (listOf(ComplicationKind.BATTERY, ComplicationKind.STEPS).firstOrNull { k -> linked.none { it?.first == k } } ?: ComplicationKind.BATTERY) to 0.3f
             }
             Meter("meter$i", kind, bar.shape, bar.lit, bar.unlit, bar.filled, confidence)
@@ -90,15 +123,27 @@ object MeterLinker {
     /** Lower is likelier; null rules it out. */
     private fun cost(bar: MeterFinder.Found, value: TextElement, spec: DeviceSpec): Double? {
         val number = value.number
+        if (bar.shape is MeterShape.Arc && bar.shape.round) {
+            // It has the colour of its value, and runs beside it.
+            if (colorDistance(bar.lit, value.color) >= 80) return null
+            val away = bar.shape.distance(value.box.centerX.toDouble(), value.box.centerY.toDouble()) - bar.shape.width / 2.0 - value.box.h / 2.0
+            return max(0.0, away).takeIf { it < 60 }
+        }
         val full = when (value.kind) {
             ComplicationKind.BATTERY -> listOf(100)
             ComplicationKind.STEPS -> listOf(10_000, 8_000, 6_000, 5_000)
             else -> emptyList()
         }
+        // An icon in the middle of a ring says what it shows.
+        if (bar.icon != null && shown[bar.icon] != null && shown[bar.icon] != value.kind) return null
         val off = if (number == null) null else full.minOfOrNull { abs(min(1.0, number.toDouble() / it) - bar.filled) }
         if (aroundDial(bar.shape, spec)) return if (off != null && off < 0.02) 100 + off * 500 else null
+        // A value beside a ring, rather than inside of it, is only the same when both say as much.
+        if (bar.shape is MeterShape.Arc && bar.shape.sweep == 360 && gap(value.box, bar.shape.bounds) > 0 && (off == null || off > 0.03)) return null
         return (gap(value.box, bar.shape.bounds) + (off?.times(200) ?: 15.0)).takeIf { it < 90 }
     }
+
+    private val shown = mapOf(IconKind.WATCH to ComplicationKind.BATTERY, IconKind.BATTERY to ComplicationKind.BATTERY, IconKind.STEPS to ComplicationKind.STEPS, IconKind.HEART to ComplicationKind.HEART_RATE, IconKind.FLAME to ComplicationKind.CALORIES)
 
     private fun aroundDial(shape: MeterShape, spec: DeviceSpec) =
         shape is MeterShape.Arc && shape.radius > spec.center * 0.55 && abs(shape.centerX - spec.center) < 12 && abs(shape.centerY - spec.center) < 12

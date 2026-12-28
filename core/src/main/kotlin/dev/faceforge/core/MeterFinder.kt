@@ -15,10 +15,27 @@ import kotlin.math.sin
  * and go on in another, which also tells how full they are.
  */
 object MeterFinder {
-    data class Found(val shape: MeterShape, val lit: Int, val unlit: Int, /** 0..1 */ val filled: Double)
+    data class Found(val shape: MeterShape, val lit: Int, val unlit: Int, /** 0..1 */ val filled: Double, /** Inside of a ring. */ val icon: IconKind? = null)
 
     /** [values] are the places of numbers, which often have an arc around them. */
-    fun find(image: RgbaImage, values: List<Box> = emptyList()): List<Found> {
+    fun find(image: RgbaImage, values: List<Box> = emptyList(), hands: AnalogHands? = null): List<Found> {
+        val rim = RimFinder.find(image, hands?.centerX ?: (image.width / 2), hands?.centerY ?: (image.height / 2), hands).filter { bar ->
+            // Large digits have such pieces too.
+            val arc = bar.shape as MeterShape.Arc
+            (0..8).count { i -> ((arc.start + arc.sweep * i / 8.0) * PI / 180).let { a -> values.any { it.overlap(Box((arc.centerX + arc.radius * sin(a)).toInt(), (arc.centerY - arc.radius * cos(a)).toInt(), 1, 1)) > 0 } } } < 3
+        }
+        val others = others(image, values)
+        // Dots along the edge pass for stripes, but are known better one by one. The other way round, stripes and ends look like other bars.
+        val dots = others.filter { it.shape is MeterShape.Blocks && it.shape.cells.let { cells -> cells.maxOf { c -> c.y } - cells.minOf { c -> c.y } > 2 && cells.maxOf { c -> c.x } - cells.minOf { c -> c.x } > 2 } }
+        val bars = rim.filter { bar -> dots.none { dot -> (dot.shape as MeterShape.Blocks).cells.count { (bar.shape as MeterShape.Arc).holds(it.centerX.toDouble(), it.centerY.toDouble(), 2.0) } > 2 } }
+        return bars + others.filter { one -> bars.none { (it.shape as MeterShape.Arc).covers(one.shape) } }
+    }
+
+    private fun MeterShape.Arc.covers(other: MeterShape): Boolean =
+        if (other is MeterShape.Arc) abs(other.radius - radius) < width && hypot((other.centerX - centerX).toDouble(), (other.centerY - centerY).toDouble()) < width
+        else holds(other.bounds.centerX.toDouble(), other.bounds.centerY.toDouble(), 3.0)
+
+    private fun others(image: RgbaImage, values: List<Box>): List<Found> {
         val flat = blocks(image, grids = true) + bars(image)
         // Turned a quarter, a bar that fills upwards becomes one that fills to the right.
         val turned = RgbaImage(image.height, image.width)
@@ -328,22 +345,43 @@ object MeterFinder {
         val middle = Box(image.width / 2, image.height / 2, 0, 0)
         // Trying every circle takes long, so each place is searched on its own core.
         val places = listOf(middle to image.width / 5..image.width / 2 - 3) + values.filter { it.w <= 90 }.map { it to max(it.w, it.h) / 2 + 4..70 }
-        val found = places.parallelStream().map { (box, radii) -> listOfNotNull(best(image, box, 5, radii, values)) }.toList().flatten()
+        // Smaller ones often have an icon inside instead of a number.
+        val rings = rings(image).filter { ring -> values.none { it.overlap(ring) > 0 } }
+        val found = places.parallelStream().map { (box, radii) ->
+            listOfNotNull(best(image, box, 5, radii, values)).filter { one ->
+                // A small panel behind a number has round corners, but goes on around the number.
+                box === middle || ColorPicker.background(image, box).let { paper -> min(colorDistance(paper, one.lit), colorDistance(paper, one.unlit)) > 40 }
+            }
+        }.toList().flatten() +
+            rings.parallelStream().map { ring -> listOfNotNull(best(image, ring, 2, ring.w * 3 / 10..ring.w / 2, values, ring = true)) }.toList().flatten().map { one ->
+                val arc = one.shape as MeterShape.Arc
+                val inner = arc.radius - arc.width
+                one.copy(icon = IconFinder.within(image, Box(arc.centerX - inner, arc.centerY - inner, inner * 2, inner * 2)))
+            }
         return found.distinctBy { (it.shape as MeterShape.Arc).let { a -> listOf(a.centerX / 12, a.centerY / 12, a.radius / 8) } }
     }
 
-    private fun best(image: RgbaImage, around: Box, reach: Int, radii: IntRange, values: List<Box>): Found? {
+    /** Round shapes that are open inside, by the box around them. */
+    private fun rings(image: RgbaImage): List<Box> {
+        val grey = IntArray(image.argb.size) { image.argb[it].let { c -> maxOf(c.r, c.g, c.b) } }
+        return listOf(40, 60, 80, 110).flatMap { level -> listOf(true, false).flatMap { light -> ClockFinder.shapes(image.width, image.height, 0) { (grey[it] > level) == light } } }
+            .filter { it.w in 28..110 && abs(it.w - it.h) <= 2 && it.fill < 0.6 }
+            .map { Box(it.left, it.top, it.w, it.h) }
+            .fold(emptyList()) { kept, one -> if (kept.any { abs(it.centerX - one.centerX) < 5 && abs(it.centerY - one.centerY) < 5 && abs(it.w - one.w) < 6 }) kept else kept + one }
+    }
+
+    private fun best(image: RgbaImage, around: Box, reach: Int, radii: IntRange, values: List<Box>, ring: Boolean = false): Found? {
         var best: Pair<Double, Found>? = null
         for (cy in around.centerY - reach..around.centerY + reach) for (cx in around.centerX - reach..around.centerX + reach) {
-            for (radius in radii) for (start in STARTS) {
-                val (score, found) = arc(image, cx, cy, radius, start, values) ?: continue
+            for (radius in radii) for (start in if (ring) listOf(0) else STARTS) {
+                val (score, found) = arc(image, cx, cy, radius, start, values, ring) ?: continue
                 if (score > (best?.first ?: 0.0)) best = score to found
             }
         }
         return best?.second
     }
 
-    private fun arc(image: RgbaImage, cx: Int, cy: Int, radius: Int, start: Int, values: List<Box>): Pair<Double, Found>? {
+    private fun arc(image: RgbaImage, cx: Int, cy: Int, radius: Int, start: Int, values: List<Box>, ring: Boolean): Pair<Double, Found>? {
         fun at(angle: Int, r: Int): Int? {
             val x = (cx + r * SIN[angle.mod(360)]).roundToInt()
             val y = (cy - r * COS[angle.mod(360)]).roundToInt()
@@ -364,7 +402,7 @@ object MeterFinder {
         while (from > start - 12 && near(from - 1, lit, 60)) from--
         if (abs(from - start) > 5 || end - start < 14 || end - start > 345) return null
         // A short piece of a circle can be a bit of a letter.
-        if ((end - start) * PI / 180 * radius < 20) return null
+        if ((end - start) * PI / 180 * radius < (if (ring) 8 else 20)) return null
         if ((start until end step 3).any { a ->
                 val x = cx + radius * SIN[a.mod(360)]
                 val y = cy - radius * COS[a.mod(360)]
@@ -400,7 +438,7 @@ object MeterFinder {
         val steady = (end + 5 until stop - 3).count { track(it)?.let { c -> colorDistance(c, unlit) <= 25 } == true }.toDouble() / max(1, stop - end - 8)
         if (pure < 0.85 || steady < 0.85) return null
         // Blur makes a thin line pale, so take its strongest colour.
-        val strong = if (width > 3) lit else middle((start + 7 until end - 3).mapNotNull(::track))
+        val strong = if (width > 3) lit else (start + 7 until end - 3).mapNotNull(::track).let { if (it.isEmpty()) return null else middle(it) }
         val shape = MeterShape.Arc(cx, cy, radius, start, stop - start, max(2, width))
         return (stop - start) * pure + min(width, 8) * 4 to Found(shape, strong, unlit, (end - start).toDouble() / (stop - start))
     }

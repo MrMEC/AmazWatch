@@ -163,6 +163,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             set.minus?.let { out["${element.id}_minus.png"] = it }
             set.noData?.let { out["${element.id}_none.png"] = it }
         }
+        if (layout.texts.any { it.curve != null }) out["$BLANK.png"] = RgbaImage(2, 2)
         for (target in layout.targets) if (target.app?.screen != null || target.app == null) out["${target.id}.png"] = RgbaImage(target.box.w, target.box.h)
         return out
     }
@@ -317,13 +318,13 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         fun show(name: String, owner: TextElement?) { if (owner != null) line("    $name.setProperty(hmUI.prop.VISIBLE, showing.${owner.id})") }
         for (text in layout.texts) {
             val owner = layout.ownerOf(text.id)
-            if (text.kind != ComplicationKind.TEMPERATURE) show(text.id, owner)
+            if (text.kind?.isTemperature != true || text.curve != null) show(text.id, owner)
             if (text.hasCaption && text.captionStyle.before) show("${text.id}Front", owner)
         }
         layout.meters.filter { it.id in assets.meters }.forEach { show(it.id, layout.ownerOf(it.id)) }
         layout.images.forEach { if ("made_${it.id}" !in made) show("made_${it.id}", layout.ownerOf(it.id)) }
         layout.targets.forEach { show(it.id, layout.ownerOf(it.id)) }
-        if (layout.texts.any { it.kind == ComplicationKind.TEMPERATURE }) line("    degrees()")
+        if (layout.texts.any { it.kind?.isTemperature == true && it.curve == null }) line("    degrees()")
         if (made.isNotEmpty()) line("    flip()")
         line("  }")
         line("  present()")
@@ -335,6 +336,14 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             clock(element, set, "NORMAL")
             if (always) clock(element, set, "AOD") else Unit
         }
+        ComplicationKind.HOUR, ComplicationKind.MINUTE -> for (level in if (always) listOf("NORMAL", "AOD") else listOf("NORMAL")) {
+            if (element.kind == ComplicationKind.HOUR) clock(element, set, level) else minutes(element, set, level)
+        }
+        else -> if (element.curve != null) curved(element, element.curve, set) else straight(element, set, shift)
+    }
+
+    private fun StringBuilder.straight(element: TextElement, set: GlyphSet, shift: Int): Unit = when (element.kind) {
+        null, ComplicationKind.HOUR, ComplicationKind.MINUTE -> Unit
         ComplicationKind.DAY -> day(element, set)
         ComplicationKind.MONTH -> month(element, set)
         ComplicationKind.WEEKDAY -> weekday(element, set)
@@ -348,7 +357,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
     private fun StringBuilder.meter(meter: Meter, painted: MeterPainter.Painted) {
         val source = meter.kind?.let { "type: hmUI.data_type.${it.dataType}" }
         val shape = meter.shape
-        if (shape is MeterShape.Arc) {
+        if (shape is MeterShape.Arc && shape.stripes == 0) {
             widget("ARC_PROGRESS", *arc(shape, meter).toTypedArray(), source ?: "level: 0", "show_level: NORMAL", name = meter.id)
         } else {
             val first = painted.frames.first()
@@ -372,7 +381,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         line("  const tick = () => {")
         for (meter in meters) {
             val shape = meter.shape
-            if (shape is MeterShape.Arc) {
+            if (shape is MeterShape.Arc && shape.stripes == 0) {
                 line("    ${meter.id}.setProperty(hmUI.prop.MORE, { ${arc(shape, meter).joinToString()}, level: Math.round(clock.second / 0.6) })")
             } else {
                 val count = assets.meters[meter.id]?.frames?.size ?: continue
@@ -407,16 +416,26 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             "IMG_TIME",
             // Without a zero, aligning to the right keeps a single digit beside the colon.
             "hour_zero: ${if (element.leadingZero) 1 else 0}", "hour_startX: ${p.hourX}", "hour_startY: ${p.y}", "hour_array: $digits", "hour_space: 0", "hour_align: hmUI.align.${if (element.leadingZero) "LEFT" else "RIGHT"}",
-            "minute_zero: 1", "minute_startX: ${p.minuteX}", "minute_startY: ${p.y}", "minute_array: $digits", "minute_space: 0",
-            "minute_follow: 0", "minute_align: hmUI.align.LEFT",
+            *(if (element.kind != null) emptyArray() else minutes(digits, p.minuteX, p.y)),
             "show_level: $level", name = name,
         )
         if (set.colon != null) widget("IMG", "x: ${p.colonX}", "y: ${p.y}", "src: '${element.id}_colon.png'", "show_level: $level", name = name?.plus("Colon"))
     }
 
+    private fun minutes(digits: String, x: Int, y: Int) = arrayOf(
+        "minute_zero: 1", "minute_startX: $x", "minute_startY: $y", "minute_array: $digits", "minute_space: 0",
+        "minute_follow: 0", "minute_align: hmUI.align.LEFT",
+    )
+
+    /** The minutes on their own. */
+    private fun StringBuilder.minutes(element: TextElement, set: GlyphSet, level: String) {
+        val digit = set.digits.first()
+        widget("IMG_TIME", *minutes(files(element.id, 10), element.startOf(digit.width * 2), element.box.centerY - digit.height / 2), "show_level: $level")
+    }
+
     /** Shows the clock that fits the hour. If a watch ever skips this, the time is still right, only half a digit aside. */
     private fun StringBuilder.fit(layout: WatchfaceLayout, assets: FaceAssets) {
-        val element = layout.texts.firstOrNull { it.kind == null } ?: return
+        val element = layout.texts.firstOrNull { it.kind == null } ?: layout.texts.firstOrNull { it.hasHours } ?: return
         val set = glyphsFor(element, assets)
         val moved = layout.texts.filter { ClockPlacement.shift(layout, assets, it) != 0 }.map { "_${it.id}" }
         // Aligned to the right, only what stands to the left of the time moves.
@@ -451,7 +470,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         // The sample's place, until the script knows the value. Times always have the same length.
         val start = element.startOf(front + sampleWidth(element, kind, set))
         // Nothing tells the script the temperature, so that one starts right behind its caption.
-        val follows = front > 0 && (kind == ComplicationKind.TEMPERATURE || kind == ComplicationKind.WEEK || element.align == Align.LEFT)
+        val follows = front > 0 && (kind.isTemperature || kind == ComplicationKind.WEEK || element.align == Align.LEFT)
         val align = if (follows) Align.LEFT else element.align
         val x = if (follows) start + front else element.startOf(width) + if (align == Align.CENTER) front / 2 else 0
         if (front > 0) widget("IMG", "x: $start", "y: ${box.centerY - height / 2}", "src: '${element.id}_front.png'", "show_level: NORMAL", name = "${element.id}Front")
@@ -461,7 +480,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             "font_array: ${files(element.id, 10)}", "h_space: 0", "align_h: hmUI.align.${if (align == Align.CENTER) "CENTER_H" else align.name}",
         )
         if (set.unit != null) options += listOf("unit_en", "unit_sc", "unit_tc").map { "$it: '${element.id}_unit.png'" }
-        if (set.unit != null && (kind == ComplicationKind.TEMPERATURE || element.hasCaption)) {
+        if (set.unit != null && (kind.isTemperature || element.hasCaption)) {
             options += listOf("imperial_unit_en", "imperial_unit_sc", "imperial_unit_tc").map { "$it: '${element.id}_unit.png'" }
         }
         if (set.minus != null) options += "negative_image: '${element.id}_minus.png'"
@@ -471,7 +490,76 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         options += "show_level: NORMAL"
         widget("TEXT_IMG", *options.toTypedArray(), name = element.id)
         // The watch only shows the unit of its own settings. This one takes over when the face has the other unit.
-        if (kind == ComplicationKind.TEMPERATURE) widget("TEXT_IMG", *options.map { if (it.startsWith("type: ")) "text: ''" else it }.toTypedArray(), name = "${element.id}Converted")
+        if (kind.isTemperature) widget("TEXT_IMG", *options.map { if (it.startsWith("type: ")) "text: ''" else it }.toTypedArray(), name = "${element.id}Converted")
+    }
+
+    /**
+     * Along a circle every character is a picture of its own, turned around the center of the dial. The watch cannot do that
+     * for a value, so the script writes it.
+     */
+    private fun StringBuilder.curved(element: TextElement, curve: TextCurve, set: GlyphSet) {
+        val id = element.id
+        val kind = element.kind ?: return
+        val radius = curve.radius(element.box)
+        // Every sign by the letter that stands for it: its picture, its size and the half of its width.
+        val signs = set.digits.mapIndexed { i, image -> Triple("$i", "$i", image) } +
+            listOfNotNull(set.colon?.let { Triple(".", "colon", it) }, set.unit?.let { Triple("u", "unit", it) }, set.minus?.let { Triple("-", "minus", it) }, set.noData?.let { Triple("n", "none", it) })
+        // Upright at the top of the circle, or at the bottom of it, before it is turned.
+        val middle = curve.centerY + if (curve.inward) radius else -radius
+        line("  const ${id}Signs = {")
+        for ((sign, file, image) in signs) line("    '$sign': { src: '${id}_$file.png', width: ${image.width}, x: ${curve.centerX - image.width / 2}, y: ${Math.round(middle - image.height / 2.0)} },")
+        line("  }")
+        val sensor = when (kind) {
+            ComplicationKind.CALORIES -> "CALORIE"
+            ComplicationKind.STEPS -> "STEP"
+            ComplicationKind.HEART_RATE -> "HEART"
+            ComplicationKind.TEMPERATURE -> "WEATHER"
+            ComplicationKind.DISTANCE, ComplicationKind.MILES -> "DISTANCE"
+            ComplicationKind.DAY -> "TIME"
+            else -> "BATTERY"
+        }
+        line("  const ${id}Source = hmSensor.createSensor(hmSensor.id.$sensor)")
+        line("  const ${id}Text = () => {")
+        line("    const now = ${id}Source ? ${id}Source.${if (kind == ComplicationKind.HEART_RATE) "last" else if (kind == ComplicationKind.DAY) "day" else "current"} : null")
+        when (kind) {
+            ComplicationKind.TEMPERATURE -> {
+                line("    if (now === null || now === undefined || now === '' || isNaN(now)) return 'n'")
+                line("    const imperial = hmSetting.getTemperatureUnit && hmSetting.getTemperatureUnit() === 1")
+                line("    return Math.round(${if (element.fahrenheit) "imperial ? now : now * 9 / 5 + 32" else "imperial ? (now - 32) * 5 / 9 : now"}) + 'u'")
+            }
+            ComplicationKind.HEART_RATE -> line("    return now ? String(now) : 'n'")
+            ComplicationKind.DISTANCE, ComplicationKind.MILES -> line("    return ((now || 0) / ${perUnit(element)}).toFixed(${if (element.wholeNumber) 0 else 1})")
+            ComplicationKind.DAY -> line("    return (now < 10 ? '0' : '') + now")
+            // A point stands for the comma between thousands.
+            ComplicationKind.STEPS -> line("    return String(now || 0)" + if (element.grouped) ".replace(/(\\d)(?=(\\d{3})+\$)/g, '\$1.')" else "")
+            else -> line("    return String(now || 0)${if (set.unit != null) " + 'u'" else ""}")
+        }
+        line("  }")
+        val places = when (kind) { ComplicationKind.STEPS -> if (element.grouped) 7 else 6; ComplicationKind.DAY -> 2; ComplicationKind.CALORIES, ComplicationKind.TEMPERATURE, ComplicationKind.DISTANCE, ComplicationKind.MILES -> 5; else -> 4 }
+        val screen = "x: 0, y: 0, w: ${spec.screenSize}, h: ${spec.screenSize}"
+        line("  const ${id}Parts = ${(0 until places).joinToString(", ", "[", "]")}.map(() => hmUI.createWidget(hmUI.widget.IMG, { $screen, src: '$BLANK.png', show_level: NORMAL }))")
+        line("  const $id = { setProperty: (property, value) => ${id}Parts.forEach(part => part.setProperty(property, value)) }")
+        line("  const ${id}Write = () => {")
+        line("    const signs = ${id}Text().split('').map(letter => ${id}Signs[letter]).filter(sign => sign)")
+        line("    const total = signs.reduce((sum, sign) => sum + sign.width, 0)")
+        val half = element.box.w / 2.0
+        line("    let along = ${when (element.align) { Align.LEFT -> "-$half"; Align.CENTER -> "-total / 2"; Align.RIGHT -> "$half - total" }}")
+        line("    ${id}Parts.forEach((part, i) => {")
+        line("      const sign = signs[i]")
+        line("      if (!sign) { part.setProperty(hmUI.prop.MORE, { $screen, pos_x: 0, pos_y: 0, center_x: ${curve.centerX}, center_y: ${curve.centerY}, angle: 0, src: '$BLANK.png' }) }")
+        line("      else {")
+        // Degrees for each pixel along the circle.
+        val turn = "%.5f".format(java.util.Locale.ROOT, 180 / Math.PI / radius)
+        line("        const angle = ${"%.2f".format(java.util.Locale.ROOT, curve.turn(element.box))} ${if (curve.inward) "-" else "+"} (along + sign.width / 2) * $turn")
+        line("        part.setProperty(hmUI.prop.MORE, { $screen, pos_x: sign.x, pos_y: sign.y, center_x: ${curve.centerX}, center_y: ${curve.centerY}, angle: angle, src: sign.src })")
+        line("        along += sign.width")
+        line("      }")
+        line("    })")
+        line("  }")
+        line("  ${id}Write()")
+        val event = when (kind) { ComplicationKind.HEART_RATE -> "${id}Source.event.LAST"; ComplicationKind.DAY -> "${id}Source.event.DAYCHANGE"; else -> "hmSensor.event.CHANGE" }
+        line("  ${id}Source && ${id}Source.addEventListener && ${id}Source.addEventListener($event, ${id}Write)")
+        widget("WIDGET_DELEGATE", "resume_call: ${id}Write")
     }
 
     private fun sampleWidth(element: TextElement, kind: ComplicationKind, set: GlyphSet): Int {
@@ -519,7 +607,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
 
     /** By hand, because the watch itself only offers one unit, that of its settings. */
     private fun StringBuilder.distances(texts: List<TextElement>) {
-        val shown = texts.filter { it.kind == ComplicationKind.DISTANCE || it.kind == ComplicationKind.MILES }
+        val shown = texts.filter { it.curve == null && (it.kind == ComplicationKind.DISTANCE || it.kind == ComplicationKind.MILES) }
         if (shown.isEmpty()) return
         line("  const walked = hmSensor.createSensor(hmSensor.id.DISTANCE)")
         line("  const measure = () => {")
@@ -534,16 +622,21 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
 
     /** In the unit chosen for the face. Without a temperature or a unit from the watch, the watch's own text stays. */
     private fun StringBuilder.temperatures(layout: WatchfaceLayout) {
-        val shown = layout.texts.filter { it.kind == ComplicationKind.TEMPERATURE }
+        val shown = layout.texts.filter { it.kind?.isTemperature == true && it.curve == null }
         if (shown.isEmpty()) return
         line("  const sky = hmSensor.createSensor(hmSensor.id.WEATHER)")
         line("  const degrees = () => {")
-        line("    const now = sky ? sky.current : null")
         line("    const unit = hmSetting.getTemperatureUnit ? hmSetting.getTemperatureUnit() : null") // 1 is Fahrenheit
-        line("    const known = typeof unit === 'number' && now !== null && now !== undefined && now !== '' && !isNaN(now)")
+        line("    const known = value => typeof unit === 'number' && value !== null && value !== undefined && value !== '' && !isNaN(value)")
+        if (shown.any { it.kind != ComplicationKind.TEMPERATURE }) {
+            line("    const forecast = sky && sky.getForecastWeather ? sky.getForecastWeather() : null")
+            line("    const today = forecast && forecast.forecastData && forecast.forecastData.data && forecast.forecastData.data[0] || {}")
+        }
         for (text in shown) {
-            val converted = if (text.fahrenheit) "now * 9 / 5 + 32" else "(now - 32) * 5 / 9"
-            line("    const swap_${text.id} = known && unit ${if (text.fahrenheit) "!==" else "==="} 1")
+            val now = "now_${text.id}"
+            val converted = if (text.fahrenheit) "$now * 9 / 5 + 32" else "($now - 32) * 5 / 9"
+            line("    const $now = ${when (text.kind) { ComplicationKind.HIGH -> "today.high"; ComplicationKind.LOW -> "today.low"; else -> "sky ? sky.current : null" }}")
+            line("    const swap_${text.id} = known($now) && unit ${if (text.fahrenheit) "!==" else "==="} 1")
             line("    if (swap_${text.id}) ${text.id}Converted.setProperty(hmUI.prop.TEXT, Math.round($converted) + 'u')")
             val on = if (layout.ownerOf(text.id) != null) " && showing.${text.id}" else ""
             line("    ${text.id}Converted.setProperty(hmUI.prop.VISIBLE, swap_${text.id}$on)")
@@ -739,6 +832,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         const val TARGET = "default"
         private const val BACKGROUND = "bg"
         private const val HEAD = "head"
+        private const val BLANK = "blank"
         private const val FLIPPED = "_flipped"
         private const val APP_BODY = "  globalData: {},\n  onCreate() {},\n  onDestroy() {}"
 
@@ -764,7 +858,9 @@ data class ClockPlacement(val hourX: Int, val colonX: Int, val minuteX: Int, val
         fun of(element: TextElement, set: GlyphSet, single: Boolean): ClockPlacement {
             val digit = set.digits.first()
             val colon = set.colon?.width ?: 0
-            val left = if (single) element.startOf(digit.width * 3 + colon) - digit.width else element.startOf(digit.width * 4 + colon)
+            // Without the minutes when these stand elsewhere.
+            val rest = if (element.kind == null) digit.width * 2 + colon else 0
+            val left = if (single) element.startOf(digit.width + rest) - digit.width else element.startOf(digit.width * 2 + rest)
             return ClockPlacement(left, left + digit.width * 2, left + digit.width * 2 + colon, element.box.centerY - digit.height / 2)
         }
 

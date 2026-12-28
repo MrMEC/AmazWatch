@@ -28,8 +28,8 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             val mask = Mask(spec.screenSize, spec.screenSize)
             val bars = shown.all.filter { it.cut == null }
             if (bars.isNotEmpty()) {
-                bars.forEach { mask.addHand(shown.centerX, shown.centerY, it, grow = 4) }
-                mask.addDisc(shown.centerX, shown.centerY, bars.maxOf { it.halfWidth } + 8)
+                bars.forEach { mask.addHand(source, shown.centerX, shown.centerY, it, grow = 4) }
+                if (bars.none { it.from > 0 }) mask.addDisc(shown.centerX, shown.centerY, bars.maxOf { it.halfWidth } + 8)
                 clean = Inpainter.fillAlongRings(clean, mask, shown.centerX, shown.centerY)
             }
             val cuts = Mask(spec.screenSize, spec.screenSize)
@@ -38,7 +38,10 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         }
         if (fromPhoto && layout.texts.isNotEmpty()) {
             val mask = Mask(spec.screenSize, spec.screenSize)
-            layout.texts.forEach { mask.addText(source, it) }
+            layout.texts.forEach { text ->
+                val own = Mask(spec.screenSize, spec.screenSize).apply { addText(source, text) }
+                if (!wipedEvenly(clean, own, text)) for (i in own.bits.indices) if (own.bits[i]) mask.bits[i] = true
+            }
             // Keeps the colour of a bar from running into the place of the text above it. Its blocks are drawn again below.
             layout.meters.forEach { if (it.shape !is MeterShape.Arc) mask.addBox(it.shape.bounds, grow = 2) }
             clean = Inpainter.fillSmooth(clean, mask, Leftovers.beside(clean, mask))
@@ -51,7 +54,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         val liftable = source.copy()
         if (lift && hands != null && layout.texts.isNotEmpty()) {
             val text = Mask(spec.screenSize, spec.screenSize)
-            layout.texts.forEach { text.addBox(it.box, grow = 4) }
+            layout.texts.forEach { text.addPlace(it, grow = 4) }
             val hand = Mask(spec.screenSize, spec.screenSize)
             hands.all.forEach { hand.addHand(hands.centerX, hands.centerY, it, grow = 1) }
             for (i in liftable.argb.indices) if (text.bits[i] && !hand.bits[i]) liftable.argb[i] = clean.argb[i]
@@ -61,7 +64,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
                 val strip = Mask(spec.screenSize, spec.screenSize).apply { addHand(hands.centerX, hands.centerY, pose, grow = 1) }
                 for (element in layout.texts) {
                     if (colorDistance(own, element.color) < 80) continue
-                    val area = Mask(spec.screenSize, spec.screenSize).apply { addBox(element.box, grow = 4) }
+                    val area = Mask(spec.screenSize, spec.screenSize).apply { addPlace(element, grow = 4) }
                     for (i in liftable.argb.indices) {
                         if (!area.bits[i] || !strip.bits[i]) continue
                         val pixel = source.argb[i]
@@ -127,6 +130,12 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         }, left, top, fps)
     }
 
+    private companion object {
+        /** How far around a text its panel is looked at, and how much its colour may vary there. */
+        const val PANEL = 24
+        const val SHADING = 24
+    }
+
     private class LayerHead(val layer: ImageLayer, val cx: Int, val cy: Int, val motion: Motion?)
     private class BackgroundHead(val background: RgbaImage, val cx: Int, val cy: Int, val motion: Motion?)
     @Volatile private var layerHeads = emptyList<LayerHead>()
@@ -152,15 +161,70 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
     /** The editor builds after every change, which seldom touches the background. */
     @Volatile private var last: Cleaned? = null
 
-    private fun placeOf(text: TextElement) = listOf(text.box, text.found, text.kind)
+    private fun placeOf(text: TextElement) = listOf(text.box, text.found, text.kind, text.curve)
 
-    private fun Mask.addText(source: RgbaImage, text: TextElement) = listOfNotNull(text.box, text.found).distinct().forEach { box ->
+    private fun Mask.addText(source: RgbaImage, text: TextElement): Unit = if (text.curve != null || text.foundCurve != null) {
+        // Bars often run right beside it.
+        addPlace(text, grow = 2)
+        text.found?.let { addPlace(text.copy(box = it, curve = text.foundCurve), grow = 2) } ?: Unit
+    } else listOfNotNull(text.box, text.found).distinct().forEach { box ->
         val grow = if (text.kind == ComplicationKind.DATE) box.h * 3 / 10 + 1 else (box.h * 3 / 10).coerceIn(4, 6) // commas hang below the digits
         val kept = Leftovers.beside(source, box, grow)
         val before = bits.copyOf()
         addBox(box, grow)
         for (i in bits.indices) if (kept[i]) bits[i] = before[i]
         Leftovers.around(source, box, text.kind).forEachIndexed { i, on -> if (on) bits[i] = true }
+    }
+
+    /**
+     * Text on a panel is wiped with the colour of just that panel. It is often hardly higher than its text, and
+     * what lies beside it must not shine in.
+     */
+    private fun wipedEvenly(image: RgbaImage, mask: Mask, text: TextElement): Boolean {
+        val place = text.found ?: text.box
+        if (place != text.box || text.curve != null || text.foundCurve != null || text.shades.isNotEmpty()) return false
+        val paper = ColorPicker.background(image, place)
+        val ink = text.color
+        val far = colorDistance(ink, paper)
+        if (far < 60) return false
+        /** Either colour or a blend of both, as along the edge of a letter. */
+        fun plain(color: Int): Boolean {
+            val share = (colorDistance(color, paper).toDouble() / far).coerceIn(0.0, 1.0)
+            fun off(channel: (Int) -> Int) = kotlin.math.abs(channel(color) - channel(paper) - (channel(ink) - channel(paper)) * share)
+            return max(off { it.r }, max(off { it.g }, off { it.b })) <= 40
+        }
+        val inside = (max(0, place.y) until min(image.height, place.y + place.h)).flatMap { y -> (max(0, place.x) until min(image.width, place.x + place.w)).map { image[it, y] } }
+        fun even(colors: List<Int>, share: Double) = colors.count { colorDistance(it, paper) <= 14 } >= colors.size * share
+        // Small bold text leaves little of the panel to see, so what is right around it counts as well.
+        val around = (place.x - 2..place.x + place.w + 1).flatMap { listOf(it to place.y - 2, it to place.y + place.h + 1) } + (place.y until place.y + place.h).flatMap { listOf(place.x - 2 to it, place.x + place.w + 1 to it) }
+        if (!even(inside, 0.2) && !even(around.filter { (x, y) -> image.contains(x, y) }.map { (x, y) -> image[x, y] }, 0.75) || inside.count { !plain(it) } > inside.size / 12) return false
+        // Around the text a whole row or column in another colour is the end of the panel, even when that is the colour of the text.
+        fun open(line: List<Int>) = line.count { colorDistance(it, paper) <= far / 2 } > line.size / 7
+        val xs = max(0, place.x) until min(image.width, place.x + place.w)
+        val ys = max(0, place.y) until min(image.height, place.y + place.h)
+        fun reach(edge: Int, step: Int, line: (Int) -> List<Int>?): Int {
+            fun isOpen(at: Int) = line(at)?.let(::open) == true
+            // The soft edge of a letter can stick out of the box.
+            val from = (0..2).firstOrNull { isOpen(edge + step * (it + 1)) }?.let { edge + step * it } ?: return edge
+            return generateSequence(from + step) { it + step }.take(12).takeWhile(::isOpen).last()
+        }
+        fun row(y: Int) = if (y in 0 until image.height) xs.map { image[it, y] } else null
+        fun column(x: Int) = if (x in 0 until image.width) ys.map { image[x, it] } else null
+        val rows = reach(ys.first, -1, ::row)..reach(ys.last, 1, ::row)
+        val columns = reach(xs.first, -1, ::column)..reach(xs.last, 1, ::column)
+        // Filled from the panel alone, which keeps its shading.
+        val left = max(0, place.x - PANEL)
+        val top = max(0, place.y - PANEL)
+        val part = image.part(left, top, min(image.width, place.x + place.w + PANEL) - left, min(image.height, place.y + place.h + PANEL) - top)
+        val wiped = Mask(part.width, part.height)
+        for (i in part.argb.indices) {
+            val x = left + i % part.width
+            val y = top + i / part.width
+            wiped.bits[i] = mask[x, y] && (x in xs && y in ys || x in columns && y in rows && plain(part.argb[i]))
+        }
+        val filled = Inpainter.fillSmooth(part, wiped, BooleanArray(part.argb.size) { colorDistance(part.argb[it], paper) > SHADING })
+        image.draw(filled, left, top)
+        return true
     }
 
     /** The hand's usual colour, read along its middle where no text is in the way. */
@@ -255,7 +319,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
 
     /** A screenshot only shows a few digits, so all glyphs are redrawn in a matching colour, size and style. */
     private fun glyphSet(element: TextElement): GlyphSet {
-        val height = element.box.h.coerceIn(10, 220)
+        val height = (if (element.turned == 0) element.box.h else element.box.w).coerceIn(10, 220)
         fun draw(text: String, cell: Int? = null, like: TextElement = element, tall: Int = height, room: Int = 0) = glyphs.render(text, tall, like, cell, room).also { glyph ->
             // The same run of colours from top to bottom as in the picture.
             if (like.shades.isNotEmpty()) for (i in glyph.argb.indices) {
@@ -271,6 +335,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             val drawn = list.map { draw(it) }
             val cell = max(drawn.maxOf { it.width }, 1)
             return drawn.map { word -> RgbaImage(cell, word.height).also { it.draw(word, element.copy(box = Box(0, 0, cell, word.height)).startOf(word.width), 0) } }
+                .map { it.turned(element.turned / 90) }
         }
         val set = when (element.kind) {
             null -> GlyphSet(digits(), colon = draw(":"))
@@ -283,11 +348,12 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             ComplicationKind.DISTANCE, ComplicationKind.MILES -> GlyphSet(digits(), colon = draw("."))
             ComplicationKind.SUNRISE, ComplicationKind.SUNSET -> GlyphSet(digits(), colon = draw(":"), noData = draw("--"))
             ComplicationKind.SECOND_TIME -> GlyphSet(digits(), colon = draw(":"))
-            ComplicationKind.DAY, ComplicationKind.SECONDS, ComplicationKind.WEEK -> GlyphSet(digits())
+            ComplicationKind.DAY, ComplicationKind.SECONDS, ComplicationKind.WEEK, ComplicationKind.HOUR, ComplicationKind.MINUTE -> GlyphSet(digits())
             ComplicationKind.DATE -> GlyphSet(emptyList(), parts = DatePattern(element.pattern).parts.map { part -> part.words.map { draw(it, room = height * 2 / 5 + 1) } })
             ComplicationKind.BATTERY -> GlyphSet(digits(), unit = if (element.percent) draw("%") else null)
-            ComplicationKind.TEMPERATURE -> GlyphSet(digits(), unit = draw(element.degrees), minus = draw("-"), noData = draw("--"))
-            else -> GlyphSet(digits(), noData = draw("--"))
+            ComplicationKind.TEMPERATURE, ComplicationKind.HIGH, ComplicationKind.LOW -> GlyphSet(digits(), unit = draw(element.degrees), minus = draw("-"), noData = draw("--"))
+            // A comma hangs below the line.
+            else -> GlyphSet(digits(), colon = if (element.grouped) draw(",", room = height / 3) else null, noData = draw("--"))
         }
         if (!element.hasCaption) return set
         val words = draw(element.caption.trim(), like = element.captionElement, tall = max(6, (height * element.captionStyle.size.coerceIn(0.1f, 1f)).roundToInt()))

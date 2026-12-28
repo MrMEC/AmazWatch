@@ -89,7 +89,7 @@ class LiveFace(private val layout: WatchfaceLayout, private val assets: FaceAsse
         fun put(id: String, says: Any, make: () -> EditorParts.Piece?) { piece(id, says, make)?.let { pieces[id] = it } }
         for (text in layout.texts) {
             val says: Any = when (text.kind) {
-                null -> hour * 60 + time.minute
+                null, ComplicationKind.HOUR, ComplicationKind.MINUTE -> hour * 60 + time.minute
                 ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY, ComplicationKind.DATE, ComplicationKind.WEEK -> time.toLocalDate()
                 ComplicationKind.SECONDS -> second.toInt() to (hour < 10)
                 ComplicationKind.AM_PM -> time.hour / 12 to (hour < 10)
@@ -105,7 +105,7 @@ class LiveFace(private val layout: WatchfaceLayout, private val assets: FaceAsse
             }
             put(text.id, says) { PreviewRenderer.text(text, assets, hour, time.minute, time.toLocalDate(), value, layout)?.piece(text.box.x, text.box.y) }
         }
-        for (meter in layout.meters) if (meter.kind == null && meter.shape !is MeterShape.Arc) {
+        for (meter in layout.meters) if (meter.kind == null && (meter.shape as? MeterShape.Arc)?.stripes != 0) {
             put(meter.id, second.toInt()) { PreviewRenderer.meter(meter, assets, second.toInt())?.piece() }
         }
         val minutes = time.minute + time.second / 60.0

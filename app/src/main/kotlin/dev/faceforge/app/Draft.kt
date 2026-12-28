@@ -19,6 +19,7 @@ import dev.faceforge.core.Mask
 import dev.faceforge.core.Meter
 import dev.faceforge.core.MeterShape
 import dev.faceforge.core.RgbaImage
+import dev.faceforge.core.TextCurve
 import dev.faceforge.core.TextElement
 import dev.faceforge.core.TouchTarget
 import dev.faceforge.core.WatchApp
@@ -119,6 +120,7 @@ private fun TextElement.toJson() = JSONObject()
     .put("id", id).put("kind", kind?.name).put("box", box.toJson()).put("color", color).put("font", font.name).put("confidence", confidence.toDouble())
     .put("typeface", typeface).put("typefaces", JSONArray(typefaces)).put("read", read).put("align", align.name).put("leadingZero", leadingZero).put("found", found?.toJson()).put("edited", edited)
     .put("shades", JSONArray(shades)).put("zone", zone).put("caption", caption).put("fahrenheit", fahrenheit)
+    .put("curve", curve?.toJson()).put("foundCurve", foundCurve?.toJson()).put("turned", turned)
     .put("unitLetter", unitLetter).put("percent", percent).put("pattern", pattern).put("weekFromSunday", weekFromSunday)
     .put("captionStyle", captionStyle.let { JSONObject().put("before", it.before).put("size", it.size.toDouble()).put("color", it.color).put("font", it.font?.name).put("typeface", it.typeface) })
 
@@ -139,14 +141,19 @@ private fun text(json: JSONObject) = TextElement(
     // Drafts of build 40 and earlier don't know the unit.
     json.optBoolean("fahrenheit", prefersFahrenheit()),
     json.optBoolean("unitLetter"), json.optBoolean("percent", true), json.optString("pattern").ifEmpty { DatePattern.DEFAULT }, json.optBoolean("weekFromSunday"),
+    json.optJSONArray("curve")?.let(::curve), json.optJSONArray("foundCurve")?.let(::curve), json.optInt("turned"),
 )
+
+private fun TextCurve.toJson() = JSONArray(listOf(centerX, centerY, if (inward) 1 else 0))
+private fun curve(json: JSONArray) = TextCurve(json.getInt(0), json.getInt(1), json.getInt(2) == 1)
 
 private fun HandPose.toJson(): JSONObject = JSONObject()
     .put("angle", angle).put("length", length).put("halfWidth", halfWidth).put("tail", tail).put("cut", cut?.toJson()).put("size", size).put("picture", picture?.toJson())
+    .put("from", from).put("outline", outline)
 
 private fun pose(json: JSONObject): HandPose = HandPose(
     json.getDouble("angle"), json.getInt("length"), json.getInt("halfWidth"), json.getInt("tail"), json.optJSONObject("cut")?.let(::cut), json.getDouble("size"),
-    json.optJSONObject("picture")?.let(::handPicture),
+    json.optJSONObject("picture")?.let(::handPicture), json.optInt("from"), if (json.has("outline")) json.getInt("outline") else null,
 )
 
 private fun HandCut.toJson() = JSONObject()
@@ -175,14 +182,14 @@ private fun Meter.toJson() = JSONObject()
         when (val s = shape) {
             is MeterShape.Blocks -> put("blocks", JSONArray(s.cells.map { it.toJson() }))
             is MeterShape.Bar -> put("bar", s.box.toJson()).put("vertical", s.vertical)
-            is MeterShape.Arc -> put("arc", JSONArray(listOf(s.centerX, s.centerY, s.radius, s.start, s.sweep, s.width)))
+            is MeterShape.Arc -> put("arc", JSONArray(listOf(s.centerX, s.centerY, s.radius, s.start, s.sweep, s.width, s.stripes, if (s.round) 1 else 0)))
         }
     }
 
 private fun meter(json: JSONObject): Meter {
     val shape = json.optJSONArray("blocks")?.let { MeterShape.Blocks(it.all { i -> box(getJSONArray(i)) }) }
         ?: json.optJSONArray("bar")?.let { MeterShape.Bar(box(it), json.getBoolean("vertical")) }
-        ?: json.getJSONArray("arc").all { getInt(it) }.let { MeterShape.Arc(it[0], it[1], it[2], it[3], it[4], it[5]) }
+        ?: json.getJSONArray("arc").all { getInt(it) }.let { MeterShape.Arc(it[0], it[1], it[2], it[3], it[4], it[5], it.getOrElse(6) { 0 }, it.getOrElse(7) { 0 } == 1) }
     return Meter(
         json.getString("id"), json.kind(), shape, json.getInt("lit"), json.getInt("unlit"), json.getDouble("filled"), json.getDouble("confidence").toFloat(),
     )

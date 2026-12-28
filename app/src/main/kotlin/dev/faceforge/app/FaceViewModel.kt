@@ -11,6 +11,7 @@ import dev.faceforge.core.Box
 import dev.faceforge.core.Clip
 import dev.faceforge.core.ColorPicker
 import dev.faceforge.core.ComplicationKind
+import dev.faceforge.core.CurvedText
 import dev.faceforge.core.Cutout
 import dev.faceforge.core.DeviceSpec
 import dev.faceforge.core.FaceBuilder
@@ -34,6 +35,7 @@ import dev.faceforge.core.WatchfaceLayout
 import dev.faceforge.core.WatchfaceProjectGenerator
 import dev.faceforge.core.ZpkPackager
 import dev.faceforge.core.alignedDate
+import dev.faceforge.core.placesOf
 import dev.faceforge.core.sameDateLine
 import kotlin.math.max
 import kotlinx.coroutines.CancellationException
@@ -476,9 +478,11 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         if (state.value.layout.backdrop?.isSource == true) return keepTexts(image, found)
         mutable.update { it.copy(busy = "Matching fonts") }
         val (texts, meters) = withContext(Dispatchers.Default) {
-            val boxes = found.texts.map { it.box }
-            val meters = FigureHandFinder.besideFigure(image, found.hands, MeterFinder.find(image, boxes), boxes)
-            MeterLinker.link(meters, placed(fonts.match(image, found.texts), found.captions), spec)
+            val boxes = placesOf(found.texts)
+            // Without bars the rest is still worth having.
+            val meters = safely("bars", emptyList()) { FigureHandFinder.besideFigure(image, found.hands, MeterFinder.find(image, boxes, found.hands), boxes) }
+            val texts = CurvedText.join(found.texts, found.curved, meters)
+            MeterLinker.link(meters, placed(safely("fonts", texts) { fonts.match(image, texts) }, found.captions), spec)
         }
         mutable.update {
             it.copy(
@@ -486,7 +490,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 selection = null,
                 message = when {
                     texts.isEmpty() && found.hands == null && meters.isEmpty() -> "Nothing found. Add parts below."
-                    found.hands == null && texts.none { t -> t.kind == null } -> "No hands found. Select them under Add."
+                    found.hands == null && texts.none { t -> t.hasHours } -> "No hands found. Select them under Add."
                     else -> null
                 },
             )
@@ -496,14 +500,14 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     /** In a GIF only text is looked for: a hand or bar in one of its pictures would keep moving in the others. */
     private suspend fun keepTexts(image: RgbaImage, found: Detection) {
         mutable.update { it.copy(busy = "Matching fonts") }
-        val texts = placed(fonts.match(image, found.texts), found.captions).map { it.copy(read = it.read.ifEmpty { "?" }) }
+        val texts = placed(fonts.match(image, CurvedText.join(found.texts, found.curved, emptyList())), found.captions).map { it.copy(read = it.read.ifEmpty { "?" }) }
         mutable.update { it.copy(layout = it.layout.copy(texts = texts, hands = null, meters = emptyList()), selection = null) }
-        if (texts.none { it.kind == null }) addText(null)
+        if (texts.none { it.hasHours }) addText(null)
     }
 
     private fun placed(texts: List<TextElement>, captions: Map<String, Pair<String, Box>>) = alignedDate(sameDateLine(texts)).map { text ->
         // Only now, because the letters would mislead the search for the font of the digits.
-        val (words, at) = captions[text.id] ?: return@map text.copy(found = text.box)
+        val (words, at) = captions[text.id] ?: return@map text.copy(found = text.box, foundCurve = text.curve)
         text.copy(caption = words, box = text.box.copy(w = at.x + at.w - text.box.x)).let { it.copy(found = it.box) }
     }
 
@@ -540,8 +544,8 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun matchFonts() = editLayout { l -> l.copy(texts = l.texts.map { it.copy(typeface = it.typefaces.firstOrNull() ?: it.typeface) }) }
 
     fun addText(kind: ComplicationKind?) {
-        val size = if (kind == null) Box(133, 190, 200, 70) else if (kind == ComplicationKind.DATE) Box(123, 300, 220, 24) else Box(198, 300, 70, 26)
-        val like = state.value.layout.texts.firstOrNull { it.kind == null } ?: state.value.layout.texts.firstOrNull()
+        val size = if (kind == null) Box(133, 190, 200, 70) else if (kind == ComplicationKind.DATE) Box(123, 300, 220, 24) else if (kind == ComplicationKind.HOUR) Box(173, 130, 120, 90) else if (kind == ComplicationKind.MINUTE) Box(173, 245, 120, 90) else Box(198, 300, 70, 26)
+        val like = state.value.layout.texts.firstOrNull { it.hasHours } ?: state.value.layout.texts.firstOrNull()
         val element = TextElement(idFor(kind), kind, size, 0xFFFFFFFF.toInt(), typeface = like?.typeface, typefaces = like?.typefaces.orEmpty(), fahrenheit = prefersFahrenheit(), weekFromSunday = weekStartsOnSunday())
         if (state.value.layout.texts.any { it.id == element.id }) return
         editLayout { it.copy(texts = it.texts + element) }
@@ -653,7 +657,10 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     /** Takes colour and font from what is under the box now. */
     fun matchPicture(id: String) {
         val image = state.value.cropped ?: return
-        updateText(id) { it.copy(color = ColorPicker.textColor(image, it.box), shades = ColorPicker.shades(image, it.box)) }
+        updateText(id) { text ->
+            val (upright, box) = CurvedText.upright(image, text)
+            text.copy(color = ColorPicker.textColor(upright, box), shades = ColorPicker.shades(upright, box))
+        }
         work("Matching fonts") {
             val matched = fonts.match(image, state.value.layout.texts).firstOrNull { it.id == id } ?: return@work
             updateText(id) { it.copy(typeface = matched.typeface, typefaces = matched.typefaces) }
