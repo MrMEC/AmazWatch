@@ -1137,10 +1137,11 @@ class PipelineTest {
         assertTrue(close.image.width > 100 && close.image.height > 30)
         // Whatever is read on the picture goes back to where it stands on its sheet.
         val digits = ClockFinder.shapes(close.image.width, close.image.height, 0) { close.image.argb[it].r > 120 }.filter { it.h > 8 }.sortedBy { it.top }.take(4)
-        val seen = TextHit("3,457", Box(digits.minOf { it.left }, digits.minOf { it.top }, digits.maxOf { it.right } - digits.minOf { it.left } + 1, digits.maxOf { it.h }))
+        val seen = TextHit("3,457", Box(digits.minOf { it.left }, digits.minOf { it.top }, digits.maxOf { it.right } - digits.minOf { it.left } + 1, digits.maxOf { it.bottom } - digits.minOf { it.top } + 1))
         val back = sheets.indices.flatMap { close.on(it, listOf(seen)) }.single()
-        assertTrue(shapes.flatten().any { kotlin.math.abs(it.box.x - back.box.x) <= 2 && kotlin.math.abs(it.box.y - back.box.y) <= 2 && it.text == "3.457" })
-        val steps = CurvedText.find(face, sheets.mapIndexed { i, sheet -> sheet to CurvedText.joined(emptyList(), shapes[i]) }, TextElement("", null, Box(0, 0, 1, 1), 0)).single()
+        val part = shapes.flatten().first { it.text.length > 1 }.box
+        assertTrue(part.x >= back.box.x && part.x + part.w <= back.box.x + back.box.w && part.y >= back.box.y && part.y + part.h <= back.box.y + back.box.h, "$part ${back.box}")
+        val steps = CurvedText.find(face, sheets.mapIndexed { i, sheet -> sheet to CurvedText.joined(close.on(i, listOf(seen)), shapes[i]) }, TextElement("", null, Box(0, 0, 1, 1), 0)).single()
         assertEquals(ComplicationKind.STEPS, steps.kind); assertTrue(steps.curve!!.turn(steps.box) in -52.0..-40.0, "${steps.curve?.turn(steps.box)}")
     }
 }

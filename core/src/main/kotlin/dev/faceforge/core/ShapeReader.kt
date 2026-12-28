@@ -129,10 +129,10 @@ class ShapeReader(private val fonts: FontMatcher) {
             fun size(text: String) = text.count { it.isLetterOrDigit() }
             fun parts(hit: TextHit) = hit.words.ifEmpty { listOf(hit) }
             fun plain(text: String) = text.filter { it.isLetterOrDigit() }.uppercase()
-            /** Whether [text] is [one] with only [others] before and behind it. */
+            /** Whether [text] is [one] with only [others] before and behind it. Single characters are rather pieces of one number. */
             fun built(text: String, others: Set<String>, one: String): Boolean {
                 fun whole(rest: String, seen: Boolean): Boolean = if (rest.isEmpty()) seen else rest.startsWith(one) && whole(rest.drop(one.length), true) || others.any { rest.startsWith(it) && whole(rest.drop(it.length), seen) }
-                return one.isNotEmpty() && whole(text, false)
+                return one.length > 1 && whole(text, false)
             }
             /** Whether [longer] only says more than [shape] because it runs values together, or takes an icon for a character. */
             fun explained(longer: TextHit, shape: TextHit, mark: Box?): Boolean {
@@ -141,7 +141,7 @@ class ShapeReader(private val fonts: FontMatcher) {
                 return across < shape.box.w * 0.85 || // it begins or ends inside of the value
                     longer.text.split(' ').any { plain(it) == plain(shape.text) } ||
                     longer.box.w < shape.box.w + shape.box.h * 0.3 || // no room for another character
-                    built(text, shapes.filter { same(it.box, longer.box) && it !== shape }.map { plain(it.text) }.filter { it.isNotEmpty() }.toSet(), plain(shape.text)) ||
+                    built(text, shapes.filter { same(it.box, longer.box) && it !== shape }.map { plain(it.text) }.filter { it.length > 1 }.toSet(), plain(shape.text)) ||
                     mark != null && mark.centerX in longer.box.x..longer.box.x + longer.box.w && (text.drop(1) == plain(shape.text) || text.dropLast(1) == plain(shape.text))
             }
             // A sign, or a character that the shapes missed, makes the read text the better one.
