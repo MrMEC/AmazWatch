@@ -556,7 +556,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     private fun newText(layout: WatchfaceLayout, kind: ComplicationKind?) =
         if (kind != ComplicationKind.TEXT) idFor(kind) else generateSequence(1) { it + 1 }.map { "text_$it" }.first { id -> layout.texts.none { it.id == id } }
 
-    private fun TextElement.withWords() = if (kind == ComplicationKind.TEXT) worded(kind.sample) else this
+    private fun TextElement.withWords() = if (kind == ComplicationKind.TEXT) worded(ComplicationKind.TEXT.sample) else this
 
     /** Over the selected value or bar, otherwise in the middle. */
     fun addTarget() {
