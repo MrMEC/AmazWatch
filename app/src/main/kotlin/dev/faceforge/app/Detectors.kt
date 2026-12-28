@@ -75,7 +75,7 @@ class OnDeviceDetector(private val spec: DeviceSpec, private val fonts: Fonts) :
             val close = closeUps?.let { recognizer.read(it.image.toBitmap(), Box(0, 0, it.image.width, it.image.height), 3) }.orEmpty()
             val curvedHits = sheets.mapIndexed { i, sheet ->
                 val whole = recognizer.read(sheet.image.toBitmap(), Box(0, 0, sheet.image.width, sheet.image.height), 3)
-                sheet to CurvedText.joined(whole + closeUps?.on(i, close).orEmpty(), numbers[i])
+                sheet to CurvedText.joined(sheet, whole + closeUps?.on(i, close).orEmpty(), numbers[i])
             }
             Log.i("AmazWatch", "Read close up: " + close.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" } + "; by shape: " + numbers.map { it.map(TextHit::text) })
             val sideways = listOf(90, 270).flatMap { turned ->
