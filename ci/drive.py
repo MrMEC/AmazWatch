@@ -268,6 +268,29 @@ def label_face(path):
     d.text((466, 330), "10:26", font=F(230), fill=(240, 240, 250), anchor="mm")
     d.text((466, 560), "8,523", font=F(64), fill=(190, 175, 225), anchor="mm")
     d.text((466, 740), "86% BATTERY", font=F(58), fill=(190, 175, 225), anchor="mm"); im.save(path)
+def pixel_face(path):
+    """A black face with a written date, seconds, AM/PM and values that only their icons explain."""
+    import io, cairosvg
+    from PIL import Image, ImageDraw, ImageFont
+    def get(url, to):
+        for _ in range(6):
+            if os.path.exists(to): break
+            subprocess.run(["curl", "-fsSL", "-o", to, url]) 
+    get("https://raw.githubusercontent.com/google/fonts/main/ofl/outfit/Outfit%5Bwght%5D.ttf", "outfit.ttf")
+    k = 2; im = Image.new("RGB", (932, 932), "black"); d = ImageDraw.Draw(im)
+    def font(h):
+        f = ImageFont.truetype("outfit.ttf", 100); f.set_variation_by_axes([500]); l, t, r, b = f.getbbox("0"); f = ImageFont.truetype("outfit.ttf", 100 * h * k / (b - t)); f.set_variation_by_axes([500]); return f
+    def text(s, x, base, h, color, anchor="ms"): d.text((x * k, base * k), s, font=font(h), fill=color, anchor=anchor)
+    def icon(name, x, y, h, color):
+        get("https://raw.githubusercontent.com/Templarian/MaterialDesign-SVG/master/svg/" + name + ".svg", name + ".svg")
+        mark = Image.open(io.BytesIO(cairosvg.svg2png(url=name + ".svg", output_width=400, output_height=400))).convert("RGBA").getchannel("A")
+        mark = mark.crop(mark.getbbox()); mark = mark.resize((round(mark.width * h * k / mark.height), h * k), Image.LANCZOS)
+        im.paste(Image.new("RGB", mark.size, color), (round(x * k - mark.width / 2), round((y - h / 2) * k)), mark)
+    blue, white = (86, 180, 240), (255, 255, 255)
+    text("50", 157, 109, 20, blue); icon("watch-variant", 187, 99, 22, blue); icon("cellphone", 281, 99, 22, blue); text("50", 311, 109, 20, blue)
+    text("Monday, October 17", 233, 147, 21, white); text("10:09", 236, 252, 86, white); text("PM", 49, 252, 18, white); text("38", 415, 252, 18, white)
+    for name, x, s, color in (("walk", 82, "2567", (60, 130, 230)), ("weather-partly-cloudy", 183, "22\u00b0C", (240, 200, 60)), ("fire", 283, "865", (90, 160, 80)), ("calendar", 384, "43", (220, 70, 60))): icon(name, x, 296, 32, color); text(s, x, 339, 18, color)
+    im.save(path)
 def sports_face(path):
     """A dark sports face with a two-tone clock, small values with captions, a second time zone and battery dots on a curve."""
     import urllib.request, math
@@ -941,6 +964,44 @@ if PART == "fontface":
     settings(); show("Your fonts"); tap("Remove Pacifico"); tap("Remove"); time.sleep(1); back(); tap("Edit My face"); check(wait("Edit parts", 60), "opens without its font"); time.sleep(4); shot("font-gone")
     tap("Preview"); time.sleep(5); shot("font-gone-preview"); check(any("Pick another font" in t for t in texts()), "says what to do"); tap("OK")
     touch(230, 215); chip("Orbitron Bold"); top_of_page(); tap("Preview"); check(wait("Fast forward", 60), "works with another font"); time.sleep(2); shot("fixed")
+if PART in ("pixel", "pixelfont"):
+    pixel_face("pixel.png"); os.makedirs("shots", exist_ok=True); subprocess.run(["cp", "pixel.png", "shots/original.png"]); sh("push", "pixel.png", "/sdcard/Pictures/face.png")
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
+    sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose(["face.png"], "face.png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); edited("editor opens")
+    def nodes(label): return [tuple(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())) for n in re.findall(r"<node[^>]*>", dump()) if f'text="{label}"' in n]
+    def touch(x, y):
+        head = [n for n in re.findall(r"<node[^>]*>", dump()) if "drag to move" in n][0]
+        top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
+        sh("shell", "input", "tap", str(int(54 + x * 972 / 466)), str(int(top + y * 972 / 466))); time.sleep(2)
+    def low(): sh("shell", "input", "swipe", "15", "1700", "15", "1100", "400"); time.sleep(2)
+    def chip(row, label):
+        """In the row of chips that has [row] in it."""
+        for _ in range(4):
+            b = nodes(row)
+            if b and b[0][1] < 2000: break
+            low()
+        y = (b[0][1] + b[0][3]) // 2
+        for _ in range(30):
+            for n in nodes(label):
+                if n[0] < 960 and abs((n[1] + n[3]) // 2 - y) < 90: sh("shell", "input", "tap", str((n[0] + min(n[2], 1060)) // 2), str((n[1] + n[3]) // 2)); time.sleep(3); say("picked", label); return
+            sh("shell", "input", "swipe", "900", str(y), "300", str(y), "400"); time.sleep(1)
+        shot("missing"); say("FAIL: no chip", label, texts()); sys.exit(1)
+if PART == "pixel":
+    shot("editor"); tap("Layers"); time.sleep(1); t = " ".join(layers()); say("layers", t); shot("layers")
+    for part in ("Digital time", "Date", "AM or PM", "Seconds", "Battery", "Steps", "Calories", "Temperature", "Week number"): say("PASS" if part in t else "FAIL", part, "was found")
+    check("Heart rate" not in t and "Weekday" not in t, "nothing was made up"); back(); time.sleep(1)
+    tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("preview"); back()
+    touch(233, 137); shot("date"); check("Date" in texts(), "the date is selected"); low(); shot("date-panel"); tap("Capitals"); time.sleep(2); top_of_page(); shot("date-capitals"); low(); tap("Capitals")
+    top_of_page(); touch(157, 99); shot("battery"); check("Battery" in texts(), "the battery is selected"); top_of_page(); touch(384, 330); shot("week"); check("Week number" in texts(), "the week is selected"); top_of_page(); touch(183, 330); low(); shot("temperature")
+    to_build(); shot("install"); names, script = package("pixel"); check(all(w in script for w in ("dateWrite", "second_startX", "getUTC" if "thursday" in script else "Date.UTC")), "date, seconds and week are on the watch")
+if PART == "pixelfont":
+    shot("editor"); low(); shot("font-row"); check("Font for whole face" in texts(), "the font can be picked for the whole face")
+    chip("As in picture", "Orbitron Bold"); top_of_page(); time.sleep(2); shot("orbitron"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("orbitron-preview"); back()
+    touch(82, 330); low(); low(); shot("steps-panel"); b = nodes("Match color and font"); chip("Orbitron Bold", "Teko Bold"); shot("steps-teko"); tap("Use font for whole face"); time.sleep(2); top_of_page(); shot("teko-all"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("teko-preview"); back()
+    back(); check("Save changes?" in texts(), "asks to save"); tap("Save"); check(wait("Edit My face", 90), "saved"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
+    low(); 
+    for _ in range(12): sh("shell", "input", "swipe", "200", str(nodes("Font for whole face")[0][3] + 90), "1000", str(nodes("Font for whole face")[0][3] + 90), "120")
+    time.sleep(1); tap("As in picture"); time.sleep(3); top_of_page(); shot("as-in-picture"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("as-in-picture-preview")
 if PART == "degrees":
     panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)

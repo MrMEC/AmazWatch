@@ -23,7 +23,10 @@ enum class ComplicationKind(
     DAY("Day of month", null, null, "25"),
     MONTH("Month", null, null, "DEC"),
     WEEKDAY("Weekday", null, null, "FRI"),
+    DATE("Date", null, null, "Friday, December 25"),
     AM_PM("AM or PM", null, null, "AM"),
+    SECONDS("Seconds", null, null, "36"),
+    WEEK("Week number", null, null, "52"),
     DISTANCE("Kilometers", null, "data:user.hd.distance", "6.6"),
     MILES("Miles", null, "data:user.hd.distance", "4.1"),
     SUNRISE("Sunrise", "SUN_RISE", "data:os.weather", "06:41"),
@@ -78,12 +81,28 @@ data class TextElement(
     val captionStyle: CaptionStyle = CaptionStyle(),
     /** For [ComplicationKind.TEMPERATURE]. */
     val fahrenheit: Boolean = false,
+    /** For [ComplicationKind.TEMPERATURE]: 70°F instead of 70°. */
+    val unitLetter: Boolean = false,
+    /** For [ComplicationKind.BATTERY]: 85% instead of 85. */
+    val percent: Boolean = true,
+    /** For [ComplicationKind.DATE], as in [DatePattern]. */
+    val pattern: String = DatePattern.DEFAULT,
+    /** For [ComplicationKind.WEEK]: weeks start on Sunday and count from January 1, as in the US. */
+    val weekFromSunday: Boolean = false,
 ) {
     /** Shown until the real value is known. */
-    val sample: String get() = if (kind == ComplicationKind.TEMPERATURE && fahrenheit) "70°" else kind?.sample.orEmpty()
+    val sample: String get() = when (kind) {
+        ComplicationKind.TEMPERATURE -> (if (fahrenheit) "70" else "21") + degrees
+        ComplicationKind.BATTERY -> if (percent) kind.sample else kind.sample.trimEnd('%')
+        ComplicationKind.DATE -> DatePattern(pattern).write(SAMPLE_DATE)
+        else -> kind?.sample.orEmpty()
+    }
+
+    /** The sign behind a temperature. */
+    val degrees: String get() = if (!unitLetter) "°" else if (fahrenheit) "°F" else "°C"
 
     /** The watch can only keep words beside a number. */
-    val takesCaption: Boolean get() = kind != null && kind !in setOf(ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY, ComplicationKind.AM_PM)
+    val takesCaption: Boolean get() = kind != null && kind !in setOf(ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY, ComplicationKind.DATE, ComplicationKind.AM_PM, ComplicationKind.SECONDS)
 
     val hasCaption: Boolean get() = takesCaption && caption.isNotBlank()
 
@@ -96,6 +115,9 @@ data class TextElement(
 
     /** About as wide as it will be, in characters of the value. */
     private val length get() = sample.length + (if (hasCaption) (caption.trim().length + 1) * captionStyle.size else 0f)
+
+    /** With another sample, such as a date written in another way, in a box that fits it. */
+    fun resized(change: (TextElement) -> TextElement): TextElement = fitting(change(this))
 
     private fun fitting(new: TextElement): TextElement {
         val width = (box.w * new.length / length.coerceAtLeast(1f)).roundToInt().coerceAtLeast(8)
@@ -119,7 +141,11 @@ data class TextElement(
     val wholeNumber: Boolean get() = (kind == ComplicationKind.DISTANCE || kind == ComplicationKind.MILES) && read.isNotEmpty() && '.' !in read && ',' !in read
 
     val label: String get() = kind?.label ?: "Digital time"
-    companion object { const val MAX_CAPTION = 16 }
+    companion object {
+        const val MAX_CAPTION = 16
+        /** A Friday in December, like the samples of [ComplicationKind]. */
+        val SAMPLE_DATE: java.time.LocalDate = java.time.LocalDate.of(2026, 12, 25)
+    }
 
     val number: Int? get() = read.filter(Char::isDigit).take(6).toIntOrNull()
 }
@@ -314,6 +340,16 @@ data class WatchfaceLayout(
         return places.firstOrNull { covered(it) == 0 && onScreen(it) } ?: places.minBy { covered(it) }
     }
 
+    /** All texts in one font: one of [FontMatcher], or one of the phone's own. */
+    fun inFont(typeface: String?, font: FontStyle?): WatchfaceLayout = copy(texts = texts.map {
+        // Labels that have the font of their value follow it. The others change along with them.
+        it.copy(typeface = typeface, font = font ?: it.font, captionStyle = it.captionStyle.copy(typeface = null, font = null), edited = true)
+    })
+
+    /** The font that all texts share, with the phone's own as the second. */
+    val commonFont: Pair<String?, FontStyle>? get() = texts.flatMap { t -> listOf(t.typeface to t.font) + listOfNotNull(t.captionElement.takeIf { t.hasCaption }?.let { it.typeface to it.font }) }
+        .map { (name, font) -> name to if (name == null) font else FontStyle.SANS }.distinct().singleOrNull()
+
     companion object {
         const val FLIP_UNTIL = 6
         const val HOUR = "hand_hour"
@@ -344,10 +380,15 @@ data class GlyphSet(
     val noData: RgbaImage? = null,
     /** 7 weekday images (Monday first), 12 month images, or AM and PM. */
     val words: List<RgbaImage> = emptyList(),
+    /** For a written date: every word of each of its parts. These have room above and below for letters that reach out of the line. */
+    val parts: List<List<RgbaImage>> = emptyList(),
 )
 
 /** Implemented with android.graphics.Canvas in the app and java.awt in the tests. */
 fun interface GlyphRenderer {
-    /** Renders [text] in the colour and font of [element] at the given pixel [height]; when [cellWidth] is set, centres it in that width. */
-    fun render(text: String, height: Int, element: TextElement, cellWidth: Int?): RgbaImage
+    /**
+     * Renders [text] in the colour and font of [element] at the given pixel [height]; when [cellWidth] is set, centres it in that width.
+     * [room] adds as many rows above and below, for small letters such as "y".
+     */
+    fun render(text: String, height: Int, element: TextElement, cellWidth: Int?, room: Int): RgbaImage
 }

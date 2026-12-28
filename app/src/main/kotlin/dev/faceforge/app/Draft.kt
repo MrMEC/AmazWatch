@@ -9,6 +9,7 @@ import dev.faceforge.core.Box
 import dev.faceforge.core.CaptionStyle
 import dev.faceforge.core.Clip
 import dev.faceforge.core.ComplicationKind
+import dev.faceforge.core.DatePattern
 import dev.faceforge.core.FontStyle
 import dev.faceforge.core.HandCut
 import dev.faceforge.core.HandPicture
@@ -118,6 +119,7 @@ private fun TextElement.toJson() = JSONObject()
     .put("id", id).put("kind", kind?.name).put("box", box.toJson()).put("color", color).put("font", font.name).put("confidence", confidence.toDouble())
     .put("typeface", typeface).put("typefaces", JSONArray(typefaces)).put("read", read).put("align", align.name).put("leadingZero", leadingZero).put("found", found?.toJson()).put("edited", edited)
     .put("shades", JSONArray(shades)).put("zone", zone).put("caption", caption).put("fahrenheit", fahrenheit)
+    .put("unitLetter", unitLetter).put("percent", percent).put("pattern", pattern).put("weekFromSunday", weekFromSunday)
     .put("captionStyle", captionStyle.let { JSONObject().put("before", it.before).put("size", it.size.toDouble()).put("color", it.color).put("font", it.font?.name).put("typeface", it.typeface) })
 
 private fun text(json: JSONObject) = TextElement(
@@ -136,6 +138,7 @@ private fun text(json: JSONObject) = TextElement(
     } ?: CaptionStyle(),
     // Drafts of build 40 and earlier don't know the unit.
     json.optBoolean("fahrenheit", prefersFahrenheit()),
+    json.optBoolean("unitLetter"), json.optBoolean("percent", true), json.optString("pattern").ifEmpty { DatePattern.DEFAULT }, json.optBoolean("weekFromSunday"),
 )
 
 private fun HandPose.toJson(): JSONObject = JSONObject()

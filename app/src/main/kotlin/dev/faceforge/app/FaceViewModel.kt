@@ -533,10 +533,16 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         layout.texts.firstOrNull { it.id == id }?.let { layout.replacing(change(it).let { e -> e.copy(box = clamp(e.box), edited = true) }) } ?: layout
     }
 
+    /** One font for the whole face. */
+    fun setFont(typeface: String?, font: FontStyle?) = editLayout { it.inFont(typeface, font) }
+
+    /** Every text in the font that looks most like the picture again. */
+    fun matchFonts() = editLayout { l -> l.copy(texts = l.texts.map { it.copy(typeface = it.typefaces.firstOrNull() ?: it.typeface) }) }
+
     fun addText(kind: ComplicationKind?) {
-        val size = if (kind == null) Box(133, 190, 200, 70) else Box(198, 300, 70, 26)
+        val size = if (kind == null) Box(133, 190, 200, 70) else if (kind == ComplicationKind.DATE) Box(123, 300, 220, 24) else Box(198, 300, 70, 26)
         val like = state.value.layout.texts.firstOrNull { it.kind == null } ?: state.value.layout.texts.firstOrNull()
-        val element = TextElement(idFor(kind), kind, size, 0xFFFFFFFF.toInt(), typeface = like?.typeface, typefaces = like?.typefaces.orEmpty(), fahrenheit = prefersFahrenheit())
+        val element = TextElement(idFor(kind), kind, size, 0xFFFFFFFF.toInt(), typeface = like?.typeface, typefaces = like?.typefaces.orEmpty(), fahrenheit = prefersFahrenheit(), weekFromSunday = weekStartsOnSunday())
         if (state.value.layout.texts.any { it.id == element.id }) return
         editLayout { it.copy(texts = it.texts + element) }
         select(Selection.Text(element.id))
@@ -631,7 +637,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
             val at = like?.box ?: Box(spec.center, 320, 0, 0)
             TextElement(
                 idFor(kind), kind, clamp(Box(at.centerX - w / 2, at.centerY - h / 2, w, h)), look?.color ?: 0xFFFFFFFF.toInt(), look?.font ?: FontStyle.SANS,
-                typeface = look?.typeface, typefaces = look?.typefaces.orEmpty(), edited = true, fahrenheit = prefersFahrenheit(),
+                typeface = look?.typeface, typefaces = look?.typefaces.orEmpty(), edited = true, fahrenheit = prefersFahrenheit(), weekFromSunday = weekStartsOnSunday(),
             )
         }
         val all = (if (text == null) copy(texts = texts + new) else this).cycled(id, new.id)

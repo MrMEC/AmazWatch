@@ -37,7 +37,7 @@ class FontMatcher(index: InputStream) {
     fun match(image: RgbaImage, texts: List<TextElement>): List<TextElement> {
         val ranks = texts.associateWith { rank(image, it) }
         val clock = texts.firstOrNull { it.kind == null }?.let { ranks[it] }.orEmpty()
-        val clockFamily = clock.firstOrNull()?.takeIf { it.distance < SURE }?.name?.substringBefore('@')
+        val clockFamily = family(clock, texts.filter { it.kind != null && it.read.length > 1 }.mapNotNull { t -> ranks[t]?.takeIf { it.isNotEmpty() }?.to(t.read.length.coerceAtMost(5)) })
         // Small text says little about its font, and a face seldom mixes many. So the small numbers together choose one, and so do the words.
         val shared = texts.filter { it.kind != null }.groupBy { isWord(it) }.mapValues { (_, group) ->
             val sums = HashMap<String, Double>()
@@ -45,6 +45,14 @@ class FontMatcher(index: InputStream) {
             for ((ranked, weight) in known) for (match in ranked) sums.merge(match.name, match.distance * weight, Double::plus)
             sums.minByOrNull { it.value }?.key
         }
+        // What is in the font of the clock, apart from the clock itself, has one weight: strokes of two pixels don't tell it each on their own.
+        val alike = if (clockFamily == null) emptyList() else texts.filter { t ->
+            val ranked = ranks.getValue(t)
+            val same = ranked.firstOrNull { it.name.substringBefore('@') == clockFamily }
+            t.kind != null && same != null && (t.kind == ComplicationKind.AM_PM || same.distance < ranked.first().distance * 2 + 0.03)
+        }
+        val small = alike.flatMap { t -> ranks.getValue(t).filter { it.name.substringBefore('@') == clockFamily } }.groupBy { it.name }
+            .filterValues { it.size == alike.size }.minByOrNull { (_, all) -> all.sumOf { it.distance } }?.key?.let { weighed(image, alike, it) }
         return texts.map { element ->
             val ranked = ranks.getValue(element)
             val best = ranked.firstOrNull()
@@ -52,26 +60,76 @@ class FontMatcher(index: InputStream) {
             val common = ranked.firstOrNull { it.name == shared[isWord(element)] }
             val chosen = when {
                 best == null -> clock.firstOrNull()
-                same != null && same.distance < best.distance * 2 + 0.01 -> same
+                small != null && element in alike -> Match(small, 0.0)
+                same != null && same.distance < best.distance * 2 + 0.03 -> same
                 element.kind != null && common != null && common.distance < best.distance * 2 + 0.03 -> common
                 else -> best
             } ?: return@map element
+            val name = if (element in alike && small != null) small else weighed(image, listOf(element), chosen.name)
             val others = ranked.distinctBy { it.name.substringBefore('@') }.filter { it.name.substringBefore('@') != chosen.name.substringBefore('@') }
-            element.copy(typeface = chosen.name, typefaces = (listOf(chosen) + others).take(4).map { it.name })
+            element.copy(typeface = name, typefaces = listOf(name) + others.take(3).map { it.name })
         }
+    }
+
+    /** The one that looks like the clock and best like everything else too, because most faces use a single one. Null when the clock looks like none. */
+    private fun family(clock: List<Match>, others: List<Pair<List<Match>, Int>>): String? {
+        val best = clock.firstOrNull()?.takeIf { it.distance < SURE } ?: return null
+        fun closest(ranked: List<Match>) = ranked.groupBy { it.name.substringBefore('@') }.mapValues { (_, all) -> all.first().distance }
+        val rest = others.map { (ranked, weight) -> closest(ranked) to weight }
+        return closest(clock).filter { it.value < min(SURE, best.distance * 2 + 0.01) }.minByOrNull { (family, distance) ->
+            distance * 4 + rest.sumOf { (known, weight) -> min(known[family] ?: UNLIKE, UNLIKE) * weight }
+        }?.key
+    }
+
+    /** The index has the weights 300, 400 and 700. This one is between the last two when the strokes in the picture are. */
+    private fun weighed(image: RgbaImage, elements: List<TextElement>, name: String): String {
+        val family = name.substringBefore('@')
+        val regular = fonts.firstOrNull { it.name == "$family@400" } ?: return name
+        val bold = fonts.firstOrNull { it.name == "$family@700" } ?: return name
+        if (name != regular.name && name != bold.name) return name
+        fun ink(glyph: Glyph) = glyph.ink.sumOf { it.toInt() }
+        var from = 0; var to = 0; var own = 0
+        for (element in elements) {
+            if (element.kind == ComplicationKind.DATE) continue // its small letters are not in the index
+            val words = isWord(element)
+            val (light, heavy) = if (words) regular.letters to bold.letters else regular.digits to bold.digits
+            if (light.isEmpty() || heavy.isEmpty()) continue
+            for (glyph in glyphs(image, element, words)) {
+                val at = light.indices.minBy { min(distance(glyph, light[it]), distance(glyph, heavy[it])) }
+                from += ink(light[at]); to += ink(heavy[at]); own += ink(glyph)
+            }
+        }
+        if (to <= from) return name
+        val weight = 400 + 300.0 * (own - from) / (to - from)
+        return if (weight < 450) regular.name else if (weight > 650) bold.name else "$family@${if (weight < 550) 500 else 600}"
     }
 
     private fun isWord(element: TextElement) = element.kind == ComplicationKind.MONTH || element.kind == ComplicationKind.WEEKDAY || element.kind == ComplicationKind.AM_PM
 
     private fun rank(image: RgbaImage, element: TextElement): List<Match> {
+        if (element.kind == ComplicationKind.DATE) return rankDate(image, element)
         val words = isWord(element)
         val seen = glyphs(image, element, words)
         if (seen.isEmpty()) return emptyList()
         // Small letters in a blurry photo pass for torn ones, but cannot really show such a texture.
         val plain = element.box.h < TEXTURE
-        return fonts.filter { (!words || it.letters.isNotEmpty()) && !(plain && TORN.containsMatchIn(it.name)) }.map { font ->
+        return fonts.filter { (!words || it.letters.isNotEmpty()) && it.name.substringBefore('@') !in UNEVEN && !(plain && TORN.containsMatchIn(it.name)) }.map { font ->
             val known = if (words) font.letters else font.digits
             Match(font.name, seen.sumOf { glyph -> known.minOf { distance(glyph, it) } } / seen.size)
+        }.sortedBy { it.distance }
+    }
+
+    /** By its first letter and the digits at its end, because the index has no small letters. */
+    private fun rankDate(image: RgbaImage, element: TextElement): List<Match> {
+        val capital = element.read.firstOrNull()?.takeIf { it in 'A'..'Z' }
+        val digits = element.read.takeLastWhile { it.isDigit() }
+        val letter = if (capital == null) null else glyphs(image, element, true).firstOrNull()
+        val numbers = if (digits.isEmpty()) emptyList() else glyphs(image, element, false).takeLast(digits.length)
+        if (letter == null && numbers.isEmpty()) return emptyList()
+        val plain = element.box.h < TEXTURE
+        return fonts.filter { it.letters.isNotEmpty() && it.name.substringBefore('@') !in UNEVEN && !(plain && TORN.containsMatchIn(it.name)) }.map { font ->
+            val all = listOfNotNull(letter?.let { distance(it, font.letters[capital!! - 'A']) }) + numbers.mapIndexed { i, glyph -> distance(glyph, font.digits[digits[i] - '0']) }
+            Match(font.name, all.average())
         }.sortedBy { it.distance }
     }
 
@@ -125,30 +183,34 @@ class FontMatcher(index: InputStream) {
         (columns.last - columns.first + 1.0) / (rows.last - rows.first + 1),
     )
 
-    /** Averages the ink over each cell, counting parts of pixels. */
-    private fun grid(columns: IntRange, rows: IntRange, w: Int, h: Int, cover: (Int, Int) -> Double): ByteArray {
-        val stepX = (columns.last - columns.first + 1).toDouble() / w
-        val stepY = (rows.last - rows.first + 1).toDouble() / h
-        fun part(from: Double, to: Double, pixel: Int) = (min(to, pixel + 1.0) - max(from, pixel.toDouble())).coerceAtLeast(0.0)
-        return ByteArray(w * h) { i ->
-            val x0 = i % w * stepX
-            val y0 = i / w * stepY
-            var sum = 0.0
-            for (y in y0.toInt()..min((y0 + stepY).toInt(), rows.last - rows.first)) for (x in x0.toInt()..min((x0 + stepX).toInt(), columns.last - columns.first)) {
-                val share = part(x0, x0 + stepX, x) * part(y0, y0 + stepY, y)
-                if (share > 0) sum += share * cover(columns.first + x, rows.first + y)
-            }
-            Math.round(sum / (stepX * stepY) * 15).toInt().coerceIn(0, 15).toByte()
-        }
-    }
-
     companion object {
+        /** Averages the ink over each cell, counting parts of pixels. */
+        internal fun grid(columns: IntRange, rows: IntRange, w: Int, h: Int, cover: (Int, Int) -> Double): ByteArray {
+            val stepX = (columns.last - columns.first + 1).toDouble() / w
+            val stepY = (rows.last - rows.first + 1).toDouble() / h
+            fun part(from: Double, to: Double, pixel: Int) = (min(to, pixel + 1.0) - max(from, pixel.toDouble())).coerceAtLeast(0.0)
+            return ByteArray(w * h) { i ->
+                val x0 = i % w * stepX
+                val y0 = i / w * stepY
+                var sum = 0.0
+                for (y in y0.toInt()..min((y0 + stepY).toInt(), rows.last - rows.first)) for (x in x0.toInt()..min((x0 + stepX).toInt(), columns.last - columns.first)) {
+                    val share = part(x0, x0 + stepX, x) * part(y0, y0 + stepY, y)
+                    if (share > 0) sum += share * cover(columns.first + x, rows.first + y)
+                }
+                Math.round(sum / (stepX * stepY) * 15).toInt().coerceIn(0, 15).toByte()
+            }
+        }
+
         private const val DIGIT_W = 12
         private const val DIGIT_H = 16
         private const val LETTER_W = 8
         private const val LETTER_H = 12
         private const val SURE = 0.05
         private const val TEXTURE = 60
+        /** One bad character counts no more than this. */
+        private const val UNLIKE = 0.15
+        /** Their digits reach above or below the line, which no watch face does. Made by fonts/oldstyle.py. */
+        private val UNEVEN: Set<String> by lazy { FontMatcher::class.java.getResourceAsStream("/oldstyle.txt")!!.bufferedReader().readLines().toSet() }
         private val TORN = Regex("Charted|Rough|Sketch|^Rubik (?!Mono|Bubbles)")
     }
 }

@@ -14,7 +14,8 @@ object Leftovers {
         val left = max(0, box.x - box.h * 4 / 5)
         val right = min(image.width - 1, box.x + box.w + box.h * 4 / 5)
         val top = max(0, box.y - box.h * 3 / 10)
-        val bottom = min(image.height - 1, box.y + box.h + box.h * 3 / 10)
+        // A "y" hangs far below its line.
+        val bottom = min(image.height - 1, box.y + box.h + if (kind == ComplicationKind.DATE) box.h / 2 else box.h * 3 / 10)
         val seen = BooleanArray(image.argb.size)
         val open = ArrayDeque<Int>()
         for (y in top..bottom) for (x in left..right) {

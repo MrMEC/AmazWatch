@@ -63,30 +63,72 @@ object TextClassifier {
     /** Every word that means something on a face. */
     val WORDS: Set<String> by lazy { (WEEKDAYS + MONTHS + LABELS.keys + City.byName.keys + listOf("AM", "PM", "SUNRISE", "SUNSET")).filter { w -> w.all { it in 'A'..'Z' } }.toSet() }
 
-    data class Guess(val kind: ComplicationKind?, val box: Box, val confidence: Float, val text: String = "", /** The box needs no correction. */ val exact: Boolean = false, val zone: String? = null)
+    data class Guess(val kind: ComplicationKind?, val box: Box, val confidence: Float, val text: String = "", /** The box needs no correction. */ val exact: Boolean = false, val zone: String? = null,
+        /** The icon that says what it is. */
+        val icon: IconFinder.Icon? = null,
+        /** For a temperature: the picture has a C or F behind the degree sign. */
+        val letter: Boolean = false,
+        /** For a date, as in [DatePattern]. */
+        val pattern: String = DatePattern.DEFAULT,
+        /** For the number of the week. Null when either way of counting would do. */
+        val fromSunday: Boolean? = null,
+    ) {
+        /** The text for this, with everything but its place and look. */
+        fun fill(text: TextElement): TextElement = text.copy(
+            zone = zone, unitLetter = letter, pattern = pattern, weekFromSunday = fromSunday ?: text.weekFromSunday,
+            percent = kind != ComplicationKind.BATTERY || icon == null || '%' in this.text,
+            // A longer value must not grow over its icon.
+            align = if (icon?.aside != true) text.align else if (icon.box.x > box.x) Align.RIGHT else Align.LEFT,
+        )
+    }
 
     /** [found] is the clock as seen by [ClockFinder], which counts even when nobody could read its digits. */
-    fun classify(hits: List<TextHit>, spec: DeviceSpec, found: ClockFinder.Found? = null): List<Guess> {
+    fun classify(hits: List<TextHit>, spec: DeviceSpec, found: ClockFinder.Found? = null, /** The icon beside a value. */ icon: (Box) -> IconFinder.Icon? = { null }): List<Guess> {
         val guesses = mutableListOf<Guess>()
         val parts = hits.flatMap { hit -> hit.words.ifEmpty { listOf(hit) } }.flatMap { words(it.text.trim().uppercase(), it.box) }
         val labels = parts.mapNotNull { (word, box) -> LABELS[word.trim(':', '.')]?.let { it to box } }
+        val date = date(hits)
+        val clockBox = found?.box ?: hits.filter { isTime(it.text.trim().uppercase()) }.maxByOrNull { it.box.h }?.box
         val numerals = hits.filter { isDialNumeral(it.text.trim(), it.box, spec) }.distinctBy { it.text.trim() }.size
         for (hit in hits) {
             val text = hit.text.trim().uppercase()
             if (isTime(text)) { guesses += Guess(null, hit.box, 0.95f, clean(text), hit.byShape); continue }
             // A minute track has many numbers. One on its own is a value.
-            if (isDialNumeral(text, hit.box, spec) && (numerals > 2 || text.toInt() <= 12) && labelled(hit.box, text, labels) == null) continue
+            val mark = if (text.all { it.isDigit() || it in ",.% " } && text.any { it.isDigit() }) icon(hit.box) else null
+            if (mark == null && isDialNumeral(text, hit.box, spec) && (numerals > 2 || text.toInt() <= 12) && labelled(hit.box, text, labels) == null) continue
             // The reader often breaks up a percent or degree sign.
             val whole = unit(text)
-            if (whole != null) { guesses += Guess(whole.first, hit.box, 0.85f, whole.second); continue }
+            if (whole != null) { if (mark?.kind != IconKind.PHONE) guesses += Guess(whole.first, hit.box, 0.85f, whole.second, letter = LETTER.containsMatchIn(text)); continue }
             guesses += hit.words.ifEmpty { listOf(hit) }.flatMap { words(it.text.trim().uppercase(), it.box) }.mapNotNull { (word, box) ->
                 if (isTime(word)) return@mapNotNull Guess(null, box, 0.9f, clean(word), hit.byShape)
-                unit(word)?.let { (kind, digits) -> return@mapNotNull Guess(kind, box, 0.85f, digits) }
+                unit(word)?.let { (kind, digits) -> return@mapNotNull Guess(kind, box, 0.85f, digits, letter = LETTER.containsMatchIn(word)) }
                 labelled(box, word, labels)?.let { return@mapNotNull Guess(it, box, 0.8f, word, hit.byShape) }
+                val own = if (word.any { it.isDigit() }) mark ?: icon(box) else null
+                if (own != null) when (val kind = shown(own.kind, word)) {
+                    null -> if (own.kind == IconKind.PHONE) return@mapNotNull null // the watch does not know the phone's battery
+                    else -> return@mapNotNull Guess(kind, box, 0.8f, word, hit.byShape, icon = own)
+                }
+                if (isSeconds(word, box, clockBox)) return@mapNotNull Guess(ComplicationKind.SECONDS, box, 0.8f, word, hit.byShape)
                 if (isDialNumeral(word, box, spec) && word.toInt() <= 12) return@mapNotNull null // read together with something beside it
                 if (word.length == 1) return@mapNotNull null // a lone digit without a caption can be anything
                 kindOf(word)?.let { (kind, confidence) -> Guess(kind, box, confidence, word, hit.byShape) }
             }
+        }
+        // Everything on the line of a written date is part of it.
+        val dayLine = guesses.filter { it.kind == ComplicationKind.WEEKDAY || it.kind == ComplicationKind.MONTH }
+        for ((i, guess) in guesses.withIndex()) {
+            if (guess.kind == ComplicationKind.SECONDS && guess.text.toInt() in 1..31 && dayLine.any { abs(it.box.centerY - guess.box.centerY) <= it.box.h / 2 }) guesses[i] = guess.copy(kind = ComplicationKind.DAY)
+        }
+        if (date != null && date.first.isWritten) {
+            guesses.removeAll { it.kind != null && date.second.holds(it.box) }
+            guesses += Guess(ComplicationKind.DATE, date.second, 0.95f, date.third, pattern = date.first.pattern.text)
+        }
+        // The date tells the number of the week, so a number that is just that is no accident.
+        val (sundays, mondays) = date?.first?.weeks() ?: (emptySet<Int>() to emptySet())
+        for ((i, guess) in guesses.withIndex()) {
+            val number = guess.text.toIntOrNull() ?: continue
+            if (guess.kind == null || guess.confidence > 0.6f && guess.icon?.kind != IconKind.CALENDAR || date?.second?.holds(guess.box) == true) continue
+            if (number in sundays || number in mondays) guesses[i] = guess.copy(kind = ComplicationKind.WEEK, confidence = 0.8f, fromSunday = if (number in sundays && number in mondays) null else number in sundays)
         }
         // A number on the line of the weekday or month is the day.
         val words = guesses.filter { it.kind == ComplicationKind.WEEKDAY || it.kind == ComplicationKind.MONTH }
@@ -108,6 +150,44 @@ object TextClassifier {
         }
         return listOfNotNull(clock) + kept
     }
+
+    private val LETTER = Regex("""[°º˚]\s?[CF]""")
+
+    /** The line that reads as a date, its place and its words. */
+    private fun date(hits: List<TextHit>): Triple<DatePattern.Read, Box, String>? {
+        val pieces = hits.flatMap { hit -> hit.words.ifEmpty { listOf(hit) } }
+        // Whole lines as they were read, and what stands beside each other but was read in pieces.
+        val rows = pieces.map { first ->
+            pieces.filter { abs(it.box.centerY - first.box.centerY) <= first.box.h / 3 && it.box.h in first.box.h * 6 / 10..first.box.h * 17 / 10 }.sortedBy { it.box.x }
+                .fold(emptyList<TextHit>()) { row, next -> if (row.isEmpty() || next.box.x >= row.last().box.x + row.last().box.w - 2 && next.box.x - row.last().box.x - row.last().box.w < first.box.h * 3 / 2) row + next else row }
+        }.filter { it.size > 1 }.map { row ->
+            val x = row.minOf { it.box.x }; val y = row.minOf { it.box.y }
+            TextHit(row.joinToString(" ") { it.text }, Box(x, y, row.maxOf { it.box.x + it.box.w } - x, row.maxOf { it.box.y + it.box.h } - y))
+        }
+        return (hits + rows).mapNotNull { line -> DatePattern.read(line.text)?.let { Triple(it, line.box, line.text.trim()) } }
+            .maxWithOrNull(compareBy({ it.first.pattern.parts.size }, { if (it.first.isWritten) 1 else 0 }, { it.first.pattern.text.count { c -> c == ',' } }))
+    }
+
+    /** What the icon beside a number says it is, when the number fits that. */
+    private fun shown(icon: IconKind, word: String): ComplicationKind? {
+        val value = word.replace(",", "").trim('%').toDoubleOrNull() ?: return null
+        val whole = value % 1 == 0.0 && '.' !in word
+        return when (icon) {
+            IconKind.WATCH, IconKind.BATTERY -> ComplicationKind.BATTERY.takeIf { whole && value <= 100 }
+            IconKind.HEART -> ComplicationKind.HEART_RATE.takeIf { whole && value in 25.0..230.0 }
+            IconKind.STEPS -> ComplicationKind.STEPS.takeIf { whole }
+            IconKind.FLAME -> ComplicationKind.CALORIES.takeIf { whole }
+            IconKind.CALENDAR -> ComplicationKind.DAY.takeIf { whole && value in 1.0..31.0 }
+            IconKind.WEATHER -> ComplicationKind.TEMPERATURE.takeIf { whole && value <= 130 }
+            IconKind.PLACE -> ComplicationKind.DISTANCE.takeIf { value < 100 }
+            IconKind.PHONE, IconKind.OTHER -> null
+        }
+    }
+
+    /** Two small digits right behind the time. */
+    private fun isSeconds(word: String, box: Box, clock: Box?): Boolean =
+        clock != null && word.length == 2 && word.all { it.isDigit() } && word.toInt() < 60 && box.h < clock.h * 3 / 4 &&
+            box.x - clock.x - clock.w in -clock.h / 8..clock.h * 3 / 5 && box.centerY in clock.y..clock.y + clock.h
 
     /** The smaller times on a face with a [clock]: those of another place, or of the sun. */
     private fun times(read: List<Guess>, clock: Guess?, parts: List<Pair<String, Box>>): List<Guess> {

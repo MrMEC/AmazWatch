@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -188,6 +189,7 @@ fun fetch(address: String, limit: Int): ByteArray {
         connection.connectTimeout = 15_000
         connection.readTimeout = 60_000
         connection.setRequestProperty("User-Agent", "AmazWatch")
+        if (connection.responseCode in listOf(400, 404)) throw FileNotFoundException("The server answered ${connection.responseCode}")
         if (connection.responseCode != 200) throw IOException("The server answered ${connection.responseCode}")
         val bytes = connection.inputStream.use { it.readNBytes(limit + 1) }
         if (bytes.size > limit) throw IOException("The file is too large")
