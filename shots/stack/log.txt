@@ -1,0 +1,43 @@
+PASS app opens
+tapped Menu
+tapped Settings
+PASS Settings shows build 49
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+PASS no crash logged
+PASS app never froze
+ALL PASSED
+tapped Create
+tapped Choose image or GIF
+picker ['Photo taken on Dec 28, 2026, 4:22:48\u202fAM']
+PASS opens in crop
+tapped Detect parts
+PASS editor opens
+editor ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Font for whole face', 'As in picture', 'Barlow Semibold', 'Sofia Sans Semi Condensed Bold', 'Leading zero', 'Add tap action', 'Cycle values', 'Open an app', 'Back', 'AmazWatch', 'Menu']
+tapped Layers
+layers ['Close sheet', 'Drag handle', 'Move Seconds up', 'Move Seconds down', 'Seconds', 'Move Heart rate up', 'Move Heart rate down', 'Heart rate', 'Move Calories up', 'Move Calories down', 'Calories', 'Move Steps up', 'Move Steps down', 'Steps', 'Move Temperature up', 'Move Temperature down', 'Temperature']
+layers-end ['Close sheet', 'Drag handle', 'Move Minutes up', 'Move Minutes down', 'Minutes', 'Move Hours up', 'Move Hours down', 'Hours', 'Move Battery bar up', 'Move Battery bar down', 'Battery bar', 'Move Battery bar up', 'Move Battery bar down', 'Battery bar', 'Background']
+PASS Hours was found
+PASS Minutes was found
+PASS AM or PM was found
+PASS Seconds was found
+PASS Steps was found
+PASS Calories was found
+PASS Heart rate was found
+PASS Temperature was found
+tapped Preview
+PASS preview opens
+preview ['Close sheet', 'Drag handle', 'Preview of the watch face', 'Fast forward']
+selected ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Hours', 'x 174, y 134, 123 × 90', 'Delete', 'Left', 'Center', 'Right', 'Leading zero', '←', '→', '↑', '↓', 'Back', 'AmazWatch', 'Menu']
+options ['Tap to select, drag to move', 'Hours', 'x 174, y 134, 123 × 90', 'Delete', 'Left', 'Center', 'Right', 'Leading zero', '←', '→', '↑', '↓', 'Barlow Semibold', 'Sofia Sans Semi Condensed Bold', 'Match color and font']
+tapped →
+tapped Build watch face
+PASS watch face builds
+install ['Preview of the watch face', 'Fast forward', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
+stack 66482 ['assets/bg.png', 'assets/preview.png', 'assets/hour_0.png', 'assets/hour_1.png', 'assets/hour_2.png', 'assets/hour_3.png', 'assets/hour_4.png', 'assets/hour_5.png', 'assets/hour_6.png', 'assets/hour_7.png', 'assets/hour_8.png', 'assets/hour_9.png', 'assets/minute_0.png', 'assets/minute_1.png', 'assets/minute_2.png', 'assets/minute_3.png', 'assets/minute_4.png', 'assets/minute_5.png', 'assets/minute_6.png', 'assets/minute_7.png', 'assets/minute_8.png', 'assets/minute_9.png', 'assets/am_pm_word_0.png', 'assets/am_pm_word_1.png', 'assets/temperature_0.png', 'assets/temperature_1.png', 'assets/temperature_2.png', 'assets/temperature_3.png', 'assets/temperature_4.png', 'assets/temperature_5.png', 'assets/temperature_6.png', 'assets/temperature_7.png', 'assets/temperature_8.png', 'assets/temperature_9.png', 'assets/temperature_unit.png', 'assets/temperature_minus.png', 'assets/temperature_none.png', 'assets/steps_0.png', 'assets/steps_1.png', 'assets/steps_2.png', 'assets/steps_3.png', 'assets/steps_4.png', 'assets/steps_5.png', 'assets/steps_6.png', 'assets/steps_7.png', 'assets/steps_8.png', 'assets/steps_9.png', 'assets/steps_none.png', 'assets/calories_0.png', 'assets/calories_1.png', 'assets/calories_2.png', 'assets/calories_3.png', 'assets/calories_4.png', 'assets/calories_5.png', 'assets/calories_6.png', 'assets/calories_7.png', 'assets/calories_8.png', 'assets/calories_9.png', 'assets/calories_none.png', 'assets/heart_rate_0.png', 'assets/heart_rate_1.png', 'assets/heart_rate_2.png', 'assets/heart_rate_3.png', 'assets/heart_rate_4.png', 'assets/heart_rate_5.png', 'assets/heart_rate_6.png', 'assets/heart_rate_7.png', 'assets/heart_rate_8.png', 'assets/heart_rate_9.png', 'assets/heart_rate_none.png', 'assets/seconds_0.png', 'assets/seconds_1.png', 'assets/seconds_2.png', 'assets/seconds_3.png', 'assets/seconds_4.png', 'assets/seconds_5.png', 'assets/seconds_6.png', 'assets/seconds_7.png', 'assets/seconds_8.png', 'assets/seconds_9.png']
+tapped My Faces
+missing ['My Faces', 'Install a downloaded face', 'No faces yet', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+FAIL: not found My face ['My Faces', 'Install a downloaded face', 'No faces yet', 'Back', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
