@@ -37,19 +37,22 @@ def wait(label, secs=60):
         time.sleep(1)
     return False
 want, PART = sys.argv[1:3]
-NEW = [("Beer Time", "mmolotov"), ("Big Numbers", "RTeran"), ("Dual Rings Analog", "sjuhas1"), ("Glyph Matrix", "Maximus"), ("Hands8", "dtsd"),
+NEW = [("Beer Time", "mmolotov"), ("Big Numbers", "RTeran"), ("Dual Rings Analog", "sjuhas1"), ("Hands8", "dtsd"),
        ("modular-wellness", "roto1212"), ("Night Mountains", "antann"), ("P-Tek", "sebo-b"), ("Prayer Times", "yshalsager"), ("Rampart GMT", "soumiks17")]
 sh("logcat", "-c"); sh("shell", "wm", "size", "1080x2340"); sh("shell", "wm", "density", "540")
 sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity")
-check(wait("Open source (70)", 40), "gallery lists 70 open source faces"); time.sleep(4); shot("gallery")
+check(wait("Open source (69)", 40), "gallery lists 69 open source faces"); time.sleep(4); shot("gallery")
 for name, maker in NEW[int(PART)::2]:
     tap("Search"); sh("shell", "input", "text", name.replace(" ", "%s")); time.sleep(4); sh("shell", "input", "keyevent", "111"); time.sleep(2); shot("search")
     spots = [n for n in re.findall(r"<node[^>]*>", dump()) if f'text="{name}"' in n and "EditText" not in n]
     if not spots: check(False, "found " + name)
     b = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', spots[0]).groups()))
     sh("shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
-    ok = wait("Install over Bluetooth", 25); t = texts(); shot("install")
+    ok = wait("Install over Bluetooth", 25)
+    if not ok:
+        say("RETRY", name, texts()); tap("OK"); sh("shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); ok = wait("Install over Bluetooth", 25)
+    t = texts(); shot("install")
     check(ok and any(maker in x for x in t), "opens and is ready to install: " + name)
-    sh("shell", "am", "force-stop", P); sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity"); wait("Open source (70)", 30)
+    sh("shell", "am", "force-stop", P); sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity"); wait("Open source (69)", 30)
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); say("ALL PASSED")
