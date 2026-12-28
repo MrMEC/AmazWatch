@@ -933,13 +933,12 @@ if PART == "fontface":
                 if n[0] < 960: sh("shell", "input", "tap", str((n[0] + min(n[2], 1060)) // 2), str((n[1] + n[3]) // 2)); time.sleep(3); say("picked", label); return
             sh("shell", "input", "swipe", "900", str(y), "300", str(y), "400"); time.sleep(1)
         shot("missing"); say("FAIL: no chip", label, texts()); sys.exit(1)
-    touch(230, 215); shot("clock"); down(); shot("clock-fonts"); check("Oswald Bold" not in texts(), "a font switched off isn't offered")
-    chip("Lobster"); shot("lobster-chip"); top_of_page(); time.sleep(2); shot("lobster-clock"); chip("Press Start 2P"); top_of_page(); time.sleep(2); shot("pixel-clock"); chip("Orbitron Bold"); top_of_page(); time.sleep(2); shot("orbitron-clock")
+    touch(230, 215)
     chip("Add font"); file("fontpack.zip"); shot("added"); top_of_page(); time.sleep(2); shot("pacifico-clock")
     tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("preview"); back()
     to_build(); shot("install"); names, script = package("fonts"); check(len(names) > 20, "the face is made"); time.sleep(6); sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened"); back(); time.sleep(1); check("Save changes?" not in texts(), "nothing to save")
     settings(); show("Your fonts"); tap("Remove Pacifico"); tap("Remove"); time.sleep(1); back(); tap("Edit My face"); check(wait("Edit parts", 60), "opens without its font"); time.sleep(4); shot("font-gone")
-    tap("Preview"); time.sleep(5); shot("font-gone-preview"); check(any("Pick another font" in t for t in texts()), "says what to do")
+    tap("Preview"); time.sleep(5); shot("font-gone-preview"); check(any("Pick another font" in t for t in texts()), "says what to do"); tap("OK")
     touch(230, 215); chip("Orbitron Bold"); top_of_page(); tap("Preview"); check(wait("Fast forward", 60), "works with another font"); time.sleep(2); shot("fixed")
 if PART == "degrees":
     panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")

@@ -236,7 +236,7 @@ fun RemoveDialog(face: GalleryFace, model: FaceViewModel, onClose: () -> Unit) {
 
 /** A dialog, because the top of the list may be far out of sight. */
 @Composable
-private fun Problem(message: String, face: GalleryFace?, model: FaceViewModel) {
+fun Problem(message: String, face: GalleryFace?, model: FaceViewModel) {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = model::closeProblem,

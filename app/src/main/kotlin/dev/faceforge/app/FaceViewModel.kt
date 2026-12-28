@@ -113,6 +113,8 @@ data class FaceState(
     /** 0..1 while a face is being sent to the watch. */
     val progress: Float? = null,
     val message: String? = null,
+    /** [message] says why something didn't work, so it may not be missed. */
+    val trouble: Boolean = false,
     val gallery: List<GalleryFace> = emptyList(),
     val galleryLoading: Boolean = false,
     /** Why the gallery is empty. */
@@ -810,7 +812,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         FaceState(gallery = now.gallery, galleryLoading = now.galleryLoading, galleryProblem = now.galleryProblem, showLinks = now.showLinks)
 
     fun showLinks(links: Boolean) = mutable.update { it.copy(showLinks = links) }
-    fun closeProblem() = mutable.update { it.copy(message = null, failed = null) }
+    fun closeProblem() = mutable.update { it.copy(message = null, trouble = false, failed = null) }
 
     /** The maker's own picture, for makers on GitHub. */
     val avatars = mutableMapOf<String, Bitmap>()
@@ -974,20 +976,20 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         fonts.remove(name)
     }
 
-    fun say(message: String?) = mutable.update { it.copy(message = message) }
+    fun say(message: String?) = mutable.update { it.copy(message = message, trouble = false) }
 
     private fun work(label: String, block: suspend () -> Unit) {
         if (state.value.busy != null) return
-        mutable.update { it.copy(busy = label, message = null) }
+        mutable.update { it.copy(busy = label, message = null, trouble = false) }
         viewModelScope.launch {
             try {
                 block()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                mutable.update { it.copy(message = e.message ?: "$label failed") }
+                mutable.update { it.copy(message = e.message ?: "$label failed", trouble = true) }
             } catch (e: OutOfMemoryError) {
-                mutable.update { it.copy(message = "Not enough memory. Use fewer or smaller GIFs.") }
+                mutable.update { it.copy(message = "Not enough memory. Use fewer or smaller GIFs.", trouble = true) }
             } finally {
                 mutable.update { it.copy(busy = null, progress = null) }
             }
