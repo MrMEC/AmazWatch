@@ -1,0 +1,40 @@
+PASS app opens
+tapped Menu
+tapped Settings
+PASS Settings shows build 49
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+PASS no crash logged
+PASS app never froze
+ALL PASSED
+tapped Create
+tapped Choose image or GIF
+picker ['Photo taken on Dec 28, 2026, 3:31:39\u202fAM']
+PASS opens in crop
+tapped Detect parts
+PASS editor opens
+editor ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Font for whole face', 'As in picture', 'Barlow Semibold', 'Rethink Sans Bold', 'Add tap action', 'Cycle values', 'Open an app', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Back', 'AmazWatch', 'Menu']
+tapped Layers
+layers ['Close sheet', 'Drag handle', 'Move Minute hand up', 'Move Minute hand down', 'Minute hand', 'Move Hour hand up', 'Move Hour hand down', 'Hour hand', 'Move Heart rate up', 'Move Heart rate down', 'Heart rate', 'Move Day of month up', 'Move Day of month down', 'Day of month', 'Background']
+layers-end ['Close sheet', 'Drag handle', 'Move Minute hand up', 'Move Minute hand down', 'Minute hand', 'Move Hour hand up', 'Move Hour hand down', 'Hour hand', 'Move Heart rate up', 'Move Heart rate down', 'Heart rate', 'Move Day of month up', 'Move Day of month down', 'Day of month', 'Background']
+PASS Hour hand was found
+PASS Minute hand was found
+PASS Day of month was found
+FAIL Steps was found
+FAIL Battery was found
+PASS Heart rate was found
+tapped Preview
+PASS preview opens
+preview ['Close sheet', 'Drag handle', 'Preview of the watch face', 'Fast forward']
+selected ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Font for whole face', 'As in picture', 'Barlow Semibold', 'Rethink Sans Bold', 'Add tap action', 'Cycle values', 'Open an app', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Back', 'AmazWatch', 'Menu']
+options ['Font for whole face', 'As in picture', 'Barlow Semibold', 'Rethink Sans Bold', 'Add tap action', 'Cycle values', 'Open an app', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add', 'Second hand', 'Digital time', 'Battery', 'Steps', 'My face', 'Name on the watch']
+tapped Build watch face
+PASS watch face builds
+install ['Preview of the watch face', 'Fast forward', 'My face', 'Made by you', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
+dial 45101 ['assets/bg.png', 'assets/preview.png', 'assets/hand_hour.png', 'assets/hand_minute.png', 'assets/day_0.png', 'assets/day_1.png', 'assets/day_2.png', 'assets/day_3.png', 'assets/day_4.png', 'assets/day_5.png', 'assets/day_6.png', 'assets/day_7.png', 'assets/day_8.png', 'assets/day_9.png', 'assets/heart_rate_0.png', 'assets/heart_rate_1.png', 'assets/heart_rate_2.png', 'assets/heart_rate_3.png', 'assets/heart_rate_4.png', 'assets/heart_rate_5.png', 'assets/heart_rate_6.png', 'assets/heart_rate_7.png', 'assets/heart_rate_8.png', 'assets/heart_rate_9.png', 'assets/heart_rate_none.png', 'assets/blank.png']
+PASS back in the editor
+FAIL asks to save
+failed ['Fit to circle', 'Drag, pinch or twist', 'Rotate when pinching', 'Detect parts', 'Reset', 'Choose another', 'Back', 'AmazWatch', 'Menu']
