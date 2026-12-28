@@ -347,7 +347,12 @@ object MeterFinder {
         val places = listOf(middle to image.width / 5..image.width / 2 - 3) + values.filter { it.w <= 90 }.map { it to max(it.w, it.h) / 2 + 4..70 }
         // Smaller ones often have an icon inside instead of a number.
         val rings = rings(image).filter { ring -> values.none { it.overlap(ring) > 0 } }
-        val found = places.parallelStream().map { (box, radii) -> listOfNotNull(best(image, box, 5, radii, values)) }.toList().flatten() +
+        val found = places.parallelStream().map { (box, radii) ->
+            listOfNotNull(best(image, box, 5, radii, values)).filter { one ->
+                // A small panel behind a number has round corners, but goes on around the number.
+                box === middle || ColorPicker.background(image, box).let { paper -> min(colorDistance(paper, one.lit), colorDistance(paper, one.unlit)) > 40 }
+            }
+        }.toList().flatten() +
             rings.parallelStream().map { ring -> listOfNotNull(best(image, ring, 2, ring.w * 3 / 10..ring.w / 2, values, ring = true)) }.toList().flatten().map { one ->
                 val arc = one.shape as MeterShape.Arc
                 val inner = arc.radius - arc.width

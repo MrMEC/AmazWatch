@@ -1110,4 +1110,37 @@ class PipelineTest {
         assertTrue("getForecastWeather" in script && "today.high" in script)
         assertTrue(script.lines().none { it.trim().startsWith("[") || it.trim().startsWith("(") && !it.trim().startsWith("(() =>") }, "the script has no semicolons")
     }
+
+    @Test fun trustsShapesWhereTheReaderRanValuesTogether() {
+        fun shape(text: String, box: Box) = TextHit(text, box, byShape = true)
+        fun joined(read: List<TextHit>, vararg shapes: TextHit) = ShapeReader.join(read, shapes.toList()).map { it.text }.sorted()
+        val hours = shape("09", Box(40, 107, 179, 157)); val minutes = shape("57", Box(249, 112, 99, 87))
+        // Both as one number, and one of them cut off.
+        assertEquals(listOf("09", "57"), joined(listOf(TextHit("0957", Box(30, 93, 335, 170)), TextHit("09", Box(103, 90, 164, 182))), hours, minutes))
+        // An icon taken for a digit.
+        assertEquals(listOf("2634"), joined(listOf(TextHit("26344", Box(243, 300, 88, 45))), shape("2634", Box(234, 306, 88, 37))))
+        // A digit that the shapes missed counts.
+        assertEquals(listOf("1979"), joined(listOf(TextHit("1979", Box(100, 100, 60, 20))), shape("979", Box(112, 100, 48, 20))))
+        assertEquals(listOf("49%"), joined(listOf(TextHit("49%", Box(100, 100, 60, 20))), shape("49", Box(100, 100, 40, 20))))
+        assertEquals(listOf("9%", "84\u00b0F", "86\u00b0F", "100%", "TODAY", "1000"), listOf("9o/o", "84oF", "86 oF", "1000/0", "TODAY", "1000").map(TextHit::signs))
+    }
+
+    @Test fun showsCurvedNumbersOneByOne() {
+        val fonts = FontMatcher(File(root, "app/src/main/assets/fonts.bin").inputStream())
+        val face = drawn {
+            color = Color.WHITE; font = Font.createFont(Font.TRUETYPE_FONT, File(root, "app/src/main/assets/watchfonts/Quantico@700.ttf")).deriveFont(22f)
+            rotate(-0.8, 233.0, 233.0); drawString("3,457", 205, 70)
+        }
+        val sheets = CurvedText.sheets(face, 233, 233)
+        val shapes = sheets.map { ShapeReader(fonts).read(it.image) }
+        val close = assertNotNull(CurvedText.closeUps(sheets, shapes))
+        assertTrue(close.image.width > 100 && close.image.height > 30)
+        // Whatever is read on the picture goes back to where it stands on its sheet.
+        val digits = ClockFinder.shapes(close.image.width, close.image.height, 0) { close.image.argb[it].r > 120 }.filter { it.h > 8 }.sortedBy { it.top }.take(4)
+        val seen = TextHit("3,457", Box(digits.minOf { it.left }, digits.minOf { it.top }, digits.maxOf { it.right } - digits.minOf { it.left } + 1, digits.maxOf { it.h }))
+        val back = sheets.indices.flatMap { close.on(it, listOf(seen)) }.single()
+        assertTrue(shapes.flatten().any { kotlin.math.abs(it.box.x - back.box.x) <= 2 && kotlin.math.abs(it.box.y - back.box.y) <= 2 && it.text == "3.457" })
+        val steps = CurvedText.find(face, sheets.mapIndexed { i, sheet -> sheet to CurvedText.joined(emptyList(), shapes[i]) }, TextElement("", null, Box(0, 0, 1, 1), 0)).single()
+        assertEquals(ComplicationKind.STEPS, steps.kind); assertTrue(steps.curve!!.turn(steps.box) in -52.0..-40.0, "${steps.curve?.turn(steps.box)}")
+    }
 }

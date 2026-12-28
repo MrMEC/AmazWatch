@@ -70,7 +70,14 @@ class OnDeviceDetector(private val spec: DeviceSpec, private val fonts: Fonts) :
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         val sheets = withContext(Dispatchers.Default) { safely("curved text", emptyList()) { CurvedText.sheets(image, spec.center, spec.center) } }
         val (read, curvedHits, sideways) = try {
-            val curvedHits = sheets.map { it to recognizer.read(it.image.toBitmap(), Box(0, 0, it.image.width, it.image.height), 3) }
+            val numbers = sheets.map { fonts.read(it.image) }
+            val closeUps = CurvedText.closeUps(sheets, numbers)
+            val close = closeUps?.let { recognizer.read(it.image.toBitmap(), Box(0, 0, it.image.width, it.image.height), 3) }.orEmpty()
+            val curvedHits = sheets.mapIndexed { i, sheet ->
+                val whole = recognizer.read(sheet.image.toBitmap(), Box(0, 0, sheet.image.width, sheet.image.height), 3)
+                sheet to CurvedText.joined(whole + closeUps?.on(i, close).orEmpty(), numbers[i])
+            }
+            Log.i("AmazWatch", "Read close up: " + close.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" } + "; by shape: " + numbers.map { it.map(TextHit::text) })
             val sideways = listOf(90, 270).flatMap { turned ->
                 val upright = CurvedText.sideways(image, turned)
                 recognizer.read(upright.toBitmap(), Box(0, 0, upright.width, upright.height), 2).flatMap { it.words.ifEmpty { listOf(it) } }
@@ -95,7 +102,7 @@ class OnDeviceDetector(private val spec: DeviceSpec, private val fonts: Fonts) :
         val icons = HashMap<Box, IconFinder.Icon?>()
         fun icon(box: Box) = icons.getOrPut(box) { IconFinder.beside(image, box, shapes.filter { it.text.length > 1 }.map { it.box }) }
         val hits = ShapeReader.join(read, shapes) { icon(it)?.box }
-        Log.i("AmazWatch", "Read: " + read.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" } + "; by shape: " + shapes.joinToString { it.text } + "; joined: " + hits.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" })
+        Log.i("AmazWatch", "Read: " + read.flatMap { it.words.ifEmpty { listOf(it) } }.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" } + "; by shape: " + shapes.joinToString { it.text } + "; joined: " + hits.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" })
         curvedHits.forEachIndexed { i, (_, found) -> Log.i("AmazWatch", "Read on sheet $i: " + found.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" }) }
         return withContext(Dispatchers.Default) {
             val clock = ClockFinder.find(image)

@@ -141,6 +141,48 @@ object CurvedText {
         }
     }
 
+    /** Every number on the sheets by itself. Among ticks, bars and hands text recognition skips most of them. */
+    class CloseUps internal constructor(val image: RgbaImage, private val parts: List<Part>) {
+        /** [from] on a sheet is shown at [y]. */
+        internal class Part(val sheet: Int, val from: Box, val y: Int)
+
+        /** What was read on [sheet], given all that was read on this picture. */
+        fun on(sheet: Int, read: List<TextHit>): List<TextHit> = read.mapNotNull { hit ->
+            val part = parts.firstOrNull { it.sheet == sheet && hit.box.centerY in it.y until it.y + it.from.h } ?: return@mapNotNull null
+            fun back(box: Box) = box.copy(x = box.x - GAP + part.from.x, y = box.y - part.y + part.from.y)
+            hit.copy(box = back(hit.box), words = hit.words.map { it.copy(box = back(it.box)) })
+        }
+    }
+
+    /** [shapes] are the numbers that [ShapeReader] sees on each sheet. */
+    fun closeUps(sheets: List<Sheet>, shapes: List<List<TextHit>>): CloseUps? {
+        class Seen(val sheet: Int, val box: Box, val at: Box, val inward: Boolean)
+        val seen = shapes.flatMapIndexed { i, hits ->
+            hits.filter { it.text.count(Char::isDigit) > 1 }.mapNotNull { hit -> sheets[i].place(hit.box)?.let { (at, curve) -> Seen(i, hit.box, at, curve.inward) } }
+        }.sortedBy { sheets[it.sheet].off(it.box) }
+        // Rows overlap, so most are seen twice.
+        val once = seen.fold(emptyList<Seen>()) { kept, one -> if (kept.any { it.inward == one.inward && hypot((it.at.centerX - one.at.centerX).toDouble(), (it.at.centerY - one.at.centerY).toDouble()) < one.at.h }) kept else kept + one }.take(MOST)
+        if (once.isEmpty()) return null
+        var y = GAP
+        val parts = once.map { one ->
+            val from = one.box
+            val sheet = sheets[one.sheet].image
+            val row = from.centerY / ROW * ROW
+            val left = max(0, from.x - from.h * 2)
+            val top = max(row, from.y - from.h * 2 / 3)
+            // Behind the number there is room for its unit.
+            CloseUps.Part(one.sheet, Box(left, top, min(sheet.width, from.x + from.w + from.h * 6) - left, min(row + ROW, from.y + from.h * 5 / 3) - top), y).also { y += it.from.h + GAP }
+        }
+        val image = RgbaImage(parts.maxOf { it.from.w } + 2 * GAP, y).also { it.argb.fill(RgbaImage.BLACK) }
+        parts.forEach { part -> for (dy in 0 until part.from.h) for (dx in 0 until part.from.w) image[GAP + dx, part.y + dy] = sheets[part.sheet].image[part.from.x + dx, part.from.y + dy] }
+        return CloseUps(image, parts)
+    }
+
+    /** What text recognition [read] on a sheet, with the exact places from [shapes]. Those count by themselves only when a comma gives the number away. */
+    fun joined(read: List<TextHit>, shapes: List<TextHit>): List<TextHit> = ShapeReader.join(read, shapes).mapNotNull { hit ->
+        if (hit.byShape && GROUPED.matches(hit.text)) hit.copy(text = hit.text.replace('.', ',')) else hit.takeIf { !it.byShape || it.alsoRead }
+    }
+
     /** Values that run along a circle, given what was read on each of the [sheets]. */
     fun find(image: RgbaImage, sheets: List<Pair<Sheet, List<TextHit>>>, /** The look of a new text. */ like: TextElement): List<TextElement> {
         class Seen(val guess: TextClassifier.Guess, val box: Box, val curve: TextCurve, val off: Int)
@@ -162,6 +204,9 @@ object CurvedText {
             if (exact.h !in 7..60) return@mapNotNull null
             best.guess.fill(like.copy(id = best.guess.kind!!.name.lowercase(), kind = best.guess.kind, box = box, curve = best.curve, read = best.guess.text, confidence = best.guess.confidence,
                 color = ColorPicker.textColor(rough, exact), shades = emptyList()))
+        }.sortedByDescending { it.confidence }.fold(emptyList()) { kept, one ->
+            // Upside down, 89 passes for 68.
+            if (kept.any { hypot((it.box.centerX - one.box.centerX).toDouble(), (it.box.centerY - one.box.centerY).toDouble()) < one.box.h }) kept else kept + one
         }
     }
 
@@ -211,6 +256,10 @@ object CurvedText {
     }
 
     private const val MARGIN = 10
+    /** Between the parts of [CloseUps], and how many of them there can be. */
+    private const val GAP = 12
+    private const val MOST = 24
+    private val GROUPED = Regex("\\d{1,2}[.,]\\d{3}")
     private const val ROW = 58
     private const val OVERLAP = 100
     /** Closer to the center no line of text fits. */

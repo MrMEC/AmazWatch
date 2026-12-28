@@ -202,7 +202,12 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         fun open(line: List<Int>) = line.count { colorDistance(it, paper) <= far / 2 } > line.size / 7
         val xs = max(0, place.x) until min(image.width, place.x + place.w)
         val ys = max(0, place.y) until min(image.height, place.y + place.h)
-        fun reach(from: Int, step: Int, line: (Int) -> List<Int>?): Int = generateSequence(from + step) { it + step }.take(12).takeWhile { at -> line(at)?.let(::open) == true }.lastOrNull() ?: from
+        fun reach(edge: Int, step: Int, line: (Int) -> List<Int>?): Int {
+            fun isOpen(at: Int) = line(at)?.let(::open) == true
+            // The soft edge of a letter can stick out of the box.
+            val from = (0..2).firstOrNull { isOpen(edge + step * (it + 1)) }?.let { edge + step * it } ?: return edge
+            return generateSequence(from + step) { it + step }.take(12).takeWhile(::isOpen).last()
+        }
         fun row(y: Int) = if (y in 0 until image.height) xs.map { image[it, y] } else null
         fun column(x: Int) = if (x in 0 until image.width) ys.map { image[x, it] } else null
         val rows = reach(ys.first, -1, ::row)..reach(ys.last, 1, ::row)

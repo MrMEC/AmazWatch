@@ -118,8 +118,9 @@ class ShapeReader(private val fonts: FontMatcher) {
     }
 
     companion object {
-        /** Adds what was read by shape to what text recognition [read]. Where both saw a value, the shape has the exact edges. */
-        fun join(read: List<TextHit>, shapes: List<TextHit>, /** The icon beside a value, which text recognition may take for another character. */ icon: (Box) -> Box? = { null }): List<TextHit> {
+        /** Adds what was read by shape to what text recognition [seen]. Where both saw a value, the shape has the exact edges. */
+        fun join(seen: List<TextHit>, shapes: List<TextHit>, /** The icon beside a value, which text recognition may take for another character. */ icon: (Box) -> Box? = { null }): List<TextHit> {
+            val read = seen.map { it.copy(text = TextHit.signs(it.text), words = it.words.map { word -> word.copy(text = TextHit.signs(word.text)) }) }
             fun same(a: Box, b: Box): Boolean {
                 val w = minOf(a.x + a.w, b.x + b.w) - max(a.x, b.x)
                 val h = minOf(a.y + a.h, b.y + b.h) - max(a.y, b.y)
@@ -127,16 +128,35 @@ class ShapeReader(private val fonts: FontMatcher) {
             }
             fun size(text: String) = text.count { it.isLetterOrDigit() }
             fun parts(hit: TextHit) = hit.words.ifEmpty { listOf(hit) }
+            fun plain(text: String) = text.filter { it.isLetterOrDigit() }.uppercase()
+            /** Whether [text] is [one] with only [others] before and behind it. */
+            fun built(text: String, others: Set<String>, one: String): Boolean {
+                fun whole(rest: String, seen: Boolean): Boolean = if (rest.isEmpty()) seen else rest.startsWith(one) && whole(rest.drop(one.length), true) || others.any { rest.startsWith(it) && whole(rest.drop(it.length), seen) }
+                return one.isNotEmpty() && whole(text, false)
+            }
+            /** Whether [longer] only says more than [shape] because it runs values together, or takes an icon for a character. */
+            fun explained(longer: TextHit, shape: TextHit, mark: Box?): Boolean {
+                val across = minOf(longer.box.x + longer.box.w, shape.box.x + shape.box.w) - max(longer.box.x, shape.box.x)
+                val text = plain(longer.text)
+                return across < shape.box.w * 0.85 || // it begins or ends inside of the value
+                    longer.text.split(' ').any { plain(it) == plain(shape.text) } ||
+                    longer.box.w < shape.box.w + shape.box.h * 0.3 || // no room for another character
+                    built(text, shapes.filter { same(it.box, longer.box) && it !== shape }.map { plain(it.text) }.filter { it.isNotEmpty() }.toSet(), plain(shape.text)) ||
+                    mark != null && mark.centerX in longer.box.x..longer.box.x + longer.box.w && (text.drop(1) == plain(shape.text) || text.dropLast(1) == plain(shape.text))
+            }
             // A sign, or a character that the shapes missed, makes the read text the better one.
             val good = shapes.filter { shape ->
                 val mark = if (shape.text.length > 1 && shape.text.all { it.isDigit() }) icon(shape.box) else null
-                read.flatMap(::parts).none { same(it.box, shape.box) && !(mark != null && same(it.box, mark) && it.text.none { c -> c in "%°º˚" }) && (size(it.text) > size(shape.text) || it.text.any { c -> c in "%°º˚" }) }
+                read.flatMap(::parts).none { one ->
+                    val sign = one.text.any { c -> c in "%°º˚" }
+                    same(one.box, shape.box) && !(mark != null && same(one.box, mark) && !sign) && (sign || size(one.text) > size(shape.text) && !explained(one, shape, mark))
+                }
             }
             val left = read.flatMap { hit ->
                 if (good.none { same(it.box, hit.box) }) listOf(hit) else parts(hit).filter { part -> good.none { same(it.box, part.box) } }
             }
-            val seen = good.map { shape -> shape.copy(alsoRead = read.flatMap(::parts).any { same(it.box, shape.box) }) }
-            return left + seen
+            val exact = good.map { shape -> shape.copy(alsoRead = read.flatMap(::parts).any { same(it.box, shape.box) }) }
+            return left + exact
         }
 
         private val CHANNELS = listOf<(Int) -> Int>({ maxOf(it.r, it.g, it.b) }, { minOf(it.r, it.g, it.b) })
