@@ -5,7 +5,11 @@
     "author": "novvember",
     "license": "GPL-3.0",
     "faces": "src/watchfaces/*",
-    "previews": ["assets/common.r/cover.png", "assets/default.r/cover.png", "demo.png"]
+    "previews": [
+      "assets/common.r/cover.png",
+      "assets/default.r/cover.png",
+      "demo.png"
+    ]
   },
   {
     "repo": "mkarenko/zepp-chronos",
@@ -13,7 +17,9 @@
     "author": "Michał Kareńko",
     "license": "MIT",
     "faces": ".",
-    "previews": ["preview/preview_full.png"]
+    "previews": [
+      "preview/preview_full.png"
+    ]
   },
   {
     "repo": "RTeran/duet-watchface",
@@ -21,7 +27,9 @@
     "author": "RTeran",
     "license": "MIT",
     "faces": ".",
-    "previews": ["store/preview-champagne.png"]
+    "previews": [
+      "store/preview-champagne.png"
+    ]
   },
   {
     "repo": "mmolotov/tactical",
@@ -29,7 +37,9 @@
     "author": "mmolotov",
     "license": "MIT",
     "faces": ".",
-    "previews": ["design/store-preview.png"]
+    "previews": [
+      "design/store-preview.png"
+    ]
   },
   {
     "repo": "pijastrzebski/MandelbrotWatchface",
@@ -37,7 +47,9 @@
     "author": "pijastrzebski",
     "license": "MIT",
     "faces": ".",
-    "previews": ["assets/preview-360x360.png"]
+    "previews": [
+      "assets/preview-360x360.png"
+    ]
   },
   {
     "repo": "dtsd/zepp_hands9",
@@ -45,6 +57,114 @@
     "author": "dtsd",
     "license": "GPL-3.0",
     "faces": ".",
-    "previews": ["demo.png"]
+    "previews": [
+      "demo.png"
+    ]
+  },
+  {
+    "repo": "RTeran/big-numbers",
+    "commit": "669e15a05362772e72dec42b1fd8e4528294fab5",
+    "author": "RTeran",
+    "license": "MIT",
+    "faces": ".",
+    "previews": [
+      "assets/466x466-amazfit-active-2-round/images/preview.png"
+    ],
+    "add_gtr_4": true
+  },
+  {
+    "repo": "sjuhas1/amazfit2-round-watchface",
+    "commit": "bf18899714dbd495fe6a641612958c180abe66f1",
+    "author": "sjuhas1",
+    "license": "MIT",
+    "faces": ".",
+    "previews": [
+      "preview.png"
+    ],
+    "add_gtr_4": true
+  },
+  {
+    "repo": "soumiks17/Amazfit-Watch-Face",
+    "commit": "235da47b26fe20535bb7163728345cb8bdc0b2ce",
+    "author": "soumiks17",
+    "license": "MIT",
+    "faces": "app",
+    "previews": [
+      "../docs/preview.png"
+    ],
+    "add_gtr_4": true
+  },
+  {
+    "repo": "mmolotov/beertime",
+    "commit": "cacaf2c9910ee55f7bac99b49c31851377bca2a3",
+    "author": "mmolotov",
+    "license": "MIT",
+    "faces": ".",
+    "previews": [
+      "docs/preview_r.png"
+    ],
+    "add_gtr_4": true
+  },
+  {
+    "repo": "antann/WatchFaceSkill",
+    "commit": "c033241aeb76186ea9f6ff508286c18b5c15a20b",
+    "author": "antann",
+    "license": "MIT",
+    "faces": "examples/night-mountains/NightMountains",
+    "previews": [
+      "../previews/NightMountains/animated_normal.png"
+    ],
+    "app_id": 20261228
+  },
+  {
+    "repo": "sebo-b/p-tek",
+    "commit": "f5836dd5b31a3372a3973ebde0d6a948408ae8a5",
+    "author": "sebo-b",
+    "license": "MIT",
+    "faces": ".",
+    "previews": [
+      "assets/default.r/preview.png"
+    ]
+  },
+  {
+    "repo": "dtsd/zepp_hands7",
+    "commit": "12f3bb4e4873e575c8ef5fd3b2e9cf9c082221a2",
+    "author": "dtsd",
+    "license": "GPL-3.0",
+    "faces": ".",
+    "previews": [
+      "preview.png"
+    ]
+  },
+  {
+    "repo": "MaximusPrimeForever/AmazfitWatchFaces",
+    "commit": "258a9ebf8652518abe8c5cea8d08ab2b83cb93f6",
+    "author": "MaximusPrimeForever",
+    "license": "GPL-3.0",
+    "faces": "GlyphMatrix2",
+    "previews": [
+      "preview.png"
+    ]
+  },
+  {
+    "repo": "roto1212/my-watchfaces",
+    "commit": "52fc5a0aae16cb8122491e4dc4ae7fbe6f5df635",
+    "author": "roto1212, after novvember",
+    "license": "GPL-3.0",
+    "faces": "src/watchfaces/modular-wellness",
+    "previews": [
+      "../../../docs/modular-wellness/store/store_03_default.png"
+    ]
+  },
+  {
+    "repo": "yshalsager/zeppos-muslim-apps",
+    "commit": "25451c90bbecb6136946d2f2f127f7405ea212aa",
+    "author": "yshalsager",
+    "license": "GPL-3.0",
+    "faces": "prayer-times-watchface",
+    "previews": [
+      "../docs/watchface/round/store/en.png"
+    ],
+    "install": true
   }
 ]

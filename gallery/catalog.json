@@ -71,6 +71,26 @@
    "size": 263005
   },
   {
+   "id": "mmolotov-beertime",
+   "name": "Beer Time",
+   "author": "mmolotov",
+   "license": "MIT",
+   "version": "1.0.0",
+   "source": "https://github.com/mmolotov/beertime/tree/cacaf2c9910ee55f7bac99b49c31851377bca2a3",
+   "sha256": "22edba6455545801f0d7cad3f1903fd68a0aa7ac758b3920411f68d90d010fb6",
+   "size": 353208
+  },
+  {
+   "id": "rteran-big-numbers",
+   "name": "Big Numbers",
+   "author": "RTeran",
+   "license": "MIT",
+   "version": "1.2.0",
+   "source": "https://github.com/RTeran/big-numbers/tree/669e15a05362772e72dec42b1fd8e4528294fab5",
+   "sha256": "376250fb1182abfb7ce46f5a84c86f414b1677eb461e99d51ea695baff4d110e",
+   "size": 587060
+  },
+  {
    "id": "novvember-bourne",
    "name": "Bourne",
    "author": "novvember",
@@ -129,6 +149,16 @@
    "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/corsa",
    "sha256": "a1511097e392229224d6d22c9c7ef6a57121f2ebedaa4586a42b2346c0dd26b8",
    "size": 229686
+  },
+  {
+   "id": "sjuhas1-amazfit2-round-watchface",
+   "name": "Dual Rings Analog",
+   "author": "sjuhas1",
+   "license": "MIT",
+   "version": "1.0.0",
+   "source": "https://github.com/sjuhas1/amazfit2-round-watchface/tree/bf18899714dbd495fe6a641612958c180abe66f1",
+   "sha256": "cc71d2d290f5d72bd0d151c452aae5757fa310050ab8e58616fdd5aa57785be3",
+   "size": 154591
   },
   {
    "id": "rteran-duet-watchface",
@@ -231,6 +261,16 @@
    "size": 370865
   },
   {
+   "id": "maximusprimeforever-glyphmatrix2",
+   "name": "Glyph Matrix",
+   "author": "MaximusPrimeForever",
+   "license": "GPL-3.0",
+   "version": "1.1.0",
+   "source": "https://github.com/MaximusPrimeForever/AmazfitWatchFaces/tree/258a9ebf8652518abe8c5cea8d08ab2b83cb93f6/GlyphMatrix2",
+   "sha256": "383c0a0aa4f622c384004a7c18d7dcb0f2e361cba7d5ad58bd8675ea49f5eb85",
+   "size": 370734
+  },
+  {
    "id": "novvember-glyph-matrix-2",
    "name": "Glyph Matrix 2",
    "author": "novvember",
@@ -269,6 +309,16 @@
    "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/gyroscope",
    "sha256": "2528cb010a306b9e4c9d693f370382e21c90eb860e30b76621937965cd098659",
    "size": 292921
+  },
+  {
+   "id": "dtsd-zepp-hands7",
+   "name": "Hands8",
+   "author": "dtsd",
+   "license": "GPL-3.0",
+   "version": "3.0.1",
+   "source": "https://github.com/dtsd/zepp_hands7/tree/12f3bb4e4873e575c8ef5fd3b2e9cf9c082221a2",
+   "sha256": "b614857b37b53f20d5e7745459f29fb25efe4e7007f5a40b8010358bfc85c36c",
+   "size": 877946
   },
   {
    "id": "novvember-horizon",
@@ -321,6 +371,16 @@
    "size": 680651
   },
   {
+   "id": "roto1212-modular-wellness",
+   "name": "modular-wellness",
+   "author": "roto1212, after novvember",
+   "license": "GPL-3.0",
+   "version": "2.5.4",
+   "source": "https://github.com/roto1212/my-watchfaces/tree/52fc5a0aae16cb8122491e4dc4ae7fbe6f5df635/src/watchfaces/modular-wellness",
+   "sha256": "6d060d2eb90ad407397343488ab635bfb1ad18c112afd0c59a38343f457bfae1",
+   "size": 692794
+  },
+  {
    "id": "novvember-needle",
    "name": "Needle",
    "author": "novvember",
@@ -329,6 +389,16 @@
    "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/needle",
    "sha256": "f8aed12a7235b59e091a788f485f93c5b330b2e2cb2d27719503f2b8b91e518d",
    "size": 276707
+  },
+  {
+   "id": "antann-nightmountains",
+   "name": "Night Mountains",
+   "author": "antann",
+   "license": "MIT",
+   "version": "1.0.0",
+   "source": "https://github.com/antann/WatchFaceSkill/tree/c033241aeb76186ea9f6ff508286c18b5c15a20b/examples/night-mountains/NightMountains",
+   "sha256": "9ae091565bcb5725d6f7dab261acdaf88ae7c5d983d34dbeeda87ce973249956",
+   "size": 317007
   },
   {
    "id": "novvember-nonius",
@@ -389,6 +459,36 @@
    "source": "https://github.com/novvember/amazfit-watchfaces/tree/0258f0341c5f9001ffcdb9acaabf58206701e346/src/watchfaces/outbound",
    "sha256": "09477acaece6419904e571cc6eff3aeddcb0111def3e94c529ee9cf6b072e64a",
    "size": 331723
+  },
+  {
+   "id": "sebo-b-p-tek",
+   "name": "P-Tek",
+   "author": "sebo-b",
+   "license": "MIT",
+   "version": "2.5.0",
+   "source": "https://github.com/sebo-b/p-tek/tree/f5836dd5b31a3372a3973ebde0d6a948408ae8a5",
+   "sha256": "b69827a723cff0f517c185a69055ba6321d13141d10a1725ef4ea1d302505e20",
+   "size": 89637
+  },
+  {
+   "id": "yshalsager-prayer-times-watchface",
+   "name": "Prayer Times",
+   "author": "yshalsager",
+   "license": "GPL-3.0",
+   "version": "1.2.0",
+   "source": "https://github.com/yshalsager/zeppos-muslim-apps/tree/25451c90bbecb6136946d2f2f127f7405ea212aa/prayer-times-watchface",
+   "sha256": "a2acf7d0b2d26a877804193b75c54135d81886644c17d3699a3c1efceb9fe9c9",
+   "size": 304426
+  },
+  {
+   "id": "soumiks17-app",
+   "name": "Rampart GMT",
+   "author": "soumiks17",
+   "license": "MIT",
+   "version": "2.3.1",
+   "source": "https://github.com/soumiks17/Amazfit-Watch-Face/tree/235da47b26fe20535bb7163728345cb8bdc0b2ce/app",
+   "sha256": "b35f00bbb8fb03d43139cf6d24d954cd97b32da8fec2db9983a2b091e6a99786",
+   "size": 339625
   },
   {
    "id": "novvember-regarder",

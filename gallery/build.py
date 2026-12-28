@@ -2,7 +2,9 @@
 
     npm install -g @zeppos/zeus-cli@1.9.3
     pip install pillow
-    python3 gallery/build.py <empty work folder>
+    python3 gallery/build.py <empty work folder> [owner/repository ...]
+
+With repositories named, builds only those and leaves the other faces as they are.
 
 Writes catalog.json, faces/<id>.zpk, previews/<id>.webp and licenses/ next to this file. A face that does not
 build, or that Zepp's own tool does not offer for the GTR 4, is left out and named at the end.
@@ -23,6 +25,7 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 GTR_4 = 7930113  # international model
+GTR_4_MODELS = (GTR_4, 7930112, 7864577)
 GTR_4_BUILD = ("NXP", "466x466")  # chip and screen, which some packages list instead of the model
 PREVIEW = 320
 
@@ -34,6 +37,19 @@ def checkout(source, work):
     subprocess.run([*git, "fetch", "-q", "--depth", "1", f"https://github.com/{source['repo']}", source["commit"]], check=True)
     subprocess.run([*git, "checkout", "-q", "FETCH_HEAD"], check=True)
     return folder
+
+
+def adapt(folder, source):
+    """Changes the few settings in sources.json that let Zepp's tool build a face for the GTR 4."""
+    file = folder / "app.json"
+    app = json.loads(file.read_text("utf-8-sig"))
+    if "app_id" in source:  # some makers leave the number open
+        app["app"]["appId"] = source["app_id"]
+    if source.get("add_gtr_4"):  # made for another watch with the same round 466 x 466 screen
+        name, target = next((n, t) for n, t in app["targets"].items() if t.get("designWidth") == 466)
+        target["platforms"] = [{"name": "Amazfit GTR 4", "deviceSource": model} for model in GTR_4_MODELS]
+        app["targets"] = {name: target}
+    file.write_text(json.dumps(app, ensure_ascii=False, indent=2))
 
 
 def package_for_watch(zab_file):
@@ -72,6 +88,11 @@ def build(job):
     name = folder.name if folder != root else source["repo"].split("/")[1]
     try:
         shutil.rmtree(folder / "dist", ignore_errors=True)
+        if source.get("add_gtr_4") or "app_id" in source:
+            adapt(folder, source)
+        if source.get("install"):
+            install = ["npm", "install", "--ignore-scripts", "--no-audit", "--no-fund"]
+            subprocess.run(install, cwd=folder, check=True, capture_output=True, timeout=300)
         run = subprocess.run(["zeus", "build"], cwd=folder, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
         archives = list((folder / "dist").glob("*.zab"))
         if len(archives) != 1:
@@ -95,18 +116,26 @@ def build(job):
 
 def main():
     work = Path(sys.argv[1]).resolve()
-    for name in ("faces", "previews", "licenses"):
-        shutil.rmtree(HERE / name, ignore_errors=True)
-        (HERE / name).mkdir()
+    only = set(sys.argv[2:])
+    kept = []
+    if only:
+        marks = tuple(f"https://github.com/{repo}/" for repo in only)
+        kept = [f for f in json.loads((HERE / "catalog.json").read_text())["faces"] if not f["source"].startswith(marks)]
+    else:
+        for name in ("faces", "previews", "licenses"):
+            shutil.rmtree(HERE / name, ignore_errors=True)
+            (HERE / name).mkdir()
     jobs = []
     for source in json.loads((HERE / "sources.json").read_text()):
+        if only and source["repo"] not in only:
+            continue
         root = checkout(source, work)
         # The licences ask that their text travels with the faces.
         shutil.copy(next(root.glob("LICENSE*")), HERE / "licenses" / (source["repo"].replace("/", "__") + ".txt"))
         jobs += [(source, root, f.parent) for f in sorted(root.glob(source["faces"] + "/app.json"))]
     with ThreadPoolExecutor(4) as pool:
         results = list(pool.map(build, jobs))
-    faces = sorted((r for r in results if isinstance(r, dict)), key=lambda f: f["name"].lower())
+    faces = sorted(kept + [r for r in results if isinstance(r, dict)], key=lambda f: f["name"].lower())
     (HERE / "catalog.json").write_text(json.dumps({"faces": faces}, indent=1, ensure_ascii=False) + "\n")
     print(f"{len(faces)} faces, {sum(f['size'] for f in faces) / 1e6:.1f} MB")
     print("Left out:", *(r for r in results if isinstance(r, str)), sep="\n  ")
