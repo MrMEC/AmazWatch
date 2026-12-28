@@ -153,7 +153,8 @@ The app reads `gallery/catalog.json` from `main` and downloads previews and face
 face added there shows up without a new build of the app. Each download is checked against the catalog's SHA-256.
 
 `gallery/build.py` builds every face from its author's own source at the commit pinned in `gallery/sources.json`
-and keeps those that Zepp's tool offers for the GTR 4. To add a maker, add an entry there and run the script.
+and keeps those that Zepp's tool offers for the GTR 4. To add a maker, add an entry there and run the script
+with the repository's name to build only that one.
 
 Rules for a new source:
 
@@ -163,6 +164,13 @@ Rules for a new source:
   the collection shows.
 - Not copied from amazfitwatchfaces.com: its terms forbid automated downloading in bulk without permission, and each
   face belongs to its uploader.
+
+A face made for another watch with the same round 466 x 466 screen can be built for the GTR 4 with `"add_gtr_4": true`
+in its entry, if its licence allows changes and it needs no newer Zepp OS than the GTR 4 has (API level 3.5 in the
+build tool). Faces drawn in fixed positions for 480 x 480 screens end up off centre, so they are left out.
+
+GitHub was searched for further makers on 2026-12-28, about 680 repositories. Most of the rest have no licence, are for
+other screens, or copy brands or other makers' faces.
 
 `gallery/links.json` lists faces that stay on amazfitwatchfaces.com. It holds names and addresses only. The phone
 downloads a face when its user taps it, and reads a face's page for its picture when its tile is on screen, one page
