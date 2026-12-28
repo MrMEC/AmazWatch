@@ -1,0 +1,45 @@
+PASS app opens
+tapped Menu
+tapped Settings
+PASS Settings shows build 48
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (60)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+tapped Create
+tapped Choose image or GIF
+picker ['Photo taken on Dec 28, 2026, 2:21:55\u202fAM']
+PASS opens in crop
+tapped Detect parts
+PASS editor opens
+editor ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Font for whole face', 'As in picture', 'Outfit Medium', 'Geom', 'Plus Jakarta Sans Bold', 'Leading zero', 'Add tap action', 'Cycle values', 'Open an app', 'Back', 'AmazWatch', 'Menu']
+font-row ['Tap to select, drag to move', 'Font for whole face', 'As in picture', 'Outfit Medium', 'Geom', 'Plus Jakarta Sans Bold', 'Leading zero', 'Add tap action', 'Cycle values', 'Open an app', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image', 'Image or GIF', 'Background', 'Add']
+PASS the font can be picked for the whole face
+picked Orbitron Bold
+orbitron ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Font for whole face', 'Plus Jakarta Sans Bold', 'Dongle', 'Orbitron Bold', 'Oswald Bold', 'Leading zero', 'Add tap action', 'Cycle values', 'Open an app', 'Back', 'AmazWatch', 'Menu']
+tapped Preview
+PASS preview opens
+orbitron-preview ['Close sheet', 'Drag handle', 'Preview of the watch face', 'Fast forward']
+steps-panel ['Steps', 'x 55, y 321, 53 × 18', 'Delete', 'Left', 'Center', 'Right', 'Label', '←', '→', '↑', '↓', 'Outfit Medium', 'Oxygen Bold', 'Dongle', 'Zain Bold', 'Match color and font', 'Use font for whole face', 'Add tap action', 'Cycle values', 'Open an app', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image']
+picked Teko Bold
+steps-teko ['Steps', 'x 55, y 321, 53 × 18', 'Delete', 'Left', 'Center', 'Right', 'Label', '←', '→', '↑', '↓', 'Bebas Neue', 'Rajdhani Bold', 'Teko Bold', 'Chakra Petch Bold', 'Match color and font', 'Use font for whole face', 'Add tap action', 'Cycle values', 'Open an app', 'Add hand image', 'Hour hand', 'Minute hand', 'Second hand', 'Add image']
+tapped Use font for whole face
+teko-all ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Steps', 'x 55, y 321, 53 × 18', 'Delete', 'Left', 'Center', 'Right', 'Label', '←', '→', '↑', '↓', 'Back', 'AmazWatch', 'Menu']
+tapped Preview
+PASS preview opens
+teko-preview ['Close sheet', 'Drag handle', 'Preview of the watch face', 'Fast forward']
+PASS asks to save
+tapped Save
+PASS saved
+tapped Edit My face
+PASS opens again
+reopened ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Font for whole face', 'As in picture', 'Outfit Medium', 'Geom', 'Plus Jakarta Sans Bold', 'Leading zero', 'Add tap action', 'Cycle values', 'Open an app', 'Back', 'AmazWatch', 'Menu']
+tapped As in picture
+as-in-picture ['Edit parts', 'Preview', 'Layers', 'Tap to select, drag to move', 'Font for whole face', 'As in picture', 'Outfit Medium', 'Geom', 'Plus Jakarta Sans Bold', 'Leading zero', 'Add tap action', 'Cycle values', 'Open an app', 'Back', 'AmazWatch', 'Menu']
+tapped Preview
+PASS preview opens
+as-in-picture-preview ['Close sheet', 'Drag handle', 'Preview of the watch face', 'Fast forward']
+PASS no crash logged
+PASS app never froze
+ALL PASSED
