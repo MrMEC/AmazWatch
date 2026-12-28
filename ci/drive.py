@@ -796,7 +796,7 @@ if PART in ("arms", "flip"):
         sh("shell", "date", "0103" + clock + "2027.00"); top_of_page(); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("at-" + clock); back()
     tap("Preview"); time.sleep(2); try_preview("sheet"); back(); to_build(); shot("install")
     names, script = package("arms"); order = [script.index(x) for x in ("anim_prefix: 'image1'", "hand_hour.png", "head.png", "hand_minute.png")]; check(order == sorted(order) and "assets/head.png" in names, "the watch gets the same order")
-if PART in ("touch", "cycle"):
+if PART in ("touch", "cycle", "any"):
     (label_face if PART == "touch" else panel_face)("label.png"); sh("push", "label.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
     sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose(["face.png"], "face.png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); edited("editor opens")
@@ -818,6 +818,34 @@ if PART in ("touch", "cycle"):
             if q and q[0] < 1000 and abs(q[1] - row) < 60: sh("shell", "input", "tap", str(q[0]), str(q[1])); time.sleep(3); say("chose", label); return
             sh("shell", "input", "swipe", "900", str(row), "400", str(row), "400"); time.sleep(1)
         shot("missing"); check(False, label + " can be chosen")
+    if PART == "any":
+        def has(*words): t = texts(); return all(w in t for w in words)
+        def write(old, new):
+            for _ in range(6):
+                f = [n for n in re.findall(r"<node[^>]*>", dump()) if "EditText" in n and f'text="{old}"' in n]
+                if f: break
+                sh("shell", "input", "swipe", "15", "1700", "15", "1300", "400"); time.sleep(1)
+            b = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', f[0]).groups()))
+            sh("shell", "input", "tap", str(b[2] - 40), str((b[1] + b[3]) // 2)); time.sleep(2)
+            for _ in old: sh("shell", "input", "keyevent", "67")
+            sh("shell", "input", "text", new.replace(" ", "%s")); time.sleep(2); shot("typing"); back()
+        chip("Add", "Text"); top_of_page(); time.sleep(2); shot("text"); down(); write("Text", "Good day!"); top_of_page(); shot("text-written"); check(has("Good day!"), "free text is on the face")
+        chip("Add tap action", "Cycle values"); top_of_page(); time.sleep(3); shot("cycle")
+        chip("Add new", "Date"); shot("date-panel"); check(has("4. Date"), "a date can be added"); top_of_page(); shot("date")
+        chip("Add new", "Text"); shot("text-panel"); check(has("5. Text"), "free text can be added"); write("Text", "Hello Mark"); check(has("5. Hello Mark"), "it has its own words"); top_of_page(); shot("text-in-cycle")
+        chip("Add from face", "Good day!"); check(has("6. Good day!"), "text from the face"); top_of_page()
+        chip("Add from face", "Digital time"); check(has("7. Digital time"), "the clock too"); top_of_page(); shot("clock-in-cycle")
+        area = box(); say("area", area); tap("Try it in Preview"); check(wait("Tap an outlined area", 60), "preview opens"); time.sleep(1)
+        b = [list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())) for n in re.findall(r"<node[^>]*>", dump()) if '"Preview of the watch face"' in n][0]; w = (b[2] - b[0]) / 466
+        shot("preview"); order = ["Battery", "Steps", "Temperature", "Date", "Hello Mark", "Good day!", "Digital time"]
+        seen = []
+        for i in range(8):
+            sh("shell", "input", "tap", str(int(b[0] + (area[0] + area[2] / 2) * w)), str(int(b[1] + (area[1] + area[3] / 2) * w))); time.sleep(2); t = [x for x in texts() if x.startswith("Shows ")]; seen += t; shot(f"tap{i}")
+        say("seen", seen); check(len(seen) == 8 and {x[6:] for x in seen} == set(order), "every part takes its turn"); back()
+        to_build(); shot("install"); names, script = package("any"); check("'date', 'text_2', 'text_1', 'time'" in script and "assets/text_2_word_0.png" in names, "the watch gets them all")
+        time.sleep(10); sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
+        touch(area[0] + area[2] / 2, area[1] + area[3] / 2); shot("reopened-cycle"); down(); check(has("4. Date", "5. Hello Mark"), "the words are kept"); shot("reopened-panel")
+        check(P not in sh("logcat", "-d", "-b", "crash").decode("utf8", "replace"), "no crash logged"); say("ALL PASSED"); sys.exit(0)
     if PART == "cycle":
         from PIL import Image, ImageChops
         def bounds(label): return [list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())) for n in re.findall(r"<node[^>]*>", dump()) if f'"{label}"' in n][0]

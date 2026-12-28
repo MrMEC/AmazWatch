@@ -1,3 +1,0 @@
-PASS app opens
-tapped Menu
-tapped Settings
