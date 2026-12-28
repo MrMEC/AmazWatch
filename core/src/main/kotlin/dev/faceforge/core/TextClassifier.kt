@@ -459,10 +459,8 @@ object ColorPicker {
     /** Text colour inside a box: the average of the pixels furthest from the colour just above and below it. */
     fun textColor(image: RgbaImage, box: Box): Int {
         val xs = columns(image, box)
-        val first = box.y.coerceIn(0, image.height - 1)
-        val ys = first..(box.y + box.h - 1).coerceIn(first, image.height - 1)
         val background = background(image, box)
-        val inside = ys.flatMap { y -> xs.map { x -> image[x, y] } }.sortedByDescending { colorDistance(it, background) }
+        val inside = rows(image, box).flatMap { y -> xs.map { x -> image[x, y] } }.sortedByDescending { colorDistance(it, background) }
         val top = inside.take((inside.size / 12).coerceAtLeast(1))
         return argbOf(255, top.sumOf { it.r } / top.size, top.sumOf { it.g } / top.size, top.sumOf { it.b } / top.size)
     }
@@ -471,6 +469,11 @@ object ColorPicker {
     private fun columns(image: RgbaImage, box: Box): IntRange {
         val first = box.x.coerceIn(0, image.width - 1)
         return first..(box.x + box.w - 1).coerceIn(first, image.width - 1)
+    }
+
+    private fun rows(image: RgbaImage, box: Box): IntRange {
+        val first = box.y.coerceIn(0, image.height - 1)
+        return first..(box.y + box.h - 1).coerceIn(first, image.height - 1)
     }
 
     /** The usual colour around a box. */
@@ -486,8 +489,8 @@ object ColorPicker {
         val paper = middle(border)
         // A tight panel ends right above and below its text, and another one may have the colour of the letters. Beside them the panel goes on.
         fun like(color: Int, inside: List<Int>) = inside.count { colorDistance(it, color) < 60 }
-        val inside = (box.y.coerceIn(0, image.height - 1)..(box.y + box.h - 1).coerceIn(0, image.height - 1)).flatMap { y -> columns(image, box).map { image[it, y] } }
-        val sides = listOf(box.x - 3, box.x + box.w + 2).filter { it in 0 until image.width }.map { x -> middle((box.y.coerceIn(0, image.height - 1)..(box.y + box.h - 1).coerceIn(0, image.height - 1)).map { image[x, it] }) }
+        val inside = rows(image, box).flatMap { y -> columns(image, box).map { image[it, y] } }
+        val sides = listOf(box.x - 3, box.x + box.w + 2).filter { it in 0 until image.width }.map { x -> middle(rows(image, box).map { image[x, it] }) }
         val own = like(paper, inside)
         sides.filter { colorDistance(it, paper) > 90 }.maxByOrNull { like(it, inside) }?.let { if (like(it, inside) > max(own, inside.size / 3)) return it }
         // A loose box can end on a line. That colour is then missing between the letters.

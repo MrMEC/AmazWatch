@@ -1025,14 +1025,14 @@ if PART == "degrees":
     tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); touch(343, 301); check(chosen() == {"°F": False, "°C": True}, "the unit is kept")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")
-if PART in ("stack", "panel", "slant", "dial"):
+if PART in ("stack", "bands", "slant", "dial"):
     sys.path.insert(0, "ci"); import faces
     faces.FACES[PART]("stand.png"); subprocess.run(["cp", "stand.png", "shots/original.png"]); sh("push", "stand.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
     sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose(["face.png"], "face.png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); edited("editor opens")
     shot("editor"); parts, spot = {
         "stack": (("Hours", "Minutes", "AM or PM", "Seconds", "Steps", "Calories", "Heart rate", "Temperature"), (233, 180)),
-        "panel": (("Digital time", "Weekday", "Day of month", "Month", "Seconds", "Steps", "Battery", "Heart rate", "Temperature", "Today's high", "AM or PM"), (322, 105)),
+        "bands": (("Digital time", "Weekday", "Day of month", "Month", "Seconds", "Steps", "Battery", "Heart rate", "Temperature", "Today's high", "AM or PM"), (322, 105)),
         "slant": (("Hours", "Minutes", "Seconds", "Day of month", "Month", "Steps", "Calories", "Heart rate"), (297, 160)),
         "dial": (("Hour hand", "Minute hand", "Day of month", "Steps", "Battery", "Heart rate"), (114, 109))}[PART]
     tap("Layers"); time.sleep(1); t = " ".join(texts()); shot("layers")
@@ -1042,8 +1042,16 @@ if PART in ("stack", "panel", "slant", "dial"):
     back(); time.sleep(1); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("preview"); back()
     head = [x for x in re.findall(r"<node[^>]*>", dump()) if "drag to move" in x][0]; top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
     sh("shell", "input", "tap", str(int(54 + spot[0] * 972 / 466)), str(int(top + spot[1] * 972 / 466))); time.sleep(2); shot("selected")
-    sh("shell", "input", "swipe", "15", "1700", "15", "1100", "400"); time.sleep(2); shot("options")
+    sh("shell", "input", "swipe", "15", "1700", "15", "1100", "400"); time.sleep(2); shot("options"); tap("\u2192")
     to_build(); shot("install"); names, script = package(PART)
     back(); check("Save changes?" in texts() or "Edit parts" in texts(), "back in the editor")
     if "Save changes?" not in texts(): back()
     check("Save changes?" in texts(), "asks to save"); tap("Save"); check(wait("Edit My face", 90), "saved"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
+if PART == "reads":
+    sys.path.insert(0, "ci"); import faces
+    for name, draw in faces.FACES.items():
+        draw("stand.png"); subprocess.run(["cp", "stand.png", f"shots/{name}-original.png"]); sh("push", "stand.png", f"/sdcard/Pictures/{name}.png")
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
+    for name in faces.FACES:
+        sh("logcat", "-c"); sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose([f + ".png" for f in faces.FACES], name + ".png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); edited("editor opens"); shot(name)
+        open(f"shots/{name}-read.txt", "wb").write(sh("logcat", "-d", "-v", "raw", "-s", "AmazWatch"))

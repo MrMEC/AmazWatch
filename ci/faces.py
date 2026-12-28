@@ -75,6 +75,6 @@ def dial(path):
         im = Image.new("RGBA", (S, S)); d = ImageDraw.Draw(im); d.rounded_rectangle([C - 3 * K, C - start * K, C + 3 * K, C], 2, fill=white); d.rounded_rectangle([C - w * K, C - end * K, C + w * K, C - start * K], w * K, fill=white); d.rounded_rectangle([C - (w - 4) * K, C - (end - 4) * K, C + (w - 4) * K, C - (start + 4) * K], (w - 4) * K, fill=(6, 6, 7))
         im = im.rotate(-turn, Image.BICUBIC); f.im.paste(im, (0, 0), im)
     hand(304, 30, 126, 9); hand(51.5, 30, 214, 9); f.d.ellipse([C - 7 * K, C - 7 * K, C + 7 * K, C + 7 * K], fill=(240, 40, 40)); f.save(path)
-FACES = {"stack": stack, "panel": panel, "slant": slant, "dial": dial}
+FACES = {"stack": stack, "bands": panel, "slant": slant, "dial": dial}
 if __name__ == "__main__":
     for name, draw in FACES.items(): draw(name + ".png")

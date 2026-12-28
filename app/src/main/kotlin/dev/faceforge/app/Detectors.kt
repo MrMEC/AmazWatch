@@ -95,7 +95,8 @@ class OnDeviceDetector(private val spec: DeviceSpec, private val fonts: Fonts) :
         val icons = HashMap<Box, IconFinder.Icon?>()
         fun icon(box: Box) = icons.getOrPut(box) { IconFinder.beside(image, box, shapes.filter { it.text.length > 1 }.map { it.box }) }
         val hits = ShapeReader.join(read, shapes) { icon(it)?.box }
-        Log.i("AmazWatch", "Read: " + read.joinToString { it.text } + "; by shape: " + shapes.joinToString { it.text } + "; joined: " + hits.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" })
+        Log.i("AmazWatch", "Read: " + read.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" } + "; by shape: " + shapes.joinToString { it.text } + "; joined: " + hits.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" })
+        curvedHits.forEachIndexed { i, (_, found) -> Log.i("AmazWatch", "Read on sheet $i: " + found.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" }) }
         return withContext(Dispatchers.Default) {
             val clock = ClockFinder.find(image)
             val guesses = TextClassifier.classify(hits, spec, clock, ::icon)

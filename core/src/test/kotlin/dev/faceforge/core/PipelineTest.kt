@@ -1021,4 +1021,93 @@ class PipelineTest {
         assertEquals(null, FontFile.read(ByteArray(0), "file"))
         assertEquals(null, FontFile.read(whole.copyOf(60), "file"))
     }
+
+    private fun drawn(paint: java.awt.Graphics2D.() -> Unit): RgbaImage {
+        val image = BufferedImage(466, 466, BufferedImage.TYPE_INT_ARGB)
+        image.createGraphics().apply { setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); color = Color.BLACK; fillRect(0, 0, 466, 466) }.paint()
+        return RgbaImage(466, 466, image.getRGB(0, 0, 466, 466, null, 0, 466))
+    }
+
+    @Test fun findsHoursAndMinutesThatStandApart() {
+        fun kinds(vararg hits: TextHit) = TextClassifier.classify(hits.toList(), spec).associate { it.kind to it.text }
+        val above = kinds(TextHit("09", Box(176, 130, 118, 95)), TextHit("57", Box(176, 246, 118, 95)), TextHit("PM", Box(329, 199, 36, 20)), TextHit("39", Box(332, 254, 30, 20)), TextHit("169", Box(90, 222, 49, 24)), TextHit("BPM", Box(99, 206, 27, 10)))
+        assertEquals(mapOf<ComplicationKind?, String>(ComplicationKind.HOUR to "09", ComplicationKind.MINUTE to "57", ComplicationKind.AM_PM to "PM", ComplicationKind.SECONDS to "39", ComplicationKind.HEART_RATE to "169"), above.filterKeys { it != null })
+        val beside = kinds(TextHit("09", Box(37, 107, 186, 156)), TextHit("57", Box(239, 107, 117, 93)), TextHit("09", Box(378, 150, 46, 41)), TextHit("DEC", Box(186, 55, 69, 27)), TextHit("27", Box(265, 42, 50, 40)))
+        assertEquals(listOf("09", "57", "09", "DEC", "27"), listOf(ComplicationKind.HOUR, ComplicationKind.MINUTE, ComplicationKind.SECONDS, ComplicationKind.MONTH, ComplicationKind.DAY).map { beside[it] })
+        // A time on one line needs no halves, and neither do the numerals of a dial.
+        assertTrue(kinds(TextHit("10:26", Box(100, 180, 260, 90)), TextHit("12", Box(200, 60, 70, 55))).keys.none { it?.isTime == true })
+        assertTrue(kinds(TextHit("12", Box(197, 30, 75, 55)), TextHit("6", Box(209, 392, 50, 55)), TextHit("9", Box(30, 211, 50, 55))).keys.none { it?.isTime == true })
+    }
+
+    @Test fun findsTheHighOfTheDayAndLabelledSeconds() {
+        val hits = listOf(TextHit("09:55", Box(90, 175, 285, 60)), TextHit("84\u00b0F", Box(104, 89, 96, 25)), TextHit("86\u00b0F", Box(274, 89, 96, 25)), TextHit("TODAY'S", Box(284, 53, 68, 12)), TextHit("HIGH", Box(298, 66, 40, 13)),
+            TextHit("27 DEC", Box(158, 132, 130, 20), listOf(TextHit("27", Box(158, 132, 45, 20)), TextHit("DEC", Box(219, 132, 68, 20)))), TextHit("SEC. 29", Box(330, 132, 98, 20), listOf(TextHit("SEC.", Box(330, 138, 37, 12)), TextHit("29", Box(382, 132, 45, 20)))))
+        val found = TextClassifier.classify(hits, spec).associateBy { it.kind }
+        assertEquals(Box(274, 89, 96, 25), found[ComplicationKind.HIGH]?.box)
+        assertEquals(Box(104, 89, 96, 25), found[ComplicationKind.TEMPERATURE]?.box)
+        assertEquals("27", found[ComplicationKind.DAY]?.text); assertEquals("29", found[ComplicationKind.SECONDS]?.text)
+    }
+
+    @Test fun survivesTextWithoutAnySize() {
+        val shot = dial(10, 9, 35)
+        for (box in listOf(Box(100, 100, 0, 20), Box(100, 100, 20, 0), Box(465, 100, 0, 0))) {
+            ColorPicker.textColor(shot, box); ColorPicker.shades(shot, box); TextBoxSnapper.snap(shot, box); TextBoxSnapper.snapLine(shot, box); IconFinder.beside(shot, box)
+            TextClassifier.classify(listOf(TextHit("SEC.", Box(90, 100, 40, 12), listOf(TextHit("SEC", Box(90, 100, 36, 12)), TextHit(".", box)))), spec)
+        }
+        assertTrue(CurvedText.sheets(RgbaImage(466, 466).also { it.argb.fill(RgbaImage.BLACK) }, 233, 233).isEmpty())
+    }
+
+    @Test fun findsThePlaceOfCurvedTextAgain() {
+        for (degrees in listOf(-60, 45, 140, 215)) {
+            val x = 233 + (170 * sin(degrees * PI / 180)).toInt(); val y = 233 - (170 * cos(degrees * PI / 180)).toInt()
+            val shot = drawn { color = Color.WHITE; fillOval(x - 5, y - 5, 11, 11) }
+            val places = CurvedText.sheets(shot, 233, 233).flatMap { sheet -> ClockFinder.shapes(466, 466, 0) { sheet.image.argb[it].r > 120 }.filter { it.w in 9..13 && it.h in 9..13 }.mapNotNull { sheet.place(Box(it.left, it.top, it.w, it.h))?.first } }
+            assertTrue(places.isNotEmpty() && places.all { kotlin.math.abs(it.centerX - x) <= 2 && kotlin.math.abs(it.centerY - y) <= 2 }, "$degrees: $x,$y $places")
+        }
+        val pm = Box(434, 180, 14, 40)
+        for (turned in listOf(90, 270)) {
+            val shot = drawn { color = Color.WHITE; fillRect(pm.x, pm.y, pm.w, pm.h) }
+            val upright = CurvedText.sideways(shot, turned)
+            val at = ClockFinder.shapes(466, 466, 0) { upright.argb[it].r > 120 }.single().let { Box(it.left, it.top, it.w, it.h) }
+            assertTrue(at.w == pm.h && CurvedText.fromSideways(at, turned, shot) == pm, "$turned $at")
+        }
+    }
+
+    @Test fun findsABarAlongTheRim() {
+        val shot = drawn {
+            stroke = BasicStroke(16f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+            fun arc(from: Double, sweep: Double, c: Color) { color = c; draw(java.awt.geom.Arc2D.Double(34.0, 34.0, 398.0, 398.0, 90 - from, -sweep, java.awt.geom.Arc2D.OPEN)) }
+            arc(293.0, 48.0, Color(18, 80, 36)); arc(293.0, 34.0, Color(48, 209, 88))
+        }
+        val bar = MeterFinder.find(shot).single()
+        val arc = bar.shape as MeterShape.Arc
+        assertTrue(arc.radius in 197..201 && kotlin.math.abs((arc.start + 720) % 360 - 293) <= 5 && arc.sweep in 43..55, "$arc")
+        assertTrue(bar.filled in 0.6..0.8, "${bar.filled}")
+    }
+
+    @Test fun wipesTextOffAPanelWithoutBlurringItsEdge() {
+        val box = Box(150, 150, 120, 30)
+        fun face(text: Boolean) = drawn {
+            color = Color(12, 209, 253); fillRect(130, 145, 160, 40)
+            color = Color.BLACK
+            if (text) for (i in 0 until 5) { fillRect(box.x + 25 * i, box.y, 9, box.h); fillRect(box.x + 25 * i, box.y, 20, 8) }
+        }
+        val shot = face(true)
+        val clean = FaceBuilder(spec, awt).build(shot, WatchfaceLayout("Panel", texts = listOf(TextElement("steps", ComplicationKind.STEPS, box, ColorPicker.textColor(shot, box), found = box))), true, -1).background
+        val empty = face(false).circularMasked()
+        assertEquals(0, clean.argb.indices.count { colorDistance(clean.argb[it], empty.argb[it]) > 16 })
+    }
+
+    @Test fun showsHoursAndMinutesOnTheirOwn() {
+        val texts = listOf(TextElement("hour", ComplicationKind.HOUR, Box(176, 130, 118, 95), -1, leadingZero = false), TextElement("minute", ComplicationKind.MINUTE, Box(176, 246, 118, 95), -1),
+            TextElement("high", ComplicationKind.HIGH, Box(200, 60, 60, 22), -1, fahrenheit = true))
+        val layout = WatchfaceLayout("Halves", texts)
+        val assets = FaceBuilder(spec, awt).build(dial(10, 9, 35, drawHands = false), layout, true, -1)
+        val script = String(WatchfaceProjectGenerator(spec).deviceFiles(layout, assets, 7_000_002, 0).getValue("watchface/index.js"))
+        val times = script.split("createWidget(").filter { it.startsWith("hmUI.widget.IMG_TIME") }
+        assertTrue(times.isNotEmpty() && times.none { "hour_array" in it && "minute_array" in it }, "both stand on their own")
+        listOf("show_level: NORMAL", "show_level: AOD").forEach { level -> assertTrue(times.any { "minute_array" in it && level in it } && times.any { "hour_array" in it && level in it }, level) }
+        assertTrue("getForecastWeather" in script && "today.high" in script)
+        assertTrue(script.lines().none { it.trim().startsWith("[") || it.trim().startsWith("(") && !it.trim().startsWith("(() =>") }, "the script has no semicolons")
+    }
 }
