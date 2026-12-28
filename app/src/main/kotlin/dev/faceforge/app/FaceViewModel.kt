@@ -437,7 +437,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         return Box(centerX.coerceIn(0, spec.screenSize) - bw / 2, centerY.coerceIn(0, spec.screenSize) - bh / 2, bw, bh)
     }
 
-    private fun updateImage(id: String, change: (ImageLayer) -> ImageLayer) = editLayout { l -> l.copy(images = l.images.map { if (it.id == id) change(it) else it }) }
+    private fun updateImage(id: String, change: (ImageLayer) -> ImageLayer) = editLayout { l -> l.images.firstOrNull { it.id == id }?.let { l.replacing(change(it)) } ?: l }
 
     fun placeImage(id: String, width: Int, centerX: Int, centerY: Int) =
         updateImage(id) { it.copy(box = fitted(it.clip.first.width, it.clip.first.height, width, centerX, centerY)) }
@@ -546,11 +546,17 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     fun addText(kind: ComplicationKind?) {
         val size = if (kind == null) Box(133, 190, 200, 70) else if (kind == ComplicationKind.DATE) Box(123, 300, 220, 24) else if (kind == ComplicationKind.HOUR) Box(173, 130, 120, 90) else if (kind == ComplicationKind.MINUTE) Box(173, 245, 120, 90) else Box(198, 300, 70, 26)
         val like = state.value.layout.texts.firstOrNull { it.hasHours } ?: state.value.layout.texts.firstOrNull()
-        val element = TextElement(idFor(kind), kind, size, 0xFFFFFFFF.toInt(), typeface = like?.typeface, typefaces = like?.typefaces.orEmpty(), fahrenheit = prefersFahrenheit(), weekFromSunday = weekStartsOnSunday())
+        val element = TextElement(newText(state.value.layout, kind), kind, size, 0xFFFFFFFF.toInt(), typeface = like?.typeface, typefaces = like?.typefaces.orEmpty(), fahrenheit = prefersFahrenheit(), weekFromSunday = weekStartsOnSunday()).withWords()
         if (state.value.layout.texts.any { it.id == element.id }) return
         editLayout { it.copy(texts = it.texts + element) }
         select(Selection.Text(element.id))
     }
+
+    /** A face has one text of each kind, except for the user's own words. */
+    private fun newText(layout: WatchfaceLayout, kind: ComplicationKind?) =
+        if (kind != ComplicationKind.TEXT) idFor(kind) else generateSequence(1) { it + 1 }.map { "text_$it" }.first { id -> layout.texts.none { it.id == id } }
+
+    private fun TextElement.withWords() = if (kind == ComplicationKind.TEXT) worded(kind.sample) else this
 
     /** Over the selected value or bar, otherwise in the middle. */
     fun addTarget() {
@@ -586,9 +592,16 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         select(Selection.Target(target.id))
     }
 
-    fun addStep(id: String, kind: ComplicationKind) {
+    /** Adds a new part to a cycle; null is the digital time. */
+    fun addStep(id: String, kind: ComplicationKind?) {
         editLayout { it.withStep(id, kind) }
-        showStep(id, idFor(kind))
+        state.value.layout.targets.firstOrNull { it.id == id }?.cycle?.lastOrNull()?.let { showStep(id, it) }
+    }
+
+    /** Adds what is on the face already. */
+    fun addStep(id: String, part: String) {
+        editLayout { it.withStep(id, part) }
+        showStep(id, part)
     }
 
     fun removeStep(id: String, value: String) = editLayout { it.withoutStep(id, value) }
@@ -607,15 +620,15 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     /** What a tap on a value opens, or null for nothing. */
     fun openFrom(value: String, app: WatchApp?) = editLayout { l ->
-        val text = l.texts.firstOrNull { it.id == value } ?: return@editLayout l
+        val step = l.step(value) ?: return@editLayout l
         val old = l.targets.firstOrNull { it.app != null && it.showsWith == value }
         val targets = when {
             app == null -> l.targets.filterNot { it.app != null && it.showsWith == value }
             old != null -> l.targets.map { if (it.id == old.id) it.copy(app = app) else it }
             else -> {
-                val w = max(text.box.w, NEW_TARGET)
-                val h = max(text.box.h, TouchTarget.MIN_SIZE + 20)
-                l.targets + TouchTarget(newTarget(l), clamp(Box(text.box.centerX - w / 2, text.box.centerY - h / 2, w, h), TouchTarget.MIN_SIZE), app, showsWith = value)
+                val w = max(step.box.w, NEW_TARGET)
+                val h = max(step.box.h, TouchTarget.MIN_SIZE + 20)
+                l.targets + TouchTarget(newTarget(l), clamp(Box(step.box.centerX - w / 2, step.box.centerY - h / 2, w, h), TouchTarget.MIN_SIZE), app, showsWith = value)
             }
         }
         val cycle = l.cycleOf(value)
@@ -630,21 +643,29 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Adds a value to a cycle, and to the face when it isn't there. A new one looks like the first. */
-    private fun WatchfaceLayout.withStep(id: String, kind: ComplicationKind): WatchfaceLayout {
+    private fun WatchfaceLayout.withStep(id: String, kind: ComplicationKind?): WatchfaceLayout {
         val target = targets.firstOrNull { it.id == id } ?: return this
-        val text = texts.firstOrNull { it.kind == kind }
-        val new = text ?: run {
-            val like = steps(target).firstOrNull() ?: texts.firstOrNull { it.kind != null && it.takesCaption }
+        val there = if (kind == ComplicationKind.TEXT) null else texts.firstOrNull { it.kind == kind }
+        if (there != null) return withStep(id, there.id)
+        val new = run {
+            val like = steps(target).firstNotNullOfOrNull { it.text } ?: texts.firstOrNull { it.kind != null && it.takesCaption }
             val look = like ?: texts.firstOrNull()
-            val h = like?.box?.h ?: 30
-            val w = h * kind.sample.length * 2 / 3
-            val at = like?.box ?: Box(spec.center, 320, 0, 0)
+            val length = kind?.sample?.length ?: 5 // 10:09
+            // A long date may have to be smaller to fit on the screen.
+            val h = (like?.box?.h ?: 30).coerceAtMost(LONGEST_TEXT * 3 / 2 / length)
+            val w = h * length * 2 / 3
+            val at = steps(target).firstOrNull { !it.staysPut }?.box ?: like?.box ?: Box(spec.center, 320, 0, 0)
             TextElement(
-                idFor(kind), kind, clamp(Box(at.centerX - w / 2, at.centerY - h / 2, w, h)), look?.color ?: 0xFFFFFFFF.toInt(), look?.font ?: FontStyle.SANS,
+                newText(this, kind), kind, clamp(Box(at.centerX - w / 2, at.centerY - h / 2, w, h)), look?.color ?: 0xFFFFFFFF.toInt(), look?.font ?: FontStyle.SANS,
                 typeface = look?.typeface, typefaces = look?.typefaces.orEmpty(), edited = true, fahrenheit = prefersFahrenheit(), weekFromSunday = weekStartsOnSunday(),
-            )
+            ).withWords()
         }
-        val all = (if (text == null) copy(texts = texts + new) else this).cycled(id, new.id)
+        return copy(texts = texts + new).withStep(id, new.id)
+    }
+
+    private fun WatchfaceLayout.withStep(id: String, part: String): WatchfaceLayout {
+        val target = targets.firstOrNull { it.id == id } ?: return this
+        val all = cycled(id, part)
         return if (target.samePlace) all.inOnePlace(all.targets.first { it.id == id }) else all
     }
 
@@ -1014,6 +1035,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     private companion object {
         const val LARGEST_IMAGE = 600
         const val NEW_TARGET = 90
+        const val LONGEST_TEXT = 300
         val CYCLED = listOf(ComplicationKind.BATTERY, ComplicationKind.STEPS, ComplicationKind.TEMPERATURE)
     }
 
