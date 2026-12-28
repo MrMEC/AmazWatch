@@ -45,8 +45,8 @@ private const val OWN = "@own"
  * For faces it finds the closest one to a picture and downloads it once, from Google Fonts or this project, unless it comes with the app.
  */
 class Fonts(private val context: Context) {
-    // Those of build 47 and earlier have no small letters.
-    private val folder = File(context.filesDir, "fonts2").apply { mkdirs(); File(context.filesDir, "fonts").deleteRecursively() }
+    // Those of build 49 and earlier lack most signs and accented letters.
+    private val folder = File(context.filesDir, "fonts3").apply { mkdirs(); listOf("fonts", "fonts2").forEach { File(context.filesDir, it).deleteRecursively() } }
     private val ownFolder = File(context.filesDir, "ownfonts").apply { mkdirs() }
     private val loaded = ConcurrentHashMap<String, Typeface>()
     private val families = ConcurrentHashMap<String, FontFamily>()
@@ -158,7 +158,7 @@ class Fonts(private val context: Context) {
     private fun address(name: String): String {
         val (family, weight) = name.split('@').takeIf { it.size == 2 } ?: return "https://$OWN_FONTS/$name.ttf"
         // Google sends only the characters a face needs, a few kilobytes.
-        val characters = URLEncoder.encode("0123456789:.,/%°- ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", "UTF-8")
+        val characters = URLEncoder.encode(((' '..'~') + ('\u00A1'..'\u00FF')).joinToString(""), "UTF-8")
         fun css(weight: String) = String(fetch("https://fonts.googleapis.com/css2?family=${URLEncoder.encode(family, "UTF-8")}:wght@$weight&text=$characters", 100_000))
         // Not every family has the weights in between.
         val css = when (weight) {

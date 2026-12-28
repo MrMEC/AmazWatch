@@ -116,7 +116,6 @@ import dev.faceforge.core.Cutout
 import dev.faceforge.core.FontStyle
 import dev.faceforge.core.HandPose
 import dev.faceforge.core.HandPicture
-import dev.faceforge.core.ImageLayer
 import dev.faceforge.core.Mask
 import dev.faceforge.core.Meter
 import dev.faceforge.core.MeterShape
@@ -757,6 +756,7 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
                 }
                 TextButton(onClick = model::deleteSelection) { Text("Delete") }
             }
+            if (element.kind == ComplicationKind.TEXT) WordsField(element, model)
             ChipRow {
                 Align.entries.forEach { side -> FilterChip(element.align == side, { model.updateText(element.id) { it.copy(align = side) } }, { Text(side.label) }) }
             }
@@ -790,7 +790,7 @@ private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (
             else {
                 FontChips(model, element.typefaces, element.typeface, element.font) { name, font -> model.updateText(element.id) { it.copy(typeface = name, font = font ?: it.font) } }
                 Swatches(element.color) { color -> model.updateText(element.id) { it.copy(color = color, shades = emptyList()) } }
-                TextButton(onClick = { model.matchPicture(element.id) }) { Text("Match color and font") }
+                if (element.kind != ComplicationKind.TEXT) TextButton(onClick = { model.matchPicture(element.id) }) { Text("Match color and font") }
                 val same = element.typeface to if (element.typeface == null) element.font else FontStyle.SANS
                 if (state.layout.texts.size > 1) TextButton(onClick = { model.setFont(element.typeface, element.font) }, enabled = state.layout.commonFont != same) { Text("Use font for whole face") }
             }
@@ -951,8 +951,6 @@ private fun UseAs(now: HandPart?, onImage: () -> Unit, onHand: (HandPart) -> Uni
 /** Hands can only be taken from a screenshot, where they stand still. */
 private val FaceState.canSelectHands get() = layout.backdrop?.isSource != true
 
-private val ImageLayer.label get() = (if (clip.moves) "GIF " else "Image ") + id.removePrefix("image")
-
 /** Opens the photo picker for one of the uses in [Purpose]. */
 @Composable
 private fun picturePicker(model: FaceViewModel): (Purpose) -> Unit {
@@ -1042,7 +1040,8 @@ private fun AddRow(state: FaceState, model: FaceViewModel, addPicture: (Purpose)
             FilterChip(false, { model.setHand(HandPart.SECOND, HandPose(216.0, 180, 2, 36)) }, { Text("Second hand") })
         }
         if (null !in present) FilterChip(false, { model.addText(null) }, { Text("Digital time") })
-        ComplicationKind.entries.filter { it !in present }.forEach { kind ->
+        FilterChip(false, { model.addText(ComplicationKind.TEXT) }, { Text(ComplicationKind.TEXT.label) })
+        ComplicationKind.entries.filter { it !in present && it != ComplicationKind.TEXT }.forEach { kind ->
             FilterChip(false, { model.addText(kind) }, { Text(kind.label) })
         }
     }
@@ -1061,10 +1060,19 @@ private fun CyclePanel(state: FaceState, target: TouchTarget, model: FaceViewMod
             }
         }
     }
-    Text("Add value")
+    if (current?.kind == ComplicationKind.TEXT) current.text?.let { WordsField(it, model) }
+    val layout = state.layout
+    val free = (layout.texts.map { it.id } + layout.images.map { it.id }).filter { id -> steps.none { it.id == id } }.mapNotNull(layout::step)
+    if (free.isNotEmpty()) {
+        Text("Add from face")
+        ChipRow { free.forEach { part -> FilterChip(false, { model.addStep(target.id, part.id) }, { Text(part.label) }) } }
+    }
+    Text("Add new")
     ChipRow {
-        ComplicationKind.entries.filter { kind -> steps.none { it.kind == kind } && TextElement("", kind, target.box, 0).takesCaption }
-            .forEach { kind -> FilterChip(false, { model.addStep(target.id, kind) }, { Text(kind.label) }) }
+        FilterChip(false, { model.addStep(target.id, ComplicationKind.TEXT) }, { Text(ComplicationKind.TEXT.label) })
+        val absent = ComplicationKind.entries.filter { kind -> kind != ComplicationKind.TEXT && layout.texts.none { it.kind == kind } }
+        absent.sortedByDescending { it == ComplicationKind.DATE }.forEach { kind -> FilterChip(false, { model.addStep(target.id, kind) }, { Text(kind.label) }) }
+        if (layout.texts.none { it.kind == null }) FilterChip(false, { model.addStep(target.id, null as ComplicationKind?) }, { Text("Digital time") })
     }
     if (current != null) {
         val opens = state.layout.targets.firstOrNull { it.app != null && it.showsWith == current.id }?.app
@@ -1078,6 +1086,13 @@ private fun CyclePanel(state: FaceState, target: TouchTarget, model: FaceViewMod
     LabelledSwitch("Same place", target.samePlace) { model.setSamePlace(target.id, it) }
     Nudges { dx, dy -> model.updateTarget(target.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
 }
+
+/** The user's own words. */
+@Composable
+private fun WordsField(element: TextElement, model: FaceViewModel) = OutlinedTextField(
+    value = element.words, onValueChange = { words -> model.updateText(element.id) { it.worded(words) } }, label = { Text("Text") },
+    singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+)
 
 /** The value of a cycle that a part comes and goes with. */
 @Composable

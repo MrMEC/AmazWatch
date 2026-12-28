@@ -96,7 +96,7 @@ class FontMatcher(index: InputStream) {
         fun ink(glyph: Glyph) = glyph.ink.sumOf { it.toInt() }
         var from = 0; var to = 0; var own = 0
         for (element in elements) {
-            if (element.kind == ComplicationKind.DATE) continue // its small letters are not in the index
+            if (element.kind == ComplicationKind.DATE || element.kind == ComplicationKind.TEXT) continue // its small letters are not in the index
             val words = isWord(element)
             val (light, heavy) = if (words) regular.letters to bold.letters else regular.digits to bold.digits
             if (light.isEmpty() || heavy.isEmpty()) continue
@@ -115,6 +115,7 @@ class FontMatcher(index: InputStream) {
     private fun isWord(element: TextElement) = element.kind == ComplicationKind.MONTH || element.kind == ComplicationKind.WEEKDAY || element.kind == ComplicationKind.AM_PM
 
     private fun rank(image: RgbaImage, element: TextElement): List<Match> {
+        if (element.kind == ComplicationKind.TEXT) return emptyList() // not from the picture
         if (element.kind == ComplicationKind.DATE) return rankDate(image, element)
         val words = isWord(element)
         val seen = glyphs(image, element, words)

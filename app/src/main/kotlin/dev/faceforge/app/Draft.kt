@@ -120,7 +120,7 @@ private fun TextElement.toJson() = JSONObject()
     .put("id", id).put("kind", kind?.name).put("box", box.toJson()).put("color", color).put("font", font.name).put("confidence", confidence.toDouble())
     .put("typeface", typeface).put("typefaces", JSONArray(typefaces)).put("read", read).put("align", align.name).put("leadingZero", leadingZero).put("found", found?.toJson()).put("edited", edited)
     .put("shades", JSONArray(shades)).put("zone", zone).put("caption", caption).put("fahrenheit", fahrenheit)
-    .put("curve", curve?.toJson()).put("foundCurve", foundCurve?.toJson()).put("turned", turned)
+    .put("words", words).put("curve", curve?.toJson()).put("foundCurve", foundCurve?.toJson()).put("turned", turned)
     .put("unitLetter", unitLetter).put("percent", percent).put("pattern", pattern).put("weekFromSunday", weekFromSunday)
     .put("captionStyle", captionStyle.let { JSONObject().put("before", it.before).put("size", it.size.toDouble()).put("color", it.color).put("font", it.font?.name).put("typeface", it.typeface) })
 
@@ -141,7 +141,7 @@ private fun text(json: JSONObject) = TextElement(
     // Drafts of build 40 and earlier don't know the unit.
     json.optBoolean("fahrenheit", prefersFahrenheit()),
     json.optBoolean("unitLetter"), json.optBoolean("percent", true), json.optString("pattern").ifEmpty { DatePattern.DEFAULT }, json.optBoolean("weekFromSunday"),
-    json.optJSONArray("curve")?.let(::curve), json.optJSONArray("foundCurve")?.let(::curve), json.optInt("turned"),
+    json.optJSONArray("curve")?.let(::curve), json.optJSONArray("foundCurve")?.let(::curve), json.optInt("turned"), json.optString("words"),
 )
 
 private fun TextCurve.toJson() = JSONArray(listOf(centerX, centerY, if (inward) 1 else 0))
