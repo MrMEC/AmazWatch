@@ -1051,7 +1051,7 @@ if PART == "degrees":
     back(); time.sleep(1); top_of_page(); touch(343, 301); tap("°C"); check(chosen() == {"°F": False, "°C": True}, "Celsius can be chosen"); time.sleep(2); shot("celsius-editor")
     tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("celsius"); back(); back(); check("Save changes?" in texts(), "asks to save"); tap("Save"); check(wait("Edit My face", 90), "saved")
     tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); touch(343, 301); check(chosen() == {"°F": False, "°C": True}, "the unit is kept")
-if PART in ("edit", "edit2", "edit3", "shapes", "shapes2"):
+if PART in ("edit", "edit2", "edit3", "shapes", "shapes2", "sliders"):
     from PIL import Image, ImageChops; import io
     files = art(); panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
@@ -1102,6 +1102,9 @@ if PART == "shapes2":
     tap("Build"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install"); check("Edit" in texts(), "the face page has an edit link"); names, script = package("shapes"); check(all(f"assets/image{i}.png" in names for i in range(1, 7)), "all shapes are on the watch")
     top_of_page(); tap("Edit"); check(wait("Edit face", 30), "edit returns to the editor"); time.sleep(8); shot("edited")
     sh("shell", "am", "force-stop", P); start(); tap("My Faces"); time.sleep(3); shot("my-faces"); tap("My face"); check(wait("Install over Bluetooth", 60), "saved face opens"); time.sleep(3); shot("saved"); tap("Edit"); check(wait("Edit face", 60), "a saved face opens in the editor"); time.sleep(4); shot("saved-edit"); touch(120, 120); check("Circle 1" in texts() and "Filled" in texts(), "a shape stays a shape after saving"); shot("saved-shape")
+if PART == "sliders":
+    tap("Shapes"); tap("Rectangle"); time.sleep(3); low(); shot("before"); y = find("Rounded corners 0%")[1] + 100
+    sh("shell", "input", "swipe", "46", str(y), "500", str(y), "500"); time.sleep(2); shot("dragged"); t = texts(); check("Rectangle 1" in t and any(x.startswith("Rounded corners") and x != "Rounded corners 0%" for x in t), "a drag from the start moves the slider")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")
 if PART in ("stack", "bands", "slant", "dial"):
