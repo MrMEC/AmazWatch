@@ -1,0 +1,46 @@
+PASS app opens
+tapped Menu
+tapped Settings
+PASS Settings shows build 55
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (69)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+tapped Create
+tapped Choose image or GIF
+picker ['Photo taken on Dec 29, 2026, 3:40:49\u202fAM', 'Photo taken on Dec 25, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 24, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 23, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 22, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 21, 2026, 12:00:00\u202fPM']
+PASS opens in crop
+crop ['Drag, pinch or twist', 'Rotate when pinching', 'Detect parts', 'Reset', 'Choose another', 'Back', 'Fit to circle', 'Menu']
+tapped Detect parts
+PASS editor opens
+tapped Add
+tapped Shapes
+add-shapes ['Face', 'Add', 'Layers', 'Values', 'Images', 'Hands', 'Taps', 'Shapes', 'Rectangle', 'Circle', 'Line', 'Triangle', 'Diamond', 'Hexagon', 'Star', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+tapped Rectangle
+rectangle ['Close', 'Rectangle 1', 'Delete', 'Style', 'Position', 'Custom color', 'Filled', 'Opacity 100%', 'Rounded corners 0%', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+PASS a shape opens its style
+tapped Custom color
+custom-color ['Custom color', 'Hue', 'Saturation', 'Brightness', 'Cancel', 'Use color']
+custom-hue ['Custom color', 'Hue', 'Saturation', 'Brightness', 'Cancel', 'Use color']
+tapped Use color
+custom-used ['Close', 'Rectangle 1', 'Delete', 'Style', 'Position', 'Custom color', 'Filled', 'Opacity 100%', 'Rounded corners 0%', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+tapped Filled
+outline ['Close', 'Rectangle 1', 'Delete', 'Style', 'Position', 'Custom color', 'Filled', 'Outline 6 px', 'Opacity 100%', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+PASS a shape can be an outline
+tapped Filled
+style-end ['Close', 'Rectangle 1', 'Delete', 'Style', 'Position', 'Filled', 'Opacity 100%', 'Rounded corners 0%', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+tapped Position
+position ['Close', 'Rectangle 1', 'Delete', 'Style', 'Position', 'x 153, y 183&#10;160 × 100', 'Left', 'Right', 'Up', 'Down', 'Width 160 px', 'Height 100 px', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+position-end ['Close', 'Rectangle 1', 'Delete', 'Style', 'Position', 'Height 100 px', 'Turned 0°', 'Bring to front', 'Send to back', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+tapped Send to back
+behind ['Close', 'Rectangle 1', 'Delete', 'Style', 'Position', 'Height 100 px', 'Turned 0°', 'Bring to front', 'Send to back', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+resized ['Close', 'Rectangle 1', 'Delete', 'Style', 'Position', 'x 153, y 183&#10;211 × 134', 'Left', 'Right', 'Up', 'Down', 'Width 211 px', 'Height 134 px', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+['Width 160 px', 'Height 100 px'] ['Width 211 px', 'Height 134 px']
+PASS dragging the corner resizes
+tapped Close
+tapped Layers
+layers ['Face', 'Add', 'Layers', 'Move Weekday up', 'Move Weekday down', 'Weekday', 'Move Digital time up', 'Move Digital time down', 'Digital time', 'Move Steps bar up', 'Move Steps bar down', 'Steps bar', 'Move Battery bar up', 'Move Battery bar down', 'Battery bar', 'Move Rectangle 1 up', 'Move Rectangle 1 down', 'Rectangle 1', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+PASS no crash logged
+PASS app never froze
+ALL PASSED
