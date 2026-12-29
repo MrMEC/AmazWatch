@@ -39,6 +39,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -62,7 +63,6 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
@@ -1349,7 +1349,7 @@ private fun Swatches(selected: Int, onPick: (Int) -> Unit) {
         // The sampled colour is rarely in the palette, so show it first.
         (listOf(selected) + PALETTE).distinct().forEachIndexed { i, color ->
             Box(
-                Modifier.size(40.dp).clip(CircleShape).background(Color(color))
+                Modifier.align(Alignment.CenterVertically).size(40.dp).clip(CircleShape).background(Color(color))
                     .border(if (color == selected) 3.dp else 1.dp, if (color == selected) SELECTED else Color.Gray, CircleShape)
                     .clickable { onPick(color) },
             )
@@ -1359,6 +1359,11 @@ private fun Swatches(selected: Int, onPick: (Int) -> Unit) {
     Spacer(Modifier.height(4.dp))
     if (custom) ColorDialog(selected, { custom = false }) { custom = false; onPick(it) }
 }
+
+/** Its start is at the edge of the screen, where a drag would go back instead. */
+@Composable
+private fun Slider(value: Float, onChange: (Float) -> Unit, valueRange: ClosedFloatingPointRange<Float> = 0f..1f) =
+    androidx.compose.material3.Slider(value, onChange, Modifier.systemGestureExclusion(), valueRange = valueRange)
 
 /** Any colour. */
 @Composable
