@@ -21,17 +21,18 @@ class FaceAssets(
 ) {
     val moves: Boolean get() = motion != null || head?.moves == true || images.values.any { it.moves }
 
-    /** How the face looks while it is flipped. Text and bars stay as they are, to be read. */
+    /** How the face looks while it is flipped. Text and bars stay as they are, to be read, and so do shapes, which often lie behind them. */
     fun mirrored(layout: WatchfaceLayout, screen: Int): FaceAssets {
         val axis = layout.flipAxis(screen)
         val back = layout.flipBackground
         val behind = if (!back) background else RgbaImage(screen, screen).apply { argb.fill(RgbaImage.BLACK) }.also { out ->
             Motion(listOf(background), 0, 0, 0).mirrored(axis, screen)?.let { out.draw(it.frames.first(), it.x, it.y) }
         }
+        val shapes = layout.images.filter { it.shape != null }.map { it.id }
         return FaceAssets(
             behind, glyphs, hands?.let { HandSprites(it.hour?.mirrored(), it.minute?.mirrored(), it.second?.mirrored()) }, meters,
             if (back) motion?.mirrored(axis, screen) else motion,
-            images.mapNotNull { (id, motion) -> motion.mirrored(axis, screen)?.let { id to it } }.toMap(),
+            images.mapNotNull { (id, motion) -> (if (id in shapes) motion else motion.mirrored(axis, screen))?.let { id to it } }.toMap(),
             if (headInBackground && !back) head else head?.mirrored(axis, screen), headInBackground,
         )
     }

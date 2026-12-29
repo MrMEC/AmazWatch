@@ -8,6 +8,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,10 +17,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
@@ -32,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.faceforge.core.FaceServer
@@ -65,7 +69,7 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
                     Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = space.calculateBottomPadding() + 20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    FaceTitle(state, model)
+                    FaceTitle(state, model, items.any { it.face.id == state.chosen?.id })
                     Button(
                         onClick = {
                             if (context.checkSelfPermission(BLUETOOTH_CONNECT) == PERMISSION_GRANTED) model.installOverBluetooth()
@@ -131,20 +135,28 @@ fun InstallScreen(state: FaceState, model: FaceViewModel, onSettings: () -> Unit
 
 /** Name, maker and versions of the face. */
 @Composable
-private fun FaceTitle(state: FaceState, model: FaceViewModel) {
+private fun FaceTitle(state: FaceState, model: FaceViewModel, kept: Boolean) {
     val context = LocalContext.current
     val face = state.chosen
-    Column(Modifier.padding(end = 72.dp)) { // clear of the heart
-        Text(face?.name ?: state.layout.name.ifBlank { "My face" }, style = MaterialTheme.typography.headlineSmall)
-        Text(
-            when {
-                face == null -> state.origin?.author?.ifEmpty { null } ?: "Made by you"
-                face.source.isEmpty() -> face.credit
-                face.license != null -> "${face.author} · ${face.license}"
-                else -> "${face.author} · amazfitwatchfaces.com"
-            },
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    // Clear of the heart.
+    Row(Modifier.padding(end = if (face?.source.isNullOrEmpty()) 0.dp else 72.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(face?.name ?: state.layout.name.ifBlank { "My face" }, style = MaterialTheme.typography.headlineSmall)
+            Text(
+                when {
+                    face == null -> state.origin?.author?.ifEmpty { null } ?: "Made by you"
+                    face.source.isEmpty() -> face.credit
+                    face.license != null -> "${face.author} · ${face.license}"
+                    else -> "${face.author} · amazfitwatchfaces.com"
+                },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // A face that was just built is still open in the editor.
+        if (face == null || kept) TextButton(onClick = { if (face == null) model.back() else model.edit(face) }) {
+            Icon(painterResource(R.drawable.ic_edit), null, Modifier.size(ButtonDefaults.IconSize))
+            Text("Edit", Modifier.padding(start = 8.dp))
+        }
     }
     if (face == null) return
     if (face.versions.size > 1) {
