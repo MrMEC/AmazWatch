@@ -1051,7 +1051,7 @@ if PART == "degrees":
     back(); time.sleep(1); top_of_page(); touch(343, 301); tap("°C"); check(chosen() == {"°F": False, "°C": True}, "Celsius can be chosen"); time.sleep(2); shot("celsius-editor")
     tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("celsius"); back(); back(); check("Save changes?" in texts(), "asks to save"); tap("Save"); check(wait("Edit My face", 90), "saved")
     tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); touch(343, 301); check(chosen() == {"°F": False, "°C": True}, "the unit is kept")
-if PART == "edit":
+if PART in ("edit", "edit2"):
     from PIL import Image, ImageChops; import io
     files = art(); panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
@@ -1060,9 +1060,10 @@ if PART == "edit":
     def face(): return Image.open(io.BytesIO(sh("exec-out", "screencap", "-p"))).convert("RGB").crop((44, 332, 1036, 1324))
     def low(): sh("shell", "input", "swipe", "15", "2150", "15", "1600", "400"); time.sleep(2)
     def fixed(tag):
-        a = face(); low(); shot(tag + "-scrolled"); check(ImageChops.difference(a, face()).getbbox() is None, "the face stays while scrolling: " + tag)
-    sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose(["face.png"] + files, "face.png"); check(wait("Detect parts"), "opens in crop"); time.sleep(1); shot("crop"); tap("Detect parts"); edited("editor opens")
-    shot("face"); fixed("face"); tap("Add"); shot("add-values"); fixed("add"); tap("Hands"); shot("add-hands"); tap("Images"); shot("add-images"); tap("Taps"); shot("add-taps")
+        a = face(); low(); shot(tag + "-scrolled"); check(ImageChops.difference(a, face()).getbbox() is None, "the face stays while scrolling: " + tag); sh("shell", "input", "swipe", "15", "1600", "15", "2200", "200"); time.sleep(2)
+    sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose(["face.png"] + files, "face.png"); check(wait("Detect parts"), "opens in crop"); time.sleep(1); shot("crop"); tap("Detect parts"); edited("editor opens"); tap("Add")
+if PART == "edit":
+    tap("Face"); shot("face"); fixed("face"); tap("Add"); shot("add-values"); fixed("add"); tap("Hands"); shot("add-hands"); tap("Images"); shot("add-images"); tap("Taps"); shot("add-taps")
     tap("Layers"); shot("layers"); fixed("layers")
     touch(233, 230); shot("time-style"); fixed("time-style"); tap("Options"); shot("time-options"); tap("Position"); shot("time-position")
     before = [t for t in texts() if t.startswith("x ")]; tap("Right"); tap("Down"); check(before != [t for t in texts() if t.startswith("x ")], "arrows move the part")
@@ -1070,7 +1071,8 @@ if PART == "edit":
     back(); check("Layers" in texts() and "Close" not in texts(), "back closes the panel, not the editor")
     tap("Add"); tap("Values"); tap("Text"); time.sleep(2); shot("text-new"); field = find("Good day!") or find("Text"); sh("shell", "input", "tap", "540", "1600"); time.sleep(3); shot("keyboard"); back(); time.sleep(1); shot("keyboard-closed")
     if "Close" in texts(): tap("Close")
-    tap("Add"); tap("Taps"); tap("Cycle values"); time.sleep(2); shot("cycle-values"); fixed("cycle"); tap("Opens"); shot("cycle-opens"); tap("Position"); shot("cycle-position"); tap("Close")
+if PART == "edit2":
+    tap("Taps"); tap("Cycle values"); time.sleep(2); shot("cycle-values"); fixed("cycle"); tap("Opens"); shot("cycle-opens"); tap("Position"); shot("cycle-position"); tap("Close")
     tap("Taps"); tap("Open an app"); time.sleep(2); shot("app-opens"); tap("Delete"); check("Close" not in texts(), "delete closes the panel")
     tap("Hands"); tap("Plain hands"); time.sleep(3); shot("hands-added"); tap("Close") if "Close" in texts() else None
     tap("Layers"); tap("Minute hand"); time.sleep(1); shot("hand-style"); tap("Options"); shot("hand-options"); tap("Position"); shot("hand-position"); tap("Close")
