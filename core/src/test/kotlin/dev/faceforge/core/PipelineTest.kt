@@ -858,6 +858,66 @@ class PipelineTest {
         }
     }
 
+    /** Every kind of part takes its turn, so the script must be able to show and hide each of them. */
+    @Test fun cyclesThroughAnything() {
+        val kinds = listOf<ComplicationKind?>(null) + ComplicationKind.entries
+        for (zero in listOf(false, true)) for (flip in listOf(false, true)) {
+            val texts = kinds.map { kind -> TextElement(kind?.name?.lowercase() ?: "time", kind, Box(170, 300, 120, 30), -1, leadingZero = zero).let { if (kind == ComplicationKind.TEXT) it.copy(id = "text_1").worded("Happy days") else it } } +
+                TextElement("text_2", ComplicationKind.TEXT, Box(200, 60, 60, 24), -1, align = Align.LEFT).worded("Hi, Jo's \n1") +
+                TextElement("steps_2", ComplicationKind.CALORIES, Box(200, 20, 60, 24), -1, curve = TextCurve(233, 233, false))
+            val picture = Clip(listOf(RgbaImage(40, 20, IntArray(800) { argbOf(255, 200, 30, if (it % 40 < 20) 30 else 200) })), 0, false)
+            val full = Clip(listOf(RgbaImage(466, 466)), 0, false)
+            val images = listOf(ImageLayer("image1", Box(60, 60, 40, 20), picture), ImageLayer("image2", Box(0, 0, 466, 466), full))
+            val order = (texts.map { it.id } + images.map { it.id })
+            val start = WatchfaceLayout("All", texts = texts, images = images, flipByTime = flip, targets = listOf(TouchTarget("target_1", Box(200, 100, 90, 90), null)))
+            val apart = order.fold(start) { all, id -> all.cycled("target_1", id) }
+            assertEquals(order, apart.steps(apart.targets[0]).map { it.id })
+            assertEquals("Hi, Jo's 1", apart.step("text_2")!!.label)
+            val layout = apart.inOnePlace(apart.targets[0])
+            assertEquals(texts.last().box to images[1].box, layout.texts.last().box to layout.images[1].box, "what fits in one place only stays there")
+            assertEquals(layout.texts[0].box.centerX to layout.texts[0].box.centerY, layout.images[0].box.centerX to layout.images[0].box.centerY)
+            val moved = layout.replacing(layout.images[0].let { it.copy(box = it.box.copy(x = it.box.x + 9)) })
+            assertEquals(layout.texts[0].box.centerX + 9, moved.texts[0].box.centerX)
+            assertEquals(layout.images[1].box, moved.images[1].box)
+            var shown = emptyMap<String, String>()
+            for (id in order) {
+                assertEquals(listOf(id), layout.showing(shown).let { l -> l.texts.map { it.id } + l.images.map { it.id } })
+                shown = layout.next(layout.targets[0], shown)
+            }
+            val assets = FaceBuilder(spec, awt).build(dial(10, 9, 36), layout, true, -1)
+            for (text in texts) assertTrue(PreviewRenderer.text(text, assets)!!.frames[0].argb.any { it.a > 200 }, text.id)
+            val dir = File(out, "all-$zero-$flip")
+            WatchfaceProjectGenerator(spec).writeProject(layout, assets, 7_000_000, dir)
+            val script = dir.walk().first { it.name == "index.js" && it.parentFile.name == "watchface" }.readText()
+            assertTrue(script.lines().none { it.trim().startsWith("[") || it.trim().startsWith("(") })
+            val names = Regex("^  const (\\w+) =", RegexOption.MULTILINE).findAll(script).map { it.groupValues[1] }.toList()
+            assertEquals(names.distinct(), names)
+        }
+    }
+
+    @Test fun leavesThePictureWhereTextsComeTogether() {
+        // Stripes, which a smooth fill would blur.
+        val picture = RgbaImage(466, 466, IntArray(466 * 466) { if (it % 466 / 6 % 2 == 0) argbOf(255, 40, 90, 160) else argbOf(255, 220, 220, 210) })
+        val before = picture.circularMasked()
+        val steps = Box(210, 330, 40, 20)
+        val clock = Box(120, 120, 220, 70)
+        val texts = listOf(
+            TextElement("steps", ComplicationKind.STEPS, steps, -1, found = steps), TextElement("time", null, clock, -1, found = clock),
+            TextElement("date", ComplicationKind.DATE, Box(140, 330, 200, 20), -1), TextElement("text_1", ComplicationKind.TEXT, Box(150, 250, 90, 20), -1).worded("Hello"),
+        )
+        val start = WatchfaceLayout("Wipe", texts = texts, targets = listOf(TouchTarget("target_1", Box(200, 300, 90, 90), null)))
+        val cycled = listOf("steps", "time", "date").fold(start) { all, id -> all.cycled("target_1", id) }.let { it.inOnePlace(it.targets[0]) }
+        // The clock comes first, but still in the place of the steps.
+        val other = cycled.copy(targets = cycled.targets.map { it.copy(cycle = listOf("time", "date", "steps")) })
+        for (layout in listOf(cycled, other)) {
+            val clean = FaceBuilder(spec, awt).build(picture, layout, true, -1).background
+            val changed = clean.argb.indices.filter { colorDistance(clean.argb[it], before.argb[it]) > 12 }.map { it % 466 to it / 466 }
+            fun Box.near(x: Int, y: Int) = x in this.x - 10..this.x + w + 10 && y in this.y - 10..this.y + h + 10
+            assertTrue(changed.any { (x, y) -> clock.near(x, y) } && changed.any { (x, y) -> steps.near(x, y) })
+            assertTrue(changed.all { (x, y) -> clock.near(x, y) || steps.near(x, y) })
+        }
+    }
+
     @Test fun cyclesThroughValues() {
         val kinds = listOf(ComplicationKind.BATTERY, ComplicationKind.STEPS, ComplicationKind.TEMPERATURE)
         val texts = kinds.mapIndexed { i, kind -> TextElement(kind.name.lowercase(), kind, Box(100 + i * 90, 300, 80, 30), -1).captioned(if (i == 1) "STEPS" else "").captioned(CaptionStyle(before = true)) }

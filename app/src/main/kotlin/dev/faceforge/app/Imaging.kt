@@ -69,7 +69,7 @@ class CanvasGlyphRenderer(private val fonts: Fonts) : GlyphRenderer {
             typeface = element.typeface?.let(fonts::typeface) ?: typefaceFor(element.font)
             textSize = 100f
             // Equal-width digits, so the clock does not wobble, but not in a date, where nothing has to line up. All on one line.
-            fontFeatureSettings = if (element.kind == ComplicationKind.DATE) "lnum" else "tnum, lnum"
+            fontFeatureSettings = if (element.kind == ComplicationKind.DATE || element.kind == ComplicationKind.TEXT) "lnum" else "tnum, lnum"
         }
         // Size by digit height: the detected box hugs the digits, not the font's line height.
         val bounds = Rect()

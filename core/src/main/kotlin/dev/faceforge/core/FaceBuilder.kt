@@ -38,7 +38,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         }
         if (fromPhoto && layout.texts.isNotEmpty()) {
             val mask = Mask(spec.screenSize, spec.screenSize)
-            layout.texts.forEach { text ->
+            layout.wiped.forEach { text ->
                 val own = Mask(spec.screenSize, spec.screenSize).apply { addText(source, text) }
                 if (!wipedEvenly(clean, own, text)) for (i in own.bits.indices) if (own.bits[i]) mask.bits[i] = true
             }
@@ -50,9 +50,9 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         // A bar that comes and goes takes its empty part along, so that stays off the background.
         val painted = layout.meters.associate { it.id to MeterPainter.paint(source, if (layout.ownerOf(it.id) == null || it.shape is MeterShape.Arc) clean else clean.copy(), it) }
 
-        // 2. Hand sprites. Text right beside a hand must not be lifted along with it.
+        // 2. Hand sprites. Text and bars right beside a hand must not be lifted along with it.
         val liftable = source.copy()
-        if (lift && hands != null && layout.texts.isNotEmpty()) {
+        if (lift && hands != null && (layout.texts.isNotEmpty() || layout.meters.isNotEmpty())) {
             val text = Mask(spec.screenSize, spec.screenSize)
             layout.texts.forEach { text.addPlace(it, grow = 4) }
             val hand = Mask(spec.screenSize, spec.screenSize)
@@ -60,16 +60,24 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             for (i in liftable.argb.indices) if (text.bits[i] && !hand.bits[i]) liftable.argb[i] = clean.argb[i]
             // Under the hand itself, drop pixels that look like the text rather than like the hand.
             for (pose in hands.all.filter { it.cut == null && it.picture == null }) {
-                val own = handColor(source, hands, pose, text) ?: continue
+                val own = pose.outline ?: handColor(source, hands, pose, text) ?: continue
                 val strip = Mask(spec.screenSize, spec.screenSize).apply { addHand(hands.centerX, hands.centerY, pose, grow = 1) }
-                for (element in layout.texts) {
-                    if (colorDistance(own, element.color) < 80) continue
-                    val area = Mask(spec.screenSize, spec.screenSize).apply { addPlace(element, grow = 4) }
+                fun drop(color: Int, there: (Int) -> Boolean) {
+                    if (colorDistance(own, color) < 80) return
                     for (i in liftable.argb.indices) {
-                        if (!area.bits[i] || !strip.bits[i]) continue
+                        if (!strip.bits[i] || !there(i)) continue
                         val pixel = source.argb[i]
-                        if (colorDistance(pixel, element.color) < colorDistance(pixel, own)) liftable.argb[i] = clean.argb[i]
+                        if (colorDistance(pixel, color) < colorDistance(pixel, own)) liftable.argb[i] = clean.argb[i]
                     }
+                }
+                for (element in layout.texts) {
+                    val area = Mask(spec.screenSize, spec.screenSize).apply { addPlace(element, grow = 4) }
+                    drop(element.color) { area.bits[it] }
+                }
+                for (meter in layout.meters) {
+                    val shape = meter.shape as? MeterShape.Arc ?: continue
+                    // Its empty part is often as dark as the dial, which has to stay for the hand to stand out from.
+                    drop(meter.lit) { shape.holds((it % spec.screenSize).toDouble(), (it / spec.screenSize).toDouble(), 3.0) }
                 }
             }
         }
@@ -144,7 +152,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
     /** The background without the parts that the watch draws itself, first at rest and then in motion. */
     private fun background(clean: RgbaImage, layout: WatchfaceLayout): Pair<RgbaImage, Motion?> {
         val backdrop = layout.backdrop ?: return clean.circularMasked() to null
-        val found = if (backdrop.isSource) layout.texts.filter { it.read.isNotEmpty() } else emptyList()
+        val found = if (backdrop.isSource) layout.wiped.filter { it.read.isNotEmpty() } else emptyList()
         last?.let { if (it.backdrop === backdrop && it.erased == found.map(::placeOf)) return it.background to it.motion }
         val mask = Mask(spec.screenSize, spec.screenSize)
         found.forEach { mask.addText(backdrop.frames.first(), it) }
@@ -350,6 +358,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
             ComplicationKind.SECOND_TIME -> GlyphSet(digits(), colon = draw(":"))
             ComplicationKind.DAY, ComplicationKind.SECONDS, ComplicationKind.WEEK, ComplicationKind.HOUR, ComplicationKind.MINUTE -> GlyphSet(digits())
             ComplicationKind.DATE -> GlyphSet(emptyList(), parts = DatePattern(element.pattern).parts.map { part -> part.words.map { draw(it, room = height * 2 / 5 + 1) } })
+            ComplicationKind.TEXT -> GlyphSet(emptyList(), words = listOf(draw(element.words.trim(), room = height * 2 / 5 + 1)))
             ComplicationKind.BATTERY -> GlyphSet(digits(), unit = if (element.percent) draw("%") else null)
             ComplicationKind.TEMPERATURE, ComplicationKind.HIGH, ComplicationKind.LOW -> GlyphSet(digits(), unit = draw(element.degrees), minus = draw("-"), noData = draw("--"))
             // A comma hangs below the line.

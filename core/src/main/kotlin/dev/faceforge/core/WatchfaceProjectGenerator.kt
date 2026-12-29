@@ -224,7 +224,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
                 WatchfaceLayout.SECOND -> hand("second", assets.hands?.second, always = false)
                 else -> {
                     layout.meters.firstOrNull { it.id == id }?.let { meter -> assets.meters[id]?.let { js.meter(meter, it) } }
-                    layout.texts.firstOrNull { it.id == id }?.let { js.text(it, glyphsFor(it, assets), layout.alwaysOnDisplay, ClockPlacement.shift(layout, assets, it)) }
+                    layout.texts.firstOrNull { it.id == id }?.let { js.text(it, glyphsFor(it, assets), layout.alwaysOnDisplay, ClockPlacement.shift(layout, assets, it), named = layout.ownerOf(id) != null) }
                     assets.images[id]?.let { image(id, it) }
                 }
             }
@@ -233,14 +233,14 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         // What opens an app lies on top, so it can be inside an area that goes through values.
         layout.targets.sortedBy { it.app != null }.forEach { js.target(it) }
         js.flip(made, twins, layout)
-        js.fit(layout, assets)
+        val fits = js.fit(layout, assets)
         js.distances(layout.texts)
         js.temperatures(layout)
         js.fronts(layout.texts, assets)
         js.secondTimes(layout.texts)
         js.weeks(layout.texts)
         js.seconds(layout.meters.filter { it.kind == null }, assets)
-        js.present(layout, assets, made)
+        js.present(layout, assets, made, fits)
         js.line("},")
         js.append("onDestroy() {}")
         return js.toString()
@@ -312,13 +312,23 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
     }
 
     /** Shows the parts of the values that are on, and hides those of the others. */
-    private fun StringBuilder.present(layout: WatchfaceLayout, assets: FaceAssets, made: List<String>) {
+    private fun StringBuilder.present(layout: WatchfaceLayout, assets: FaceAssets, made: List<String>, fits: Boolean) {
         if (layout.cycles.isEmpty()) return
         line("  const present = () => {")
-        fun show(name: String, owner: TextElement?) { if (owner != null) line("    $name.setProperty(hmUI.prop.VISIBLE, showing.${owner.id})") }
+        fun show(name: String, owner: Step?) { if (owner != null) line("    $name.setProperty(hmUI.prop.VISIBLE, showing.${owner.id})") }
         for (text in layout.texts) {
             val owner = layout.ownerOf(text.id)
-            if (text.kind?.isTemperature != true || text.curve != null) show(text.id, owner)
+            when {
+                text.kind?.isTemperature == true && text.curve == null -> Unit
+                text.hasHours -> if (!hasTwoClocks(text, assets)) {
+                    show(clockName(text, "", "NORMAL"), owner)
+                    if (glyphsFor(text, assets).colon != null) show(clockName(text, "", "NORMAL") + "Colon", owner)
+                }
+                text.kind == ComplicationKind.MINUTE -> show("${text.id}Widget", owner)
+                ClockPlacement.shift(layout, assets, text) != 0 -> Unit
+                text.kind in UNNAMED && text.curve == null -> show("${text.id}Widget", owner)
+                else -> show(text.id, owner)
+            }
             if (text.hasCaption && text.captionStyle.before) show("${text.id}Front", owner)
         }
         layout.meters.filter { it.id in assets.meters }.forEach { show(it.id, layout.ownerOf(it.id)) }
@@ -326,30 +336,35 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         layout.targets.forEach { show(it.id, layout.ownerOf(it.id)) }
         if (layout.texts.any { it.kind?.isTemperature == true && it.curve == null }) line("    degrees()")
         if (made.isNotEmpty()) line("    flip()")
+        if (fits) line("    fit()")
         line("  }")
         line("  present()")
         widget("WIDGET_DELEGATE", "resume_call: present")
     }
 
-    private fun StringBuilder.text(element: TextElement, set: GlyphSet, always: Boolean, shift: Int): Unit = when (element.kind) {
+    private fun StringBuilder.text(element: TextElement, set: GlyphSet, always: Boolean, shift: Int, /** [present] shows and hides it. */ named: Boolean): Unit = when (element.kind) {
         null -> {
-            clock(element, set, "NORMAL")
-            if (always) clock(element, set, "AOD") else Unit
+            clock(element, set, "NORMAL", named)
+            if (always) clock(element, set, "AOD", false) else Unit
         }
         ComplicationKind.HOUR, ComplicationKind.MINUTE -> for (level in if (always) listOf("NORMAL", "AOD") else listOf("NORMAL")) {
-            if (element.kind == ComplicationKind.HOUR) clock(element, set, level) else minutes(element, set, level)
+            if (element.kind == ComplicationKind.HOUR) clock(element, set, level, named && level == "NORMAL") else minutes(element, set, level, "${element.id}Widget".takeIf { named && level == "NORMAL" })
         }
-        else -> if (element.curve != null) curved(element, element.curve, set) else straight(element, set, shift)
+        else -> if (element.curve != null) curved(element, element.curve, set) else straight(element, set, shift, named)
     }
 
-    private fun StringBuilder.straight(element: TextElement, set: GlyphSet, shift: Int): Unit = when (element.kind) {
+    private fun StringBuilder.straight(element: TextElement, set: GlyphSet, shift: Int, named: Boolean): Unit = when (element.kind) {
         null, ComplicationKind.HOUR, ComplicationKind.MINUTE -> Unit
-        ComplicationKind.DAY -> day(element, set)
-        ComplicationKind.MONTH -> month(element, set)
-        ComplicationKind.WEEKDAY -> weekday(element, set)
-        ComplicationKind.AM_PM -> amPm(element, set, shift)
-        ComplicationKind.SECONDS -> secondsOf(element, set, shift)
+        ComplicationKind.DAY -> day(element, set, named)
+        ComplicationKind.MONTH -> month(element, set, named)
+        ComplicationKind.WEEKDAY -> weekday(element, set, named)
+        ComplicationKind.AM_PM -> amPm(element, set, shift, named)
+        ComplicationKind.SECONDS -> secondsOf(element, set, shift, named)
         ComplicationKind.DATE -> date(element, set)
+        ComplicationKind.TEXT -> {
+            val words = set.words.first()
+            widget("IMG", "x: ${element.startOf(words.width)}", "y: ${element.box.centerY - words.height / 2}", "src: '${element.id}_word_0.png'", "show_level: NORMAL", name = element.id)
+        }
         else -> sensorNumber(element, element.kind, set)
     }
 
@@ -402,13 +417,19 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
      * An hour of one digit makes the time shorter. The watch can only keep one end of it in place, so to center it or
      * keep it to the left there are two clocks, and [fit] shows the one for the hour.
      */
-    private fun StringBuilder.clock(element: TextElement, set: GlyphSet, level: String) {
+    private fun StringBuilder.clock(element: TextElement, set: GlyphSet, level: String, named: Boolean) {
         val wide = ClockPlacement.of(element, set, single = false)
         val narrow = ClockPlacement.of(element, set, single = true)
-        if (element.leadingZero || wide == narrow) return clock(element, set, level, wide, null)
-        clock(element, set, level, wide, "wide$level")
-        clock(element, set, level, narrow, "narrow$level")
+        if (element.leadingZero || wide == narrow) return clock(element, set, level, wide, clockName(element, "", level).takeIf { named })
+        clock(element, set, level, wide, clockName(element, "wide", level))
+        clock(element, set, level, narrow, clockName(element, "narrow", level))
     }
+
+    /** The hours of a clock whose minutes stand apart can be on a face along with a whole one. */
+    private fun clockName(element: TextElement, width: String, level: String) = if (element.kind == null) "${width.ifEmpty { "clock" }}$level" else "${width.ifEmpty { "clock" }}_${element.id}_$level"
+
+    private fun hasTwoClocks(element: TextElement, assets: FaceAssets) =
+        !element.leadingZero && glyphsFor(element, assets).let { ClockPlacement.of(element, it, single = true) != ClockPlacement.of(element, it, single = false) }
 
     private fun StringBuilder.clock(element: TextElement, set: GlyphSet, level: String, p: ClockPlacement, name: String?) {
         val digits = files(element.id, 10)
@@ -428,22 +449,26 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
     )
 
     /** The minutes on their own. */
-    private fun StringBuilder.minutes(element: TextElement, set: GlyphSet, level: String) {
+    private fun StringBuilder.minutes(element: TextElement, set: GlyphSet, level: String, name: String?) {
         val digit = set.digits.first()
-        widget("IMG_TIME", *minutes(files(element.id, 10), element.startOf(digit.width * 2), element.box.centerY - digit.height / 2), "show_level: $level")
+        widget("IMG_TIME", *minutes(files(element.id, 10), element.startOf(digit.width * 2), element.box.centerY - digit.height / 2), "show_level: $level", name = name)
     }
 
     /** Shows the clock that fits the hour. If a watch ever skips this, the time is still right, only half a digit aside. */
-    private fun StringBuilder.fit(layout: WatchfaceLayout, assets: FaceAssets) {
-        val element = layout.texts.firstOrNull { it.kind == null } ?: layout.texts.firstOrNull { it.hasHours } ?: return
-        val set = glyphsFor(element, assets)
-        val moved = layout.texts.filter { ClockPlacement.shift(layout, assets, it) != 0 }.map { "_${it.id}" }
+    private fun StringBuilder.fit(layout: WatchfaceLayout, assets: FaceAssets): Boolean {
+        val two = layout.texts.filter { it.hasHours && hasTwoClocks(it, assets) }
+        val moved = layout.texts.filter { ClockPlacement.shift(layout, assets, it) != 0 }
         // Aligned to the right, only what stands to the left of the time moves.
-        val twoClocks = ClockPlacement.of(element, set, true) != ClockPlacement.of(element, set, false)
-        if (element.leadingZero || !twoClocks && moved.isEmpty()) return
+        if (two.isEmpty() && moved.isEmpty()) return false
         val levels = if (layout.alwaysOnDisplay) listOf("NORMAL", "AOD") else listOf("NORMAL")
-        val clocks = if (twoClocks) levels.flatMap { listOfNotNull(it, if (set.colon != null) "${it}Colon" else null) } else emptyList()
-        fun widgets(kind: String) = (clocks + moved).joinToString(", ", "[", "]") { "$kind$it" }
+        /** Names of widgets, each with the part of a cycle that it belongs to. A dimmed screen always has its clock. */
+        fun all(width: String) = two.flatMap { clock ->
+            levels.flatMap { level ->
+                val name = clockName(clock, width, level)
+                listOfNotNull(name, if (glyphsFor(clock, assets).colon != null) "${name}Colon" else null).map { it to layout.ownerOf(clock.id).takeIf { level == "NORMAL" } }
+            }
+        } + moved.map { "${width}_${it.id}" to layout.ownerOf(it.id) }
+        fun widgets(width: String) = all(width).filter { it.second == null }.joinToString(", ", "[", "]") { it.first }
         line("  const now = hmSensor.createSensor(hmSensor.id.TIME)")
         // By name, because a line that starts with a bracket would belong to the one before it.
         line("  const wide = ${widgets("wide")}")
@@ -452,6 +477,9 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         line("    const hour = hmSetting.getTimeFormat() === 0 ? now.hour % 12 || 12 : now.hour")
         line("    wide.forEach(w => w.setProperty(hmUI.prop.VISIBLE, hour > 9))")
         line("    narrow.forEach(w => w.setProperty(hmUI.prop.VISIBLE, hour < 10))")
+        for ((width, on) in listOf("wide" to "hour > 9", "narrow" to "hour < 10")) for ((name, owner) in all(width)) {
+            if (owner != null) line("    $name.setProperty(hmUI.prop.VISIBLE, $on && showing.${owner.id})")
+        }
         line("  }")
         line("  fit()")
         widget(
@@ -459,6 +487,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
             "resume_call: () => { fit(); now.addEventListener && now.addEventListener(now.event.MINUTEEND, fit) }",
             "pause_call: () => { now.removeEventListener && now.removeEventListener(now.event.MINUTEEND, fit) }",
         )
+        return true
     }
 
     private fun StringBuilder.sensorNumber(element: TextElement, kind: ComplicationKind, set: GlyphSet) {
@@ -674,8 +703,8 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
     }
 
     /** Only shows while the watch uses the 12-hour clock. */
-    private fun StringBuilder.amPm(element: TextElement, set: GlyphSet, shift: Int) {
-        if (shift == 0) return amPm(element, set, 0, null)
+    private fun StringBuilder.amPm(element: TextElement, set: GlyphSet, shift: Int, named: Boolean) {
+        if (shift == 0) return amPm(element, set, 0, "${element.id}Widget".takeIf { named })
         amPm(element, set, 0, "wide_${element.id}")
         amPm(element, set, shift, "narrow_${element.id}") // [fit] shows one of them
     }
@@ -693,14 +722,14 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         )
     }
 
-    private fun StringBuilder.secondsOf(element: TextElement, set: GlyphSet, shift: Int) {
+    private fun StringBuilder.secondsOf(element: TextElement, set: GlyphSet, shift: Int, named: Boolean) {
         val digit = set.digits.first()
         fun make(shift: Int, name: String?) = widget(
             "IMG_TIME",
             "second_zero: 1", "second_startX: ${element.startOf(digit.width * 2) + shift}", "second_startY: ${element.box.centerY - digit.height / 2}",
             "second_array: ${files(element.id, 10)}", "second_space: 0", "second_align: hmUI.align.LEFT", "show_level: NORMAL", name = name,
         )
-        if (shift == 0) return make(0, null)
+        if (shift == 0) return make(0, "${element.id}Widget".takeIf { named })
         make(0, "wide_${element.id}")
         make(shift, "narrow_${element.id}") // [fit] shows one of them
     }
@@ -739,6 +768,7 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         line("  }")
         // Made in the right place already, so that only midnight needs a change.
         line("  const ${id}Parts = ${id}Places().map(p => hmUI.createWidget(hmUI.widget.IMG, { x: p.x, y: p.y, w: p.w, h: p.h, src: p.src, show_level: NORMAL }))")
+        line("  const $id = { setProperty: (property, value) => ${id}Parts.forEach(part => part.setProperty(property, value)) }")
         line("  const ${id}Write = () => ${id}Places().forEach((place, part) => ${id}Parts[part].setProperty(hmUI.prop.MORE, place))")
         line("  ${id}Time.addEventListener && ${id}Time.addEventListener(${id}Time.event.DAYCHANGE, ${id}Write)")
         widget("WIDGET_DELEGATE", "resume_call: ${id}Write")
@@ -764,35 +794,35 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         widget("WIDGET_DELEGATE", "resume_call: count")
     }
 
-    private fun StringBuilder.day(element: TextElement, set: GlyphSet) {
+    private fun StringBuilder.day(element: TextElement, set: GlyphSet, named: Boolean) {
         val digit = set.digits.first()
         val digits = files(element.id, 10)
         widget(
             "IMG_DATE",
             "day_startX: ${element.startOf(digit.width * 2)}", "day_startY: ${element.box.centerY - digit.height / 2}",
             "day_sc_array: $digits", "day_tc_array: $digits", "day_en_array: $digits",
-            "day_zero: 1", "day_space: 0", "day_align: hmUI.align.LEFT", "day_is_character: false", "show_level: NORMAL",
+            "day_zero: 1", "day_space: 0", "day_align: hmUI.align.LEFT", "day_is_character: false", "show_level: NORMAL", name = "${element.id}Widget".takeIf { named },
         )
     }
 
-    private fun StringBuilder.month(element: TextElement, set: GlyphSet) {
+    private fun StringBuilder.month(element: TextElement, set: GlyphSet, named: Boolean) {
         val word = set.words.first()
         val names = files("${element.id}_word", 12)
         widget(
             "IMG_DATE",
             "month_startX: ${element.startOf(word.width)}", "month_startY: ${element.box.centerY - word.height / 2}",
             "month_sc_array: $names", "month_tc_array: $names", "month_en_array: $names",
-            "month_is_character: true", "show_level: NORMAL",
+            "month_is_character: true", "show_level: NORMAL", name = "${element.id}Widget".takeIf { named },
         )
     }
 
-    private fun StringBuilder.weekday(element: TextElement, set: GlyphSet) {
+    private fun StringBuilder.weekday(element: TextElement, set: GlyphSet, named: Boolean) {
         val word = set.words.first()
         val names = files("${element.id}_word", 7)
         widget(
             "IMG_WEEK",
             "x: ${element.startOf(word.width)}", "y: ${element.box.centerY - word.height / 2}",
-            "week_en: $names", "week_tc: $names", "week_sc: $names", "show_level: NORMAL",
+            "week_en: $names", "week_tc: $names", "week_sc: $names", "show_level: NORMAL", name = "${element.id}Widget".takeIf { named },
         )
     }
 
@@ -833,6 +863,8 @@ class WatchfaceProjectGenerator(private val spec: DeviceSpec = DeviceSpec.GTR_4)
         private const val BACKGROUND = "bg"
         private const val HEAD = "head"
         private const val BLANK = "blank"
+        /** Their widgets only get a name when they need one. A curved day has a name of its own. */
+        private val UNNAMED = setOf(ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY, ComplicationKind.AM_PM, ComplicationKind.SECONDS)
         private const val FLIPPED = "_flipped"
         private const val APP_BODY = "  globalData: {},\n  onCreate() {},\n  onDestroy() {}"
 

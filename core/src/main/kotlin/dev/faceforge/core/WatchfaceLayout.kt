@@ -36,6 +36,8 @@ enum class ComplicationKind(
     SUNRISE("Sunrise", "SUN_RISE", "data:os.weather", "06:41"),
     SUNSET("Sunset", "SUN_SET", "data:os.weather", "18:52"),
     SECOND_TIME("Second time zone", null, null, "15:09"),
+    /** Words of the user's own, which never change. A face can have several. */
+    TEXT("Text", null, null, "Text"),
     ;
 
     val isTemperature: Boolean get() = this == TEMPERATURE || this == HIGH || this == LOW
@@ -112,6 +114,8 @@ data class TextElement(
     val foundCurve: TextCurve? = null,
     /** For [ComplicationKind.AM_PM]: how far it is turned clockwise, 0, 90 or 270 degrees. The [box] is that of the turned word. */
     val turned: Int = 0,
+    /** For [ComplicationKind.TEXT]. */
+    val words: String = "",
 ) {
     /** The time, or its hours when they stand apart. */
     val hasHours: Boolean get() = kind == null || kind == ComplicationKind.HOUR
@@ -126,6 +130,7 @@ data class TextElement(
         ComplicationKind.LOW -> (if (fahrenheit) "59" else "15") + degrees
         ComplicationKind.BATTERY -> if (percent) kind.sample else kind.sample.trimEnd('%')
         ComplicationKind.DATE -> DatePattern(pattern).write(SAMPLE_DATE)
+        ComplicationKind.TEXT -> words
         else -> kind?.sample.orEmpty()
     }
 
@@ -133,7 +138,7 @@ data class TextElement(
     val degrees: String get() = if (!unitLetter) "°" else if (fahrenheit) "°F" else "°C"
 
     /** The watch can only keep words beside a number. */
-    val takesCaption: Boolean get() = kind != null && curve == null && kind !in setOf(ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY, ComplicationKind.DATE, ComplicationKind.AM_PM, ComplicationKind.SECONDS, ComplicationKind.HOUR, ComplicationKind.MINUTE)
+    val takesCaption: Boolean get() = kind != null && curve == null && kind !in setOf(ComplicationKind.DAY, ComplicationKind.MONTH, ComplicationKind.WEEKDAY, ComplicationKind.DATE, ComplicationKind.AM_PM, ComplicationKind.SECONDS, ComplicationKind.HOUR, ComplicationKind.MINUTE, ComplicationKind.TEXT)
 
     val hasCaption: Boolean get() = takesCaption && caption.isNotBlank()
 
@@ -142,6 +147,13 @@ data class TextElement(
 
     /** With other words, in a box that fits them. The fonts that faces use have capitals only. */
     fun captioned(words: String): TextElement = fitting(copy(caption = words.uppercase().filter { !it.isISOControl() }.trimStart().take(MAX_CAPTION)))
+    /** A [ComplicationKind.TEXT] with other words, in a box about as wide as they are. */
+    fun worded(new: String): TextElement {
+        val kept = new.filter { !it.isISOControl() }.take(MAX_WORDS)
+        val width = (box.h * kept.length * 2 / 3).coerceAtLeast(box.h)
+        return copy(words = kept, box = box.copy(x = startOf(width), w = width))
+    }
+
     fun captioned(style: CaptionStyle): TextElement = fitting(copy(captionStyle = style))
 
     /** About as wide as it will be, in characters of the value. */
@@ -171,9 +183,10 @@ data class TextElement(
     /** A distance that the picture shows without a decimal. */
     val wholeNumber: Boolean get() = (kind == ComplicationKind.DISTANCE || kind == ComplicationKind.MILES) && read.isNotEmpty() && '.' !in read && ',' !in read
 
-    val label: String get() = kind?.label ?: "Digital time"
+    val label: String get() = if (kind == ComplicationKind.TEXT) words.trim().ifEmpty { kind.label } else kind?.label ?: "Digital time"
     companion object {
         const val MAX_CAPTION = 16
+        const val MAX_WORDS = 40
         /** A Friday in December, like the samples of [ComplicationKind]. */
         val SAMPLE_DATE: java.time.LocalDate = java.time.LocalDate.of(2026, 12, 25)
     }
@@ -210,6 +223,20 @@ data class AnalogHands(
     val second: HandPose?,
 ) {
     val all: List<HandPose> get() = listOfNotNull(hour, minute, second)
+}
+
+/** A text or an image that takes its turn in a cycle. */
+data class Step(val id: String, val label: String, val box: Box, /** Null for an image. */ val text: TextElement?) {
+    constructor(text: TextElement) : this(text.id, text.label, text.box, text)
+    constructor(image: ImageLayer) : this(image.id, image.label, image.box, null)
+
+    val kind: ComplicationKind? get() = text?.kind
+    /** Where the picture has it. */
+    val found: Box? get() = text?.found
+    /** A text along a circle and a picture that fills the screen only fit where they are. */
+    val staysPut: Boolean get() = text?.curve != null || text == null && box.w > LARGE && box.h > LARGE
+
+    private companion object { const val LARGE = 300 }
 }
 
 data class WatchfaceLayout(
@@ -269,24 +296,27 @@ data class WatchfaceLayout(
     /** The user has changed how the face looks, so the picture it was made from no longer shows that. */
     val isComposed: Boolean get() = backdrop != null || images.isNotEmpty() || order.isNotEmpty() || hands?.all.orEmpty().any { it.picture != null } || texts.any { it.edited } || cycles.isNotEmpty()
 
-    /** Touch targets that go through at least two values. */
+    /** Touch targets that go through at least two parts. */
     val cycles: List<TouchTarget> get() = targets.filter { steps(it).size > 1 }
 
-    /** The values that [target] goes through, without those that are no longer on the face. */
-    fun steps(target: TouchTarget): List<TextElement> = target.cycle.mapNotNull { id -> texts.firstOrNull { it.id == id && it.takesCaption } }
+    /** A text or an image, as it would be in a cycle. */
+    fun step(id: String): Step? = texts.firstOrNull { it.id == id }?.let(::Step) ?: images.firstOrNull { it.id == id }?.let(::Step)
 
-    /** The value in a cycle that a part comes and goes with: itself, that of a bar, or the one chosen for it. */
-    fun ownerOf(id: String): TextElement? {
-        val owner = texts.firstOrNull { it.id == id }
-            ?: meters.firstOrNull { it.id == id }?.let { bar -> texts.firstOrNull { it.kind != null && it.kind == bar.kind } }
-            ?: (images.firstOrNull { it.id == id }?.showsWith ?: targets.firstOrNull { it.id == id }?.showsWith)?.let { with -> texts.firstOrNull { it.id == with } }
+    /** The parts that [target] goes through, without those that are no longer on the face. */
+    fun steps(target: TouchTarget): List<Step> = target.cycle.mapNotNull(::step)
+
+    /** The part of a cycle that a part comes and goes with: itself, the value of a bar, or the one chosen for it. */
+    fun ownerOf(id: String): Step? {
+        step(id)?.let { if (cycleOf(id) != null) return it }
+        val owner = meters.firstOrNull { it.id == id }?.let { bar -> texts.firstOrNull { it.kind != null && it.kind == bar.kind }?.let(::Step) }
+            ?: (images.firstOrNull { it.id == id }?.showsWith ?: targets.firstOrNull { it.id == id }?.showsWith)?.let(::step)
         return owner?.takeIf { cycleOf(it.id) != null }
     }
 
     fun cycleOf(text: String): TouchTarget? = cycles.firstOrNull { text in it.cycle }
 
     /** The value that shows now. [shown] has the ids of values by those of their targets; each starts with its first. */
-    fun current(target: TouchTarget, shown: Map<String, String>): TextElement? = steps(target).let { all -> all.firstOrNull { it.id == shown[target.id] } ?: all.firstOrNull() }
+    fun current(target: TouchTarget, shown: Map<String, String>): Step? = steps(target).let { all -> all.firstOrNull { it.id == shown[target.id] } ?: all.firstOrNull() }
 
     /** After a tap on [target]. */
     fun next(target: TouchTarget, shown: Map<String, String>): Map<String, String> {
@@ -303,15 +333,32 @@ data class WatchfaceLayout(
         return copy(texts = texts.filter { on(it.id) }.map { it.copy(edited = true) }, meters = meters.filter { on(it.id) }, images = images.filter { on(it.id) }, targets = targets.filter { on(it.id) })
     }
 
-    /** Adds a value to a cycle, along with the touch targets that lie on it or open its app. */
+    /**
+     * The texts at the places where the picture must lose what it says. The user's own words are new to it, and what came to the place
+     * of others in a cycle was wiped out where it was.
+     */
+    val wiped: List<TextElement> get() {
+        val came = cycles.filter { it.samePlace }.flatMap { cycle ->
+            val together = steps(cycle).filter { !it.staysPut }.mapNotNull { it.text }
+            val place = together.firstOrNull()?.box ?: return@flatMap emptyList()
+            val stays = together.firstOrNull { it.found?.let { f -> place.centerX in f.x until f.x + f.w && place.centerY in f.y until f.y + f.h } == true }
+                ?: together.filter { it.found == null && it.kind != ComplicationKind.TEXT }.minByOrNull { it.box.w }
+            together - setOfNotNull(stays)
+        }.map { it.id }.toSet()
+        return texts.mapNotNull { text ->
+            if (text.id in came || text.kind == ComplicationKind.TEXT) text.found?.let { text.copy(box = it, curve = text.foundCurve) } else text
+        }
+    }
+
+    /** Adds a text or an image to a cycle, along with the touch targets that lie on it or open its app. */
     fun cycled(target: String, text: String): WatchfaceLayout {
-        val value = texts.firstOrNull { it.id == text } ?: return this
+        val value = step(text) ?: return this
         return copy(targets = targets.map { t ->
             val covers = t.holds(value.box.centerX, value.box.centerY) && texts.none { it.id != text && t.holds(it.box.centerX, it.box.centerY) }
             when {
                 t.id == target -> t.copy(cycle = t.cycle - text + text)
                 t.app == null -> t.copy(cycle = t.cycle - text)
-                t.showsWith == null && (covers || t.app.belongsTo(value.kind)) -> t.copy(showsWith = text)
+                t.showsWith == null && (covers && value.text != null || t.app.belongsTo(value.kind)) -> t.copy(showsWith = text)
                 else -> t
             }
         })
@@ -319,14 +366,16 @@ data class WatchfaceLayout(
 
     /** Puts the values of a cycle, and their touch targets, in the place of [leader], or else of the first one. */
     fun inOnePlace(target: TouchTarget, leader: String? = null): WatchfaceLayout {
-        val first = (steps(target).firstOrNull { it.id == leader } ?: steps(target).firstOrNull())?.box ?: return this
-        return moved(steps(target).associate { it.id to (first.centerX - it.box.centerX to first.centerY - it.box.centerY) })
+        val steps = steps(target).filter { !it.staysPut }
+        val first = (steps.firstOrNull { it.id == leader } ?: steps.firstOrNull())?.box ?: return this
+        return moved(steps.associate { it.id to (first.centerX - it.box.centerX to first.centerY - it.box.centerY) })
     }
 
     /** Puts them back where the picture has them. The others go below the first one. */
     fun apart(target: TouchTarget): WatchfaceLayout {
-        val first = steps(target).firstOrNull()?.let { it.found ?: it.box } ?: return this
-        return moved(steps(target).withIndex().associate { (i, text) ->
+        val steps = steps(target).filter { !it.staysPut }
+        val first = steps.firstOrNull()?.let { it.found ?: it.box } ?: return this
+        return moved(steps.withIndex().associate { (i, text) ->
             text.id to (text.found?.let { it.centerX - text.box.centerX to it.centerY - text.box.centerY } ?: (first.centerX - text.box.centerX to first.centerY + i * (first.h + 8) - text.box.centerY))
         })
     }
@@ -337,7 +386,7 @@ data class WatchfaceLayout(
         val text = steps(from).firstOrNull { it.id == value } ?: return this
         val home = text.found
         val way = when {
-            !from.samePlace || steps(from).size < 2 -> 0 to 0
+            !from.samePlace || text.staysPut || steps(from).size < 2 -> 0 to 0
             home != null -> home.centerX - text.box.centerX to home.centerY - text.box.centerY
             else -> 0 to text.box.h + 8
         }
@@ -348,6 +397,7 @@ data class WatchfaceLayout(
         fun Box.moved(way: Pair<Int, Int>?) = if (way == null) this else copy(x = x + way.first, y = y + way.second)
         return copy(
             texts = texts.map { t -> if (t.id in by) t.copy(box = t.box.moved(by[t.id]), edited = true) else t },
+            images = images.map { it.copy(box = it.box.moved(by[it.id])) },
             targets = targets.map { t -> t.copy(box = t.box.moved(by[t.showsWith])) },
         )
     }
@@ -355,14 +405,25 @@ data class WatchfaceLayout(
     /** With a changed value. Its touch target follows it, and so does everything that shares its place in a cycle. */
     fun replacing(new: TextElement): WatchfaceLayout {
         val old = texts.firstOrNull { it.id == new.id } ?: return this
-        val changed = copy(texts = texts.map { if (it.id == new.id) new else it })
-        val cycle = cycleOf(new.id) ?: return changed
-        val x = new.box.centerX - old.box.centerX
-        val y = new.box.centerY - old.box.centerY
-        if (x == 0 && y == 0) return changed
-        val holds = cycle.samePlace && cycle.holds(old.box.centerX, old.box.centerY)
-        val followed = changed.copy(targets = targets.map { if (it.showsWith == new.id || holds && it.id == cycle.id) it.copy(box = it.box.copy(x = it.box.x + x, y = it.box.y + y)) else it })
-        return if (cycle.samePlace) followed.inOnePlace(cycle, new.id) else followed
+        return copy(texts = texts.map { if (it.id == new.id) new else it }).followed(new.id, old.box)
+    }
+
+    fun replacing(new: ImageLayer): WatchfaceLayout {
+        val old = images.firstOrNull { it.id == new.id } ?: return this
+        return copy(images = images.map { if (it.id == new.id) new else it }).followed(new.id, old.box)
+    }
+
+    /** After [id] was moved away from [old]. */
+    private fun followed(id: String, old: Box): WatchfaceLayout {
+        val cycle = cycleOf(id) ?: return this
+        val step = step(id) ?: return this
+        val x = step.box.centerX - old.centerX
+        val y = step.box.centerY - old.centerY
+        if (x == 0 && y == 0) return this
+        val together = cycle.samePlace && !step.staysPut
+        val holds = together && cycle.holds(old.centerX, old.centerY)
+        val followed = copy(targets = targets.map { if (it.showsWith == id || holds && it.id == cycle.id) it.copy(box = it.box.copy(x = it.box.x + x, y = it.box.y + y)) else it })
+        return if (together) followed.inOnePlace(cycle, id) else followed
     }
 
     /** A place of [size] for tapping through values that lie around [near]: on them, unless something there opens an app and would take the taps. */

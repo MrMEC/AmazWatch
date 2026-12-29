@@ -86,6 +86,10 @@ object PreviewRenderer {
                 val line = row(DatePattern(element.pattern).parts.zip(set.parts) { part, words -> words[part.index(date)] }.ifEmpty { return null })
                 Motion(listOf(line), element.startOf(line.width), box.centerY - line.height / 2, 0)
             }
+            ComplicationKind.TEXT -> {
+                val words = set.words.first()
+                Motion(listOf(words), element.startOf(words.width), box.centerY - words.height / 2, 0)
+            }
             ComplicationKind.WEEKDAY, ComplicationKind.MONTH -> {
                 val word = set.words[if (element.kind == ComplicationKind.WEEKDAY) date.dayOfWeek.value - 1 else date.monthValue - 1]
                 Motion(listOf(word), element.startOf(word.width), box.centerY - word.height / 2, 0)
