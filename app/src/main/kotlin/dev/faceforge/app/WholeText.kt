@@ -45,6 +45,7 @@ fun Text(
     val measurer = rememberTextMeasurer(0)
     var fit by remember(text, style, maxLines) { mutableStateOf(Fit(text, 1f, Constraints.Infinity)) }
     var settled by remember(text, style, maxLines) { mutableStateOf(false) }
+    val shown = fit
     androidx.compose.material3.Text(
         fit.text, modifier.drawWithContent { if (settled) drawContent() }, color, style = style.scaled(fit.scale), textAlign = textAlign,
         overflow = TextOverflow.Clip, maxLines = maxLines, minLines = minLines,
@@ -52,7 +53,9 @@ fun Text(
             // The room can change while the text stays, such as when a back arrow appears beside a title.
             val width = result.layoutInput.constraints.maxWidth
             val changed = fit.width != width && (!result.isWhole() || fit.text != text || fit.scale < 1f)
-            if (changed) fit = fit(measurer, text, style, maxLines, width) else settled = true
+            if (changed) fit = fit(measurer, text, style, maxLines, width)
+            // What is on screen already is not laid out again, so nothing else would make it visible.
+            settled = !changed || (fit.text == shown.text && fit.scale == shown.scale)
         },
     )
 }

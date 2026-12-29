@@ -690,7 +690,13 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setMeter(id: String, kind: ComplicationKind?) = editLayout { l -> l.copy(meters = l.meters.map { if (it.id == id) it.copy(kind = kind, confidence = 1f) else it }) }
 
+    /** Drawn, not taken from the picture, in a color that shows on it. */
     fun addHands() {
+        val picture = state.value.cropped ?: return
+        val seen = picture.argb.filterIndexed { i, _ -> i % 97 == 0 }
+        val bright = seen.sumOf { (it shr 16 and 255) + (it shr 8 and 255) + (it and 255) } / (3 * seen.size) > 127
+        setLiftHands(false)
+        setHandColor(if (bright) 0xFF101010.toInt() else 0xFFFFFFFF.toInt())
         editLayout {
             it.copy(
                 hands = AnalogHands(
