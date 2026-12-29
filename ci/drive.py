@@ -1051,7 +1051,7 @@ if PART == "degrees":
     back(); time.sleep(1); top_of_page(); touch(343, 301); tap("°C"); check(chosen() == {"°F": False, "°C": True}, "Celsius can be chosen"); time.sleep(2); shot("celsius-editor")
     tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("celsius"); back(); back(); check("Save changes?" in texts(), "asks to save"); tap("Save"); check(wait("Edit My face", 90), "saved")
     tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); touch(343, 301); check(chosen() == {"°F": False, "°C": True}, "the unit is kept")
-if PART in ("edit", "edit2"):
+if PART in ("edit", "edit2", "edit3"):
     from PIL import Image, ImageChops; import io
     files = art(); panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
@@ -1082,6 +1082,11 @@ if PART == "edit2":
     sh("shell", "cmd", "uimode", "night", "yes"); time.sleep(3); tap("Face"); shot("dark"); touch(233, 230); shot("dark-part"); tap("Close") if "Close" in texts() else None; sh("shell", "cmd", "uimode", "night", "no"); time.sleep(3)
     tap("Build"); check(wait("Install over Bluetooth", 90), "watch face builds"); shot("install"); back(); check(wait("Edit face", 30), "back to the editor"); time.sleep(2); shot("returned")
     back(); check("Save changes?" in texts(), "leaving still asks to save"); shot("save")
+if PART == "edit3":
+    tap("Values"); tap("Text"); time.sleep(2); sh("shell", "input", "tap", "540", "1725"); time.sleep(4); shot("keyboard"); check("mInputShown=true" in sh("shell", "dumpsys", "input_method").decode("utf8", "replace"), "keyboard is open")
+    sh("shell", "input", "text", "abc"); time.sleep(2); shot("typed"); back(); time.sleep(1); shot("keyboard-closed"); tap("Close"); tap("Face"); low(); p = find("Name on the watch"); sh("shell", "input", "tap", "540", str(p[1] + 60)); time.sleep(4); shot("name-keyboard"); back(); time.sleep(1)
+    tap("Add"); tap("Hands"); tap("Hour hand in picture"); time.sleep(4); shot("pick"); touch(150, 170); time.sleep(3); shot("picked"); fixed("pick"); low(); tap("Cancel"); check("Edit face" in texts() and "Hour hand in picture" in texts(), "cancel returns to Add")
+    tap("Plain hands"); time.sleep(3); shot("plain-hands")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")
 if PART in ("stack", "bands", "slant", "dial"):
