@@ -259,14 +259,14 @@ data class WatchfaceLayout(
     val targets: List<TouchTarget> = emptyList(),
 ) {
     /** There is a picture that could face the other way. */
-    val canFlip: Boolean get() = images.isNotEmpty() || backdrop?.let { it.frames.size > 1 || !it.isSource } == true || hands?.all.orEmpty().any { it.isArm || it.picture != null }
+    val canFlip: Boolean get() = images.any { it.shape == null } || backdrop?.let { it.frames.size > 1 || !it.isSource } == true || hands?.all.orEmpty().any { it.isArm || it.picture != null }
     val flips: Boolean get() = flipByTime && canFlip
 
     /** Mirrored from 12:00 until 6:00, at night and in the afternoon. */
     fun flippedAt(hour: Int): Boolean = flips && hour % 12 < FLIP_UNTIL
 
     /** The figure is part of the background when arms turn on it, or when it moves, and no image lies on it. */
-    val figureInBackground: Boolean get() = images.isEmpty() && ((backdrop?.frames?.size ?: 0) > 1 || hands?.all.orEmpty().any { it.isArm })
+    val figureInBackground: Boolean get() = images.none { it.shape == null } && ((backdrop?.frames?.size ?: 0) > 1 || hands?.all.orEmpty().any { it.isArm })
 
     /** Mirroring moves a pixel from x to this minus x. The hands stay on the same center. */
     fun flipAxis(screen: Int): Int = hands?.let { it.centerX * 2 } ?: (screen - 1)
@@ -291,6 +291,12 @@ data class WatchfaceLayout(
         if (at < 0 || to !in list.indices) return this
         list[at] = list[to]; list[to] = id
         return copy(order = list)
+    }
+
+    /** Puts a layer above or below all others. */
+    fun movedToEnd(id: String, top: Boolean): WatchfaceLayout {
+        val rest = layers - id
+        return if (id !in layers) this else copy(order = if (top) rest + id else listOf(id) + rest)
     }
 
     /** The user has changed how the face looks, so the picture it was made from no longer shows that. */

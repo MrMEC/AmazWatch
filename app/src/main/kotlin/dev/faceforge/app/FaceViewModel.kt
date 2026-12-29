@@ -28,6 +28,8 @@ import dev.faceforge.core.MeterLinker
 import dev.faceforge.core.MeterShape
 import dev.faceforge.core.PreviewRenderer
 import dev.faceforge.core.RgbaImage
+import dev.faceforge.core.Shape
+import dev.faceforge.core.ShapeKind
 import dev.faceforge.core.TextElement
 import dev.faceforge.core.TouchTarget
 import dev.faceforge.core.WatchApp
@@ -372,8 +374,24 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         tellShortened(film)
     }
 
+    private fun newImage() = generateSequence(1) { it + 1 }.map { "image$it" }.first { name -> state.value.layout.images.none { it.id == name } }
+
+    fun addShape(kind: ShapeKind) {
+        val id = newImage()
+        editLayout { it.copy(images = it.images + ImageLayer.of(id, Shape(kind, NEW_SHAPE), spec.center, spec.center)) }
+        select(Selection.Image(id))
+    }
+
+    /** Around the same point, unless there is a new one. */
+    fun changeShape(id: String, center: ((Box) -> Pair<Int, Int>)? = null, change: (Shape) -> Shape) = updateImage(id) { layer ->
+        val old = layer.shape ?: return@updateImage layer
+        val new = change(old).let { it.copy(width = it.width.coerceIn(2, LARGEST_IMAGE), height = it.height.coerceIn(2, LARGEST_IMAGE)) }
+        val (x, y) = center?.invoke(new.boxAt(0, 0)) ?: (layer.box.centerX to layer.box.centerY)
+        layer.with(new, x.coerceIn(0, spec.screenSize), y.coerceIn(0, spec.screenSize))
+    }
+
     private fun placeOnFace(clip: Clip, longest: Int, centerX: Int, centerY: Int) {
-        val id = generateSequence(1) { it + 1 }.map { "image$it" }.first { name -> state.value.layout.images.none { it.id == name } }
+        val id = newImage()
         val (w, h) = clip.first.let { it.width to it.height }
         val box = fitted(w, h, (w * (longest.toDouble() / maxOf(w, h))).toInt(), centerX, centerY)
         editLayout { it.copy(images = it.images + ImageLayer(id, box, clip)) }
@@ -440,7 +458,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     private fun updateImage(id: String, change: (ImageLayer) -> ImageLayer) = editLayout { l -> l.images.firstOrNull { it.id == id }?.let { l.replacing(change(it)) } ?: l }
 
     fun placeImage(id: String, width: Int, centerX: Int, centerY: Int) =
-        updateImage(id) { it.copy(box = fitted(it.clip.first.width, it.clip.first.height, width, centerX, centerY)) }
+        updateImage(id) { if (it.shape != null) it.with(it.shape!!, centerX.coerceIn(0, spec.screenSize), centerY.coerceIn(0, spec.screenSize)) else it.copy(box = fitted(it.clip.first.width, it.clip.first.height, width, centerX, centerY)) }
 
     /** As large as the screen, without empty space beside it. */
     fun fillScreen(id: String) = updateImage(id) {
@@ -455,6 +473,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun moveLayer(id: String, up: Boolean) = editLayout { it.moved(id, up) }
+    fun moveToEnd(id: String, top: Boolean) = editLayout { it.movedToEnd(id, top) }
 
     private suspend fun detect(image: RgbaImage, backdrop: Backdrop? = null) {
         mutable.update {
@@ -1040,6 +1059,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val LARGEST_IMAGE = 600
+        const val NEW_SHAPE = 0xFF5B8CFF.toInt()
         const val NEW_TARGET = 90
         const val LONGEST_TEXT = 300
         val CYCLED = listOf(ComplicationKind.BATTERY, ComplicationKind.STEPS, ComplicationKind.TEMPERATURE)

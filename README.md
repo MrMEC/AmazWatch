@@ -113,6 +113,8 @@ flowchart LR
 The face stays in place and only the tabs below it scroll (`EditorFrame`). **Face**, **Add** and **Layers** are about the
 whole face. A selected part has its own tabs, such as **Style** and **Position** (`FaceState.panel`), and back closes them.
 
+Shapes (`Shape`) are image layers that are drawn again after every change, so they stay sharp. They never flip with a figure.
+
 ### Preview
 
 `LiveFace` shows a made face at the phone's time, in the editor, after building and from My Faces. Fast forward goes once
