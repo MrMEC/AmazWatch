@@ -93,8 +93,8 @@ fun AppFrame(
     title: @Composable () -> Unit = { Text("AmazWatch") },
     tab: Tab? = null,
     onTab: (Tab) -> Unit = {},
-    /** The bars return when this changes, for a page that scrolls itself to its top. */
-    page: Any? = null,
+    /** Keeps the title bar in place while the page scrolls. */
+    fixed: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
@@ -102,8 +102,8 @@ fun AppFrame(
     val top = edges.calculateTopPadding()
     val bottom = edges.calculateBottomPadding()
     val slop = with(LocalDensity.current) { 8.dp.toPx() }
-    val scroll = remember(tab, page) { BarsScroll(slop) } // every screen starts with its bars showing
-    val away by animateFloatAsState(if (scroll.hidden) 1f else 0f, label = "bars")
+    val scroll = remember(tab) { BarsScroll(slop) } // every screen starts with its bars showing
+    val away by animateFloatAsState(if (scroll.hidden && !fixed) 1f else 0f, label = "bars")
     val barColor = MaterialTheme.colorScheme.surfaceContainer
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

@@ -489,7 +489,7 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
                 layout = it.layout.copy(texts = texts, hands = found.hands, meters = meters),
                 selection = null,
                 message = when {
-                    texts.isEmpty() && found.hands == null && meters.isEmpty() -> "Nothing found. Add parts below."
+                    texts.isEmpty() && found.hands == null && meters.isEmpty() -> "Nothing found. Add parts by hand."
                     found.hands == null && texts.none { t -> t.hasHours } -> "No hands found. Select them under Add."
                     else -> null
                 },

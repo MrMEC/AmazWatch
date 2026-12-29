@@ -108,6 +108,11 @@ flowchart LR
 - An image for a hand should point up (or be turned with **Turn 90°**). A plain background around it is removed (`Cutout`).
 - Once a face has its own images or layer order, the editor draws the face as the watch will show it (`EditorParts`).
 
+### Editor
+
+The face stays in place and only the tabs below it scroll (`EditorFrame`). **Face**, **Add** and **Layers** are about the
+whole face. A selected part has its own tabs, such as **Style** and **Position** (`FaceState.panel`), and back closes them.
+
 ### Preview
 
 `LiveFace` shows a made face at the phone's time, in the editor, after building and from My Faces. Fast forward goes once

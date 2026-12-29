@@ -1,5 +1,6 @@
 package dev.faceforge.app
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,20 +18,25 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -39,7 +45,9 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -49,14 +57,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +83,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -81,8 +98,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.nativeCanvas
@@ -102,20 +119,20 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.faceforge.core.Align
 import dev.faceforge.core.AnalogHands
 import dev.faceforge.core.CaptionStyle
 import dev.faceforge.core.City
-import dev.faceforge.core.ComplicationKind
-import dev.faceforge.core.DatePattern
 import dev.faceforge.core.Clip
+import dev.faceforge.core.ComplicationKind
 import dev.faceforge.core.Cutout
+import dev.faceforge.core.DatePattern
 import dev.faceforge.core.FontStyle
-import dev.faceforge.core.HandPose
 import dev.faceforge.core.HandPicture
+import dev.faceforge.core.HandPose
 import dev.faceforge.core.Mask
 import dev.faceforge.core.Meter
 import dev.faceforge.core.MeterShape
@@ -133,6 +150,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.coroutines.delay
 
 /** Crop a screenshot to the round panel, then correct what was detected. */
 @Composable
@@ -141,22 +159,60 @@ fun ScreenshotImporterScreen(state: FaceState, model: FaceViewModel, onSettings:
         if (uri != null) model.open(uri)
     }
     val pick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val editing = state.step != Step.CROP && state.picking == null
+    var askAi by remember { mutableStateOf(false) }
+    // Kept here, so they stay while a hand is selected in the picture.
+    val empty = state.layout.layers.isEmpty() && state.layout.backdrop?.isSource == true
+    val facePage = rememberSaveable(state.croppedBitmap != null) { mutableStateOf(if (empty) Page.ADD else Page.FACE) }
+    val group = rememberSaveable { mutableStateOf(AddGroup.VALUES) }
 
-    val scroll = rememberScrollState()
-    // The buttons that add an image are below the face, and the result is on it.
-    val images = state.layout.images.map { it.id } + state.layout.hands?.all.orEmpty().mapNotNull { it.picture?.clip?.original }
-    LaunchedEffect(images, state.step) { scroll.animateScrollTo(0) }
-    AppFrame(onBack = { model.back() }, actions = { ProfileMenu(listOf(MenuEntry("Settings", onSettings))) }, page = images) { space ->
-        Column(
-            Modifier.fillMaxSize().imePadding().verticalScroll(scroll).padding(space).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            when (state.step) {
-                Step.CROP -> CropStep(state, model, pick)
-                else -> if (state.picking != null) PickStep(state, state.picking, model) else EditStep(state, model)
+    // Back closes the panel of a part before it leaves the editor.
+    val closesPart = editing && state.panel != null
+    BackHandler(enabled = closesPart && state.busy == null) { model.select(null) }
+    AppFrame(
+        onBack = { if (closesPart) model.select(null) else model.back() },
+        title = {
+            val title = if (state.step == Step.CROP) "Fit to circle" else if (state.picking != null) "Select ${state.picking.part.label.lowercase()}" else "Edit face"
+            Text(title, maxLines = 1)
+        },
+        actions = {
+            if (editing) {
+                TextButton(onClick = model::preview, enabled = state.hasFace) { Text("Preview", maxLines = 1) }
+                Button(onClick = model::build, enabled = state.hasFace, contentPadding = PaddingValues(horizontal = 16.dp)) { Text("Build", maxLines = 1) }
             }
-            // Below the whole page a problem would go unseen.
-            state.message?.let { if (state.trouble) Problem(it, null, model) else Text(it, color = MaterialTheme.colorScheme.primary) }
+            ProfileMenu(listOfNotNull(if (editing) MenuEntry("Detect with AI") { askAi = true } else null, MenuEntry("Settings", onSettings)))
+        },
+        fixed = true,
+    ) { space ->
+        Box(Modifier.fillMaxSize()) {
+            if (state.step == Step.CROP) CropStep(state, model, space, pick)
+            else if (state.picking != null) PickStep(state, state.picking, model, space)
+            else EditStep(state, model, space, facePage, group)
+            if (!state.trouble) state.message?.let { message ->
+                LaunchedEffect(message, state.busy) { if (state.busy == null) { delay(6000); model.say(null) } }
+                Snackbar(Modifier.align(Alignment.BottomCenter).padding(space).padding(16.dp)) { Text(message) }
+            }
+        }
+    }
+    if (state.trouble) state.message?.let { Problem(it, null, model) }
+    if (askAi) AiDialog(onDismiss = { askAi = false }) { key -> askAi = false; model.detectWithAi(key) }
+}
+
+/** The face stays in place while the controls below [head] scroll. They start at their top for every [page]. */
+@Composable
+private fun EditorFrame(space: PaddingValues, page: Any?, face: @Composable () -> Unit, head: @Composable () -> Unit = { }, controls: @Composable ColumnScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(space).consumeWindowInsets(space).imePadding()) {
+        // As wide as the page, but smaller while the keyboard is open.
+        val side = minOf(maxWidth - 32.dp, maxHeight * 0.52f)
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.padding(top = 8.dp).size(side).align(Alignment.CenterHorizontally)) { face() }
+            head()
+            key(page) {
+                Column(
+                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp), content = controls,
+                )
+            }
         }
     }
 }
@@ -190,7 +246,7 @@ fun BusyOverlay(label: String, progress: Float? = null) {
 // ------------------------------------------------------------------------------------- crop
 
 @Composable
-private fun CropStep(state: FaceState, model: FaceViewModel, pick: () -> Unit) {
+private fun CropStep(state: FaceState, model: FaceViewModel, space: PaddingValues, pick: () -> Unit) {
     val film = state.fitting ?: state.photo ?: return
     val photo = film.first
     val time = animationTime(film.moves)
@@ -198,9 +254,7 @@ private fun CropStep(state: FaceState, model: FaceViewModel, pick: () -> Unit) {
     var window by remember { mutableFloatStateOf(0f) }
     val rotate by model.preferences.rotate.collectAsStateWithLifecycle()
 
-    Text("Fit to circle", style = MaterialTheme.typography.headlineMedium)
-    Text(if (rotate) "Drag, pinch or twist" else "Drag or pinch", color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Canvas(
+    EditorFrame(space, null, face = { Canvas(
         Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds().background(Color.Black)
             .onSizeChanged { window = it.width.toFloat() }
             .pointerInput(photo, rotate) {
@@ -237,7 +291,8 @@ private fun CropStep(state: FaceState, model: FaceViewModel, pick: () -> Unit) {
         val arm = 12.dp.toPx()
         drawLine(Color.White, Offset(c - arm, c), Offset(c + arm, c), 1.dp.toPx())
         drawLine(Color.White, Offset(c, c - arm), Offset(c, c + arm), 1.dp.toPx())
-    }
+    } }) {
+    Text(if (rotate) "Drag, pinch or twist" else "Drag or pinch", color = MaterialTheme.colorScheme.onSurfaceVariant)
     LabelledSwitch("Rotate when pinching", rotate, model.preferences::setRotate)
     Button(
         onClick = { model.confirmCrop(crop, window) },
@@ -248,55 +303,102 @@ private fun CropStep(state: FaceState, model: FaceViewModel, pick: () -> Unit) {
         TextButton(onClick = { crop = CropTransform() }) { Text("Reset") }
         if (state.fitting == null) TextButton(onClick = pick) { Text("Choose another") }
     }
+    }
 }
 
 // ------------------------------------------------------------------------------------- edit
 
+/** The tabs below the face: the first three are about the whole face, the others about the selected part. */
+private enum class Page(val label: String) {
+    FACE("Face"), ADD("Add"), LAYERS("Layers"), STYLE("Style"), OPTIONS("Options"), VALUES("Values"), OPENS("Opens"), POSITION("Position")
+}
+
+private val FACE_PAGES = listOf(Page.FACE, Page.ADD, Page.LAYERS)
+
+/** What the area below the face shows for the selected part. */
+private class Panel(val title: String, val guess: Boolean, val pages: List<Page>)
+
+/** Null while nothing is selected. */
+private val FaceState.panel: Panel?
+    get() = when (val s = selection) {
+        null -> null
+        is Selection.Text -> layout.texts.firstOrNull { it.id == s.id }?.let { text ->
+            val pages = listOf(Page.STYLE, Page.OPTIONS, Page.POSITION)
+            // Words are typed before they are styled.
+            Panel(text.label, text.confidence < 0.6f, if (text.kind == ComplicationKind.TEXT) listOf(Page.OPTIONS, Page.STYLE, Page.POSITION) else if (text.hasOptions) pages else pages - Page.OPTIONS)
+        }
+        is Selection.Bar -> layout.meters.firstOrNull { it.id == s.id }?.let { Panel("Progress bar", it.confidence < 0.6f, listOf(Page.OPTIONS)) }
+        is Selection.Target -> layout.targets.firstOrNull { it.id == s.id }?.let { target ->
+            Panel(target.label, false, if (target.app == null) listOf(Page.VALUES, Page.OPENS, Page.POSITION) else listOf(Page.OPENS, Page.POSITION))
+        }
+        is Selection.Image -> layout.images.firstOrNull { it.id == s.id }?.let { Panel(it.label, false, listOf(Page.OPTIONS, Page.POSITION)) }
+        is Selection.Hand -> layout.hands?.pose(s.part)?.let { Panel(s.part.label, false, listOf(Page.STYLE, Page.OPTIONS, Page.POSITION)) }
+    }
+
+private val TextElement.hasOptions
+    get() = hasHours || takesCaption || kind?.isTemperature == true ||
+        kind in setOf(ComplicationKind.TEXT, ComplicationKind.BATTERY, ComplicationKind.DATE, ComplicationKind.WEEK, ComplicationKind.SECOND_TIME)
+
 @Composable
-private fun EditStep(state: FaceState, model: FaceViewModel) {
-    var askAi by remember { mutableStateOf(false) }
-    var showLayers by remember { mutableStateOf(false) }
-
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Edit parts", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-        TextButton(onClick = model::preview, enabled = state.hasFace) { Text("Preview") }
-        TextButton(onClick = { showLayers = true }) { Text("Layers") }
-    }
-    Text("Tap to select, drag to move", color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun EditStep(state: FaceState, model: FaceViewModel, space: PaddingValues, facePage: MutableState<Page>, group: MutableState<AddGroup>) {
     val addPicture = picturePicker(model)
-    LayoutCanvas(state, model)
-    // Shown before anything is selected too, or the choice stays hidden until the clock is tapped.
-    if (state.selection == null) {
-        FaceFont(state, model)
-        state.layout.texts.firstOrNull { it.hasHours }?.let { LeadingZeroSwitch(it, model) }
-    }
-    SelectionPanel(state, model, addPicture)
-    AddRow(state, model, addPicture)
-    if (showLayers) LayerSheet(state, model) { showLayers = false }
-    state.live?.let { PreviewSheet(it, model::closePreview) }
+    val panel = state.panel
+    // Stays while going from part to part, so several can be styled or moved in a row.
+    var partPage by remember(panel == null) { mutableStateOf<Page?>(null) }
+    val pages = panel?.pages ?: FACE_PAGES
+    val page = if (panel == null) facePage.value else partPage?.takeIf { it in pages } ?: pages.first()
 
-    OutlinedTextField(
-        value = state.layout.name, onValueChange = model::rename, label = { Text("Name on the watch") },
-        singleLine = true, modifier = Modifier.fillMaxWidth(),
-    )
+    EditorFrame(
+        space, state.selection to page,
+        face = { LayoutCanvas(state, model) },
+        head = {
+            if (panel != null) PartTitle(panel, model)
+            if (pages.size > 1) PageTabs(pages, page) { if (panel == null) facePage.value = it else partPage = it } else HorizontalDivider()
+        },
+    ) {
+        when (page) {
+            Page.FACE -> FacePage(state, model)
+            Page.ADD -> AddPage(state, model, group, addPicture)
+            Page.LAYERS -> LayersPage(state, model)
+            else -> PartPage(state, page, model, addPicture)
+        }
+    }
+    state.live?.let { PreviewSheet(it, model::closePreview) }
+    if (state.leaving) SaveDialog(model)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PageTabs(pages: List<Page>, page: Page, onPick: (Page) -> Unit) {
+    PrimaryTabRow(pages.indexOf(page), containerColor = Color.Transparent) {
+        pages.forEach { Tab(it == page, { onPick(it) }, text = { Text(it.label, maxLines = 1) }, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Composable
+private fun PartTitle(panel: Panel, model: FaceViewModel) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { model.select(null) }) { Icon(painterResource(R.drawable.ic_close), "Close") }
+        Text(panel.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        if (panel.guess) Text("Best guess", Modifier.padding(horizontal = 8.dp), color = MaterialTheme.colorScheme.primary, maxLines = 1)
+        IconButton(onClick = model::deleteSelection) { Icon(painterResource(R.drawable.ic_delete), "Delete") }
+    }
+}
+
+/** Everything that is about the face as a whole. */
+@Composable
+private fun FacePage(state: FaceState, model: FaceViewModel) {
+    FaceFont(state, model)
+    state.layout.texts.firstOrNull { it.hasHours }?.let { LeadingZeroSwitch(it, model) }
     LabelledSwitch("Always-on display", state.layout.alwaysOnDisplay, model::setAlwaysOn)
     if (state.layout.canFlip) {
         LabelledSwitch("Flip from 12:00 to 6:00", state.layout.flipByTime, model::setFlipByTime)
         if (state.layout.flipByTime) LabelledSwitch("Flip background", state.layout.flipBackground, model::setFlipBackground)
     }
-    if (state.layout.hands?.all.orEmpty().any { it.picture == null }) {
-        if (state.canSelectHands) LabelledSwitch("Original hands", state.liftHands, model::setLiftHands)
-        if (!state.liftHands || !state.canSelectHands) Swatches(state.handColor, model::setHandColor)
-    }
-    Button(
-        onClick = model::build,
-        enabled = state.hasFace,
-        modifier = Modifier.fillMaxWidth(),
-    ) { Text("Build watch face") }
-    TextButton(onClick = { askAi = true }) { Text("Detect with AI") }
-
-    if (state.leaving) SaveDialog(model)
-    if (askAi) AiDialog(onDismiss = { askAi = false }) { key -> askAi = false; model.detectWithAi(key) }
+    OutlinedTextField(
+        value = state.layout.name, onValueChange = model::rename, label = { Text("Name on the watch") },
+        singleLine = true, modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -334,7 +436,7 @@ private fun AiDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
 // ------------------------------------------------------------------------------------- select a hand
 
 @Composable
-private fun PickStep(state: FaceState, picking: Picking, model: FaceViewModel) {
+private fun PickStep(state: FaceState, picking: Picking, model: FaceViewModel, space: PaddingValues) {
     val picture = state.croppedBitmap ?: return
     val image = remember(picture) { picture.asImageBitmap() }
     val chosen = picking.steps.last()
@@ -343,9 +445,7 @@ private fun PickStep(state: FaceState, picking: Picking, model: FaceViewModel) {
     var zoom by remember { mutableFloatStateOf(1f) }
     var corner by remember { mutableStateOf(Offset.Zero) } // top left of what shows, in watch pixels
 
-    Text("Select ${picking.part.label.lowercase()}", style = MaterialTheme.typography.headlineMedium)
-    Text("Tap the hand, then any part it missed.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Canvas(
+    EditorFrame(space, null, face = { Canvas(
         Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds().background(Color.Black)
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -377,7 +477,8 @@ private fun PickStep(state: FaceState, picking: Picking, model: FaceViewModel) {
         val whole = (screen * scale).roundToInt().let { IntSize(it, it) }
         drawImage(image, dstOffset = from, dstSize = whole)
         drawImage(overlay, dstOffset = from, dstSize = whole, alpha = 0.6f, colorFilter = ColorFilter.tint(SELECTED))
-    }
+    } }) {
+    Text("Tap the hand, then any part it missed.", color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         FilterChip(picking.adding, { model.setPickAdding(true) }, { Text("Add") })
         FilterChip(!picking.adding, { model.setPickAdding(false) }, { Text("Remove") })
@@ -388,6 +489,7 @@ private fun PickStep(state: FaceState, picking: Picking, model: FaceViewModel) {
     Slider(picking.tolerance.toFloat(), { model.setTolerance(it.roundToInt()) }, valueRange = 4f..100f)
     Button(onClick = model::finishPicking, enabled = chosen.bits.any { it }, modifier = Modifier.fillMaxWidth()) { Text("Use as ${picking.part.label.lowercase()}") }
     TextButton(onClick = model::back) { Text("Cancel") }
+    }
 }
 
 private enum class Grab { MOVE, RESIZE, HAND_TIP }
@@ -407,7 +509,7 @@ private fun LayoutCanvas(whole: FaceState, model: FaceViewModel) {
     val time = animationTime(state.layout.backdrop.let { it != null && it.frames.size > 1 } || state.layout.images.any { it.clip.moves })
 
     Canvas(
-        Modifier.fillMaxWidth().aspectRatio(1f).background(Color.Black).clipToBounds()
+        Modifier.fillMaxWidth().aspectRatio(1f).background(Color.Black, CircleShape).clipToBounds()
             .pointerInput(Unit) {
                 detectTapGestures { p ->
                     val scale = size.width.toFloat() / screen
@@ -480,7 +582,7 @@ private fun LayoutCanvas(whole: FaceState, model: FaceViewModel) {
             drawSelected(state.layout, state.selection, scale)
             return@Canvas
         }
-        drawImage(image, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+        clipPath(Path().apply { addOval(Rect(Offset.Zero, size)) }) { drawImage(image, dstSize = IntSize(size.width.toInt(), size.height.toInt())) }
         state.layout.meters.forEach { drawMeter(it.shape, state.selection == Selection.Bar(it.id), scale) }
         cuts.forEach { (part, shape) ->
             val color = if (state.selection == Selection.Hand(part)) SELECTED else NORMAL
@@ -742,151 +844,165 @@ private fun hitPart(state: FaceState, p: Offset, slop: Float, moving: Boolean): 
     return text(0f) ?: bar(1f) ?: text(margin) ?: bar(margin)
 }
 
+/** One tab of the selected part. */
 @Composable
-private fun SelectionPanel(state: FaceState, model: FaceViewModel, addPicture: (Purpose) -> Unit) {
+private fun PartPage(state: FaceState, page: Page, model: FaceViewModel, addPicture: (Purpose) -> Unit) {
     when (val selection = state.selection) {
         null -> Unit
         is Selection.Text -> {
             val element = state.layout.texts.firstOrNull { it.id == selection.id } ?: return
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(element.label, style = MaterialTheme.typography.titleMedium)
-                    Text("x ${element.box.x}, y ${element.box.y}, ${element.box.w} × ${element.box.h}")
-                    if (element.confidence < 0.6f) Text("Best guess", color = MaterialTheme.colorScheme.primary)
+            when (page) {
+                Page.STYLE -> TextStylePage(state, element, model)
+                Page.OPTIONS -> TextOptions(element, model)
+                else -> {
+                    ChipRow {
+                        Align.entries.forEach { side -> FilterChip(element.align == side, { model.updateText(element.id) { it.copy(align = side) } }, { Text(side.label) }) }
+                    }
+                    Nudges(element.box) { dx, dy -> model.updateText(element.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
                 }
-                TextButton(onClick = model::deleteSelection) { Text("Delete") }
-            }
-            if (element.kind == ComplicationKind.TEXT) WordsField(element, model)
-            ChipRow {
-                Align.entries.forEach { side -> FilterChip(element.align == side, { model.updateText(element.id) { it.copy(align = side) } }, { Text(side.label) }) }
-            }
-            if (element.hasHours) LeadingZeroSwitch(element, model)
-            if (element.kind?.isTemperature == true) ChipRow {
-                listOf("°F" to true, "°C" to false).forEach { (label, on) -> FilterChip(element.fahrenheit == on, { model.updateText(element.id) { it.copy(fahrenheit = on) } }, { Text(label) }) }
-            }
-            if (element.kind?.isTemperature == true) LabelledSwitch("Show unit letter", element.unitLetter) { on -> model.updateText(element.id) { it.resized { t -> t.copy(unitLetter = on) } } }
-            if (element.kind == ComplicationKind.BATTERY) LabelledSwitch("Percent sign", element.percent) { on -> model.updateText(element.id) { it.resized { t -> t.copy(percent = on) } } }
-            if (element.kind == ComplicationKind.DATE) DateFormats(element, model)
-            if (element.kind == ComplicationKind.WEEK) ChipRow {
-                listOf("From Sunday" to true, "From Monday" to false).forEach { (label, on) -> FilterChip(element.weekFromSunday == on, { model.updateText(element.id) { it.copy(weekFromSunday = on) } }, { Text(label) }) }
-            }
-            if (element.takesCaption) OutlinedTextField(
-                value = element.caption, onValueChange = { words -> model.updateText(element.id) { it.captioned(words) } }, label = { Text("Label") },
-                singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-            )
-            if (element.kind == ComplicationKind.SECOND_TIME) ChipRow {
-                City.entries.sortedByDescending { it.zone == element.zone }.forEach { city ->
-                    FilterChip(city.zone == (element.zone ?: City.UTC.zone), { model.updateText(element.id) { it.copy(zone = city.zone) } }, { Text(city.label) })
-                }
-            }
-            Nudges { dx, dy -> model.updateText(element.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
-            // The fonts and colors below are for one of the two.
-            var forLabel by remember(element.id) { mutableStateOf(false) }
-            if (element.hasCaption) ChipRow {
-                FilterChip(!forLabel, { forLabel = false }, { Text("Value") })
-                FilterChip(forLabel, { forLabel = true }, { Text("Label") })
-            }
-            if (element.hasCaption && forLabel) CaptionStyles(element, model) { style -> model.updateText(element.id) { it.captioned(style(it.captionStyle)) } }
-            else {
-                FontChips(model, element.typefaces, element.typeface, element.font) { name, font -> model.updateText(element.id) { it.copy(typeface = name, font = font ?: it.font) } }
-                Swatches(element.color) { color -> model.updateText(element.id) { it.copy(color = color, shades = emptyList()) } }
-                if (element.kind != ComplicationKind.TEXT) TextButton(onClick = { model.matchPicture(element.id) }) { Text("Match color and font") }
-                val same = element.typeface to if (element.typeface == null) element.font else FontStyle.SANS
-                if (state.layout.texts.size > 1) TextButton(onClick = { model.setFont(element.typeface, element.font) }, enabled = state.layout.commonFont != same) { Text("Use font for whole face") }
             }
         }
         is Selection.Bar -> {
             val meter = state.layout.meters.firstOrNull { it.id == selection.id } ?: return
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Progress bar", style = MaterialTheme.typography.titleMedium)
-                    if (meter.confidence < 0.6f) Text("Best guess", color = MaterialTheme.colorScheme.primary)
-                }
-                TextButton(onClick = model::deleteSelection) { Text("Delete") }
-            }
+            Text("Shows")
             ChipRow {
                 Meter.KINDS.forEach { kind -> FilterChip(meter.kind == kind, { model.setMeter(meter.id, kind) }, { Text(Meter.label(kind)) }) }
             }
         }
         is Selection.Target -> {
             val target = state.layout.targets.firstOrNull { it.id == selection.id } ?: return
-            val box = target.box
-            PanelTitle(target.label, "x ${box.x}, y ${box.y}, ${box.w} × ${box.h}", model)
-            OutlinedButton(onClick = model::preview, modifier = Modifier.fillMaxWidth()) { Text("Try it in Preview") }
-            if (target.app == null) return CyclePanel(state, target, model)
-            Nudges { dx, dy -> model.updateTarget(target.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
-            ShowWith(state, target.showsWith) { with -> model.updateTarget(target.id) { it.copy(showsWith = with) } }
-            // In a fixed order, with the app it had when it was selected first, so chips stay put while choosing.
-            val apps = remember(target.id) { WatchApp.entries.sortedByDescending { it == target.app } }
-            ChipRow { apps.forEach { app -> FilterChip(target.app == app, { model.updateTarget(target.id) { it.copy(app = app) } }, { Text(app.label) }) } }
+            when (page) {
+                Page.VALUES -> CycleValues(state, target, model)
+                Page.OPENS -> if (target.app == null) CycleOpens(state, target, model) else {
+                    // In a fixed order, with the app it had when it was selected first, so chips stay put while choosing.
+                    val apps = remember(target.id) { WatchApp.entries.sortedByDescending { it == target.app } }
+                    ChipFlow { apps.forEach { app -> FilterChip(target.app == app, { model.updateTarget(target.id) { it.copy(app = app) } }, { Text(app.label) }) } }
+                }
+                else -> {
+                    Nudges(target.box) { dx, dy -> model.updateTarget(target.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
+                    if (target.app == null) LabelledSwitch("Same place", target.samePlace) { model.setSamePlace(target.id, it) }
+                    else ShowWith(state, target.showsWith) { with -> model.updateTarget(target.id) { it.copy(showsWith = with) } }
+                }
+            }
         }
         is Selection.Image -> {
             val layer = state.layout.images.firstOrNull { it.id == selection.id } ?: return
             val box = layer.box
-            PanelTitle(layer.label, "x ${box.x}, y ${box.y}, ${box.w} × ${box.h}", model)
-            UseAs(null, { }) { model.imageToHand(layer.id, it) }
-            ShowWith(state, layer.showsWith) { model.showImageWith(layer.id, it) }
-            Nudges { dx, dy -> model.placeImage(layer.id, box.w, box.centerX + dx, box.centerY + dy) }
-            Text("Size")
-            Slider(box.w.toFloat(), { model.placeImage(layer.id, it.roundToInt(), box.centerX, box.centerY) }, valueRange = 16f..600f)
-            val paper = remember(layer.clip) { Cutout.edgeColor(layer.clip.original.first()) != null }
-            if (paper) LabelledSwitch("Remove background", layer.clip.cutOut) { model.cutOutImage(layer.id, it) }
-            TextButton(onClick = { model.fillScreen(layer.id) }) { Text("Fill screen") }
+            if (page == Page.OPTIONS) {
+                UseAs(null, { }) { model.imageToHand(layer.id, it) }
+                ShowWith(state, layer.showsWith) { model.showImageWith(layer.id, it) }
+                val paper = remember(layer.clip) { Cutout.edgeColor(layer.clip.original.first()) != null }
+                if (paper) LabelledSwitch("Remove background", layer.clip.cutOut) { model.cutOutImage(layer.id, it) }
+            } else {
+                Nudges(box) { dx, dy -> model.placeImage(layer.id, box.w, box.centerX + dx, box.centerY + dy) }
+                Text("Size")
+                Slider(box.w.toFloat(), { model.placeImage(layer.id, it.roundToInt(), box.centerX, box.centerY) }, valueRange = 16f..600f)
+                TextButton(onClick = { model.fillScreen(layer.id) }) { Text("Fill screen") }
+            }
         }
         is Selection.Hand -> {
             val hands = state.layout.hands ?: return
             val pose = hands.pose(selection.part) ?: return
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(selection.part.label, style = MaterialTheme.typography.titleMedium)
-                    Text("${pose.angle.roundToInt()}°, ${pose.length} px long")
+            when (page) {
+                Page.STYLE -> HandStyle(state, selection.part, pose, model)
+                Page.OPTIONS -> HandOptions(state, selection.part, pose, model, addPicture)
+                else -> {
+                    MoveButtons("Center ${hands.centerX}, ${hands.centerY}", model::movePivot)
+                    // One cut out of the picture has a size instead.
+                    if (pose.cut != null) return
+                    Text("Length ${pose.length} px")
+                    Slider(pose.length.toFloat(), { model.setHand(selection.part, pose.copy(length = it.roundToInt())) }, valueRange = 20f..233f)
                 }
-                TextButton(onClick = model::deleteSelection) { Text("Delete") }
             }
-            if (selection.part == HandPart.HOUR && pose.isArm) LabelledSwitch("Behind the head", state.layout.hourBehindHead, model::setHourBehindHead)
-            val picture = pose.picture
-            if (picture != null) UseAs(selection.part, { model.handToImage(selection.part) }) { model.swapHandPicture(selection.part, it) }
-            OutlinedButton(onClick = { addPicture(Purpose.entries.first { it.hand == selection.part }) }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (picture != null) "Choose another image" else "Use an image")
-            }
-            if (picture != null) {
-                fun change(new: HandPicture) = model.setHand(selection.part, pose.copy(picture = new))
-                Text("Length ${pose.length} px")
-                Slider(pose.length.toFloat(), { model.setHand(selection.part, pose.copy(length = it.roundToInt())) }, valueRange = 20f..233f)
-                Text("Turning point ${(picture.turningPoint * 100).roundToInt()}%")
-                Slider(picture.turningPoint.toFloat(), { change(picture.copy(pivot = it.toDouble())) }, valueRange = 0.5f..1f)
-                val paper = remember(picture.clip) { Cutout.edgeColor(picture.clip.original.first()) != null }
-                if (paper) LabelledSwitch("Remove background", picture.clip.cutOut) { change(picture.copy(clip = picture.clip.withCutOut(it))) }
-                Text("Center ${hands.centerX}, ${hands.centerY}")
-                Nudges(model::movePivot)
-                TextButton(onClick = { change(picture.copy(turns = picture.turns + if (picture.isArm) 2 else 1)) }) { Text(if (picture.isArm) "Turn around" else "Turn 90°") }
-                return
-            }
-            val cut = pose.cut
-            if (cut != null) {
-                Text("Size ${(pose.size * 100).roundToInt()}%")
-                Slider(pose.size.toFloat(), { model.setHand(selection.part, pose.copy(size = it.toDouble())) }, valueRange = 0.5f..1.2f)
-                Text("Arm ${cut.width} px")
-                Slider(
-                    cut.width.toFloat(), { model.setHand(selection.part, pose.copy(cut = cut.withArm(width = it.roundToInt()))) }, valueRange = 0f..40f,
-                )
-                Swatches(cut.color) { model.setHand(selection.part, pose.copy(cut = cut.withArm(color = it))) }
-                Text("Center ${hands.centerX}, ${hands.centerY}")
-                Nudges(model::movePivot)
-                if (state.canSelectHands) TextButton(onClick = { model.startPicking(selection.part) }) { Text("Select in picture") }
-                return
-            }
-            Text("Thickness ${pose.halfWidth * 2} px")
-            Slider(
-                pose.halfWidth.toFloat(), { model.setHand(selection.part, pose.copy(halfWidth = it.roundToInt())) }, valueRange = 1f..24f,
-            )
-            Text("Tail ${pose.tail} px")
-            Slider(pose.tail.toFloat(), { model.setHand(selection.part, pose.copy(tail = it.roundToInt())) }, valueRange = 0f..90f)
-            Text("Center ${hands.centerX}, ${hands.centerY}")
-            Nudges(model::movePivot)
-            if (state.canSelectHands) TextButton(onClick = { model.startPicking(selection.part) }) { Text("Select in picture") }
         }
     }
+}
+
+@Composable
+private fun TextStylePage(state: FaceState, element: TextElement, model: FaceViewModel) {
+    // The fonts and colors below are for one of the two.
+    var forLabel by remember(element.id) { mutableStateOf(false) }
+    if (element.hasCaption) ChipRow {
+        FilterChip(!forLabel, { forLabel = false }, { Text("Value") })
+        FilterChip(forLabel, { forLabel = true }, { Text("Label") })
+    }
+    if (element.hasCaption && forLabel) {
+        CaptionStyles(element, model) { style -> model.updateText(element.id) { it.captioned(style(it.captionStyle)) } }
+        return
+    }
+    FontChips(model, element.typefaces, element.typeface, element.font) { name, font -> model.updateText(element.id) { it.copy(typeface = name, font = font ?: it.font) } }
+    Swatches(element.color) { color -> model.updateText(element.id) { it.copy(color = color, shades = emptyList()) } }
+    if (element.kind != ComplicationKind.TEXT) TextButton(onClick = { model.matchPicture(element.id) }) { Text("Match color and font") }
+    val same = element.typeface to if (element.typeface == null) element.font else FontStyle.SANS
+    if (state.layout.texts.size > 1) TextButton(onClick = { model.setFont(element.typeface, element.font) }, enabled = state.layout.commonFont != same) { Text("Use font for whole face") }
+}
+
+/** What only some values have. */
+@Composable
+private fun TextOptions(element: TextElement, model: FaceViewModel) {
+    if (element.kind == ComplicationKind.TEXT) WordsField(element, model)
+    if (element.hasHours) LeadingZeroSwitch(element, model)
+    if (element.kind?.isTemperature == true) {
+        ChipRow {
+            listOf("°F" to true, "°C" to false).forEach { (label, on) -> FilterChip(element.fahrenheit == on, { model.updateText(element.id) { it.copy(fahrenheit = on) } }, { Text(label) }) }
+        }
+        LabelledSwitch("Show unit letter", element.unitLetter) { on -> model.updateText(element.id) { it.resized { t -> t.copy(unitLetter = on) } } }
+    }
+    if (element.kind == ComplicationKind.BATTERY) LabelledSwitch("Percent sign", element.percent) { on -> model.updateText(element.id) { it.resized { t -> t.copy(percent = on) } } }
+    if (element.kind == ComplicationKind.DATE) DateFormats(element, model)
+    if (element.kind == ComplicationKind.WEEK) ChipRow {
+        listOf("From Sunday" to true, "From Monday" to false).forEach { (label, on) -> FilterChip(element.weekFromSunday == on, { model.updateText(element.id) { it.copy(weekFromSunday = on) } }, { Text(label) }) }
+    }
+    if (element.kind == ComplicationKind.SECOND_TIME) ChipRow {
+        City.entries.sortedByDescending { it.zone == element.zone }.forEach { city ->
+            FilterChip(city.zone == (element.zone ?: City.UTC.zone), { model.updateText(element.id) { it.copy(zone = city.zone) } }, { Text(city.label) })
+        }
+    }
+    if (element.takesCaption) OutlinedTextField(
+        value = element.caption, onValueChange = { words -> model.updateText(element.id) { it.captioned(words) } }, label = { Text("Label") },
+        singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+    )
+}
+
+@Composable
+private fun HandStyle(state: FaceState, part: HandPart, pose: HandPose, model: FaceViewModel) {
+    val picture = pose.picture
+    if (picture != null) {
+        fun change(new: HandPicture) = model.setHand(part, pose.copy(picture = new))
+        Text("Turning point ${(picture.turningPoint * 100).roundToInt()}%")
+        Slider(picture.turningPoint.toFloat(), { change(picture.copy(pivot = it.toDouble())) }, valueRange = 0.5f..1f)
+        val paper = remember(picture.clip) { Cutout.edgeColor(picture.clip.original.first()) != null }
+        if (paper) LabelledSwitch("Remove background", picture.clip.cutOut) { change(picture.copy(clip = picture.clip.withCutOut(it))) }
+        TextButton(onClick = { change(picture.copy(turns = picture.turns + if (picture.isArm) 2 else 1)) }) { Text(if (picture.isArm) "Turn around" else "Turn 90°") }
+        return
+    }
+    if (state.canSelectHands) LabelledSwitch("Original hands", state.liftHands, model::setLiftHands)
+    if (!state.liftHands || !state.canSelectHands) Swatches(state.handColor, model::setHandColor)
+    val cut = pose.cut
+    if (cut != null) {
+        Text("Size ${(pose.size * 100).roundToInt()}%")
+        Slider(pose.size.toFloat(), { model.setHand(part, pose.copy(size = it.toDouble())) }, valueRange = 0.5f..1.2f)
+        Text("Arm ${cut.width} px")
+        Slider(cut.width.toFloat(), { model.setHand(part, pose.copy(cut = cut.withArm(width = it.roundToInt()))) }, valueRange = 0f..40f)
+        Swatches(cut.color) { model.setHand(part, pose.copy(cut = cut.withArm(color = it))) }
+        return
+    }
+    Text("Thickness ${pose.halfWidth * 2} px")
+    Slider(pose.halfWidth.toFloat(), { model.setHand(part, pose.copy(halfWidth = it.roundToInt())) }, valueRange = 1f..24f)
+    Text("Tail ${pose.tail} px")
+    Slider(pose.tail.toFloat(), { model.setHand(part, pose.copy(tail = it.roundToInt())) }, valueRange = 0f..90f)
+}
+
+/** Where a hand comes from and how it goes with the rest of the face. */
+@Composable
+private fun HandOptions(state: FaceState, part: HandPart, pose: HandPose, model: FaceViewModel, addPicture: (Purpose) -> Unit) {
+    val picture = pose.picture
+    if (picture != null) UseAs(part, { model.handToImage(part) }) { model.swapHandPicture(part, it) }
+    if (part == HandPart.HOUR && pose.isArm) LabelledSwitch("Behind the head", state.layout.hourBehindHead, model::setHourBehindHead)
+    OutlinedButton(onClick = { addPicture(Purpose.entries.first { it.hand == part }) }, modifier = Modifier.fillMaxWidth()) {
+        Text(if (picture != null) "Choose another image" else "Use an image")
+    }
+    if (picture == null && state.canSelectHands) OutlinedButton(onClick = { model.startPicking(part) }, modifier = Modifier.fillMaxWidth()) { Text("Select in picture") }
 }
 
 /** The closest downloaded fonts, then the phone's own. */
@@ -927,17 +1043,6 @@ private fun CaptionStyles(element: TextElement, model: FaceViewModel, change: ((
     Swatches(drawn.color) { color -> change { it.copy(color = color) } }
 }
 
-@Composable
-private fun PanelTitle(title: String, details: String, model: FaceViewModel) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(details)
-        }
-        TextButton(onClick = model::deleteSelection) { Text("Delete") }
-    }
-}
-
 /** What an image is on the face: a hand, or with null just an image. */
 @Composable
 private fun UseAs(now: HandPart?, onImage: () -> Unit, onHand: (HandPart) -> Unit) {
@@ -959,34 +1064,29 @@ private fun picturePicker(model: FaceViewModel): (Purpose) -> Unit {
     return { purpose = it; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 }
 
-/** The order of everything on the face, top layer first. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Everything on the face, top layer first. A tap selects, also what lies under something else. */
 @Composable
-private fun LayerSheet(state: FaceState, model: FaceViewModel, onClose: () -> Unit) {
+private fun LayersPage(state: FaceState, model: FaceViewModel) = Column {
     val layout = state.layout
-    // No shade, so the face stays visible while its layers change places.
-    ModalBottomSheet(onDismissRequest = onClose, scrimColor = Color.Transparent) {
-        Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
-            val layers = layout.layers.asReversed()
-            layers.forEachIndexed { i, id ->
-                val hand = HandPart.entries.firstOrNull { it.layer == id }
-                val text = layout.texts.firstOrNull { it.id == id }
-                val meter = layout.meters.firstOrNull { it.id == id }
-                val (label, selection) = when {
-                    hand != null -> hand.label to Selection.Hand(hand)
-                    text != null -> text.label to Selection.Text(id)
-                    meter != null -> "${meter.label} bar" to Selection.Bar(id)
-                    else -> layout.images.first { it.id == id }.label to Selection.Image(id)
-                }
-                LayerRow(label, state.selection == selection, { model.select(selection) }) {
-                    IconButton(onClick = { model.moveLayer(id, up = true) }, enabled = i > 0) { Icon(painterResource(R.drawable.ic_up), "Move $label up") }
-                    IconButton(onClick = { model.moveLayer(id, up = false) }, enabled = i < layers.lastIndex) { Icon(painterResource(R.drawable.ic_down), "Move $label down") }
-                }
-            }
-            LayerRow("Background", false, null) {
-                if (layout.backdrop != null) IconButton(onClick = model::removeBackground) { Icon(painterResource(R.drawable.ic_delete), "Remove background") }
-            }
+    layout.targets.forEach { target -> LayerRow(target.label, false, { model.select(Selection.Target(target.id)) }) { } }
+    val layers = layout.layers.asReversed()
+    layers.forEachIndexed { i, id ->
+        val hand = HandPart.entries.firstOrNull { it.layer == id }
+        val text = layout.texts.firstOrNull { it.id == id }
+        val meter = layout.meters.firstOrNull { it.id == id }
+        val (label, selection) = when {
+            hand != null -> hand.label to Selection.Hand(hand)
+            text != null -> text.label to Selection.Text(id)
+            meter != null -> "${meter.label} bar" to Selection.Bar(id)
+            else -> layout.images.first { it.id == id }.label to Selection.Image(id)
         }
+        LayerRow(label, false, { model.select(selection) }) {
+            IconButton(onClick = { model.moveLayer(id, up = true) }, enabled = i > 0) { Icon(painterResource(R.drawable.ic_up), "Move $label up") }
+            IconButton(onClick = { model.moveLayer(id, up = false) }, enabled = i < layers.lastIndex) { Icon(painterResource(R.drawable.ic_down), "Move $label down") }
+        }
+    }
+    LayerRow("Background", false, null) {
+        if (layout.backdrop != null) IconButton(onClick = model::removeBackground) { Icon(painterResource(R.drawable.ic_delete), "Remove background") }
     }
 }
 
@@ -1010,48 +1110,73 @@ private fun LayerRow(label: String, selected: Boolean, onClick: (() -> Unit)?, a
 }
 
 @Composable
-private fun Nudges(move: (Int, Int) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("←" to (-1 to 0), "→" to (1 to 0), "↑" to (0 to -1), "↓" to (0 to 1)).forEach { (label, by) ->
-            OutlinedButton(onClick = { move(by.first, by.second) }) { Text(label) }
+private fun Nudges(box: dev.faceforge.core.Box, move: (Int, Int) -> Unit) = MoveButtons("x ${box.x}, y ${box.y}\n${box.w} × ${box.h}", move)
+
+/** Moves by one pixel at a time. */
+@Composable
+private fun MoveButtons(place: String, move: (Int, Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(place, Modifier.weight(1f))
+        Arrow("Left", -90f) { move(-1, 0) }
+        Arrow("Right", 90f) { move(1, 0) }
+        Arrow("Up", 0f) { move(0, -1) }
+        Arrow("Down", 180f) { move(0, 1) }
+    }
+}
+
+@Composable
+private fun Arrow(label: String, turn: Float, onClick: () -> Unit) =
+    FilledTonalIconButton(onClick) { Icon(painterResource(R.drawable.ic_up), label, Modifier.rotate(turn)) }
+
+private enum class AddGroup(val label: String) { VALUES("Values"), HANDS("Hands"), IMAGES("Images"), TAPS("Taps") }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddPage(state: FaceState, model: FaceViewModel, group: MutableState<AddGroup>, addPicture: (Purpose) -> Unit) {
+    val layout = state.layout
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        AddGroup.entries.forEachIndexed { i, it ->
+            SegmentedButton(it == group.value, { group.value = it }, SegmentedButtonDefaults.itemShape(i, AddGroup.entries.size), icon = { }) { Text(it.label, maxLines = 1) }
+        }
+    }
+    ChipFlow {
+        when (group.value) {
+            AddGroup.VALUES -> {
+                val present = layout.texts.map { it.kind }.toSet()
+                if (null !in present) AddChip("Digital time") { model.addText(null) }
+                AddChip(ComplicationKind.TEXT.label) { model.addText(ComplicationKind.TEXT) }
+                ComplicationKind.entries.filter { it !in present && it != ComplicationKind.TEXT }.forEach { kind -> AddChip(kind.label) { model.addText(kind) } }
+            }
+            AddGroup.HANDS -> {
+                Purpose.entries.filter { it.hand != null }.forEach { purpose -> AddChip("${purpose.label} image") { addPicture(purpose) } }
+                if (state.canSelectHands && layout.hands?.hour == null) AddChip("Hour hand in picture") { model.startPicking(HandPart.HOUR) }
+                if (state.canSelectHands && layout.hands?.minute == null) AddChip("Minute hand in picture") { model.startPicking(HandPart.MINUTE) }
+                if (layout.hands == null) AddChip("Plain hands", model::addHands)
+                if (layout.hands?.let { it.second == null } == true) AddChip("Plain second hand") { model.setHand(HandPart.SECOND, HandPose(216.0, 180, 2, 36)) }
+            }
+            AddGroup.IMAGES -> Purpose.entries.filter { it.hand == null }.forEach { purpose -> AddChip(purpose.label) { addPicture(purpose) } }
+            AddGroup.TAPS -> {
+                AddChip("Cycle values", model::addCycle)
+                AddChip("Open an app", model::addTarget)
+            }
         }
     }
 }
 
 @Composable
-private fun AddRow(state: FaceState, model: FaceViewModel, addPicture: (Purpose) -> Unit) {
-    val present = state.layout.texts.map { it.kind }.toSet()
-    val (hands, others) = Purpose.entries.partition { it.hand != null }
-    Text("Add tap action", style = MaterialTheme.typography.titleMedium)
-    ChipRow {
-        FilterChip(false, model::addCycle, { Text("Cycle values") })
-        FilterChip(false, model::addTarget, { Text("Open an app") })
-    }
-    Text("Add hand image", style = MaterialTheme.typography.titleMedium)
-    ChipRow { hands.forEach { purpose -> FilterChip(false, { addPicture(purpose) }, { Text(purpose.label) }) } }
-    Text("Add image", style = MaterialTheme.typography.titleMedium)
-    ChipRow { others.forEach { purpose -> FilterChip(false, { addPicture(purpose) }, { Text(purpose.label) }) } }
-    Text("Add", style = MaterialTheme.typography.titleMedium)
-    ChipRow {
-        if (state.canSelectHands && state.layout.hands?.hour == null) FilterChip(false, { model.startPicking(HandPart.HOUR) }, { Text("Select hour hand") })
-        if (state.canSelectHands && state.layout.hands?.minute == null) FilterChip(false, { model.startPicking(HandPart.MINUTE) }, { Text("Select minute hand") })
-        if (state.layout.hands == null) FilterChip(false, model::addHands, { Text("Hands") })
-        if (state.layout.hands?.let { it.second == null } == true) {
-            FilterChip(false, { model.setHand(HandPart.SECOND, HandPose(216.0, 180, 2, 36)) }, { Text("Second hand") })
-        }
-        if (null !in present) FilterChip(false, { model.addText(null) }, { Text("Digital time") })
-        FilterChip(false, { model.addText(ComplicationKind.TEXT) }, { Text(ComplicationKind.TEXT.label) })
-        ComplicationKind.entries.filter { it !in present && it != ComplicationKind.TEXT }.forEach { kind ->
-            FilterChip(false, { model.addText(kind) }, { Text(kind.label) })
-        }
-    }
-}
+private fun AddChip(label: String, onClick: () -> Unit) = AssistChip(onClick, { Text(label) })
 
-/** The values that a tap goes through. The selected one shows on the face, and below is what a tap on it opens. */
+/** Chips on as many lines as they need. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CyclePanel(state: FaceState, target: TouchTarget, model: FaceViewModel) {
-    val steps = state.layout.steps(target)
-    val current = state.layout.current(target, state.shown)
+private fun ChipFlow(content: @Composable () -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+
+/** The values that a tap goes through. The selected one shows on the face. */
+@Composable
+private fun CycleValues(state: FaceState, target: TouchTarget, model: FaceViewModel) {
+    val layout = state.layout
+    val steps = layout.steps(target)
+    val current = layout.current(target, state.shown)
     Column {
         steps.forEachIndexed { i, step ->
             LayerRow("${i + 1}. ${step.label}", step == current, { model.showStep(target.id, step.id) }) {
@@ -1061,30 +1186,33 @@ private fun CyclePanel(state: FaceState, target: TouchTarget, model: FaceViewMod
         }
     }
     if (current?.kind == ComplicationKind.TEXT) current.text?.let { WordsField(it, model) }
-    val layout = state.layout
     val free = (layout.texts.map { it.id } + layout.images.map { it.id }).filter { id -> steps.none { it.id == id } }.mapNotNull(layout::step)
     if (free.isNotEmpty()) {
         Text("Add from face")
-        ChipRow { free.forEach { part -> FilterChip(false, { model.addStep(target.id, part.id) }, { Text(part.label) }) } }
+        ChipRow { free.forEach { part -> AddChip(part.label) { model.addStep(target.id, part.id) } } }
     }
     Text("Add new")
     ChipRow {
-        FilterChip(false, { model.addStep(target.id, ComplicationKind.TEXT) }, { Text(ComplicationKind.TEXT.label) })
+        AddChip(ComplicationKind.TEXT.label) { model.addStep(target.id, ComplicationKind.TEXT) }
         val absent = ComplicationKind.entries.filter { kind -> kind != ComplicationKind.TEXT && layout.texts.none { it.kind == kind } }
-        absent.sortedByDescending { it == ComplicationKind.DATE }.forEach { kind -> FilterChip(false, { model.addStep(target.id, kind) }, { Text(kind.label) }) }
-        if (layout.texts.none { it.kind == null }) FilterChip(false, { model.addStep(target.id, null as ComplicationKind?) }, { Text("Digital time") })
+        absent.sortedByDescending { it == ComplicationKind.DATE }.forEach { kind -> AddChip(kind.label) { model.addStep(target.id, kind) } }
+        if (layout.texts.none { it.kind == null }) AddChip("Digital time") { model.addStep(target.id, null as ComplicationKind?) }
     }
-    if (current != null) {
-        val opens = state.layout.targets.firstOrNull { it.app != null && it.showsWith == current.id }?.app
-        Text("Tapping ${current.label} opens")
-        val apps = remember(current.id) { WatchApp.entries.sortedByDescending { if (it == opens) 2 else if (it.belongsTo(current.kind)) 1 else 0 } }
-        ChipRow {
-            FilterChip(opens == null, { model.openFrom(current.id, null) }, { Text("Nothing") })
-            apps.forEach { app -> FilterChip(opens == app, { model.openFrom(current.id, app) }, { Text(app.label) }) }
-        }
+}
+
+/** What a tap on each value of a cycle opens. */
+@Composable
+private fun CycleOpens(state: FaceState, target: TouchTarget, model: FaceViewModel) {
+    val steps = state.layout.steps(target)
+    val current = state.layout.current(target, state.shown) ?: return
+    ChipRow { steps.forEach { step -> FilterChip(step == current, { model.showStep(target.id, step.id) }, { Text(step.label) }) } }
+    val opens = state.layout.targets.firstOrNull { it.app != null && it.showsWith == current.id }?.app
+    Text("Tapping ${current.label} opens")
+    val apps = remember(current.id) { WatchApp.entries.sortedByDescending { if (it == opens) 2 else if (it.belongsTo(current.kind)) 1 else 0 } }
+    ChipFlow {
+        FilterChip(opens == null, { model.openFrom(current.id, null) }, { Text("Nothing") })
+        apps.forEach { app -> FilterChip(opens == app, { model.openFrom(current.id, app) }, { Text(app.label) }) }
     }
-    LabelledSwitch("Same place", target.samePlace) { model.setSamePlace(target.id, it) }
-    Nudges { dx, dy -> model.updateTarget(target.id) { it.copy(box = it.box.copy(x = it.box.x + dx, y = it.box.y + dy)) } }
 }
 
 /** The user's own words. */
