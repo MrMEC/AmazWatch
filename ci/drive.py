@@ -1085,8 +1085,8 @@ if PART == "edit2":
 if PART == "edit3":
     tap("Values"); tap("Text"); time.sleep(2); sh("shell", "input", "tap", "540", "1725"); time.sleep(4); shot("keyboard"); check("mInputShown=true" in sh("shell", "dumpsys", "input_method").decode("utf8", "replace"), "keyboard is open")
     sh("shell", "input", "text", "abc"); time.sleep(2); shot("typed"); back(); time.sleep(1); shot("keyboard-closed"); tap("Close"); tap("Face"); low(); p = find("Name on the watch"); sh("shell", "input", "tap", "540", str(p[1] + 60)); time.sleep(4); shot("name-keyboard"); back(); time.sleep(1)
-    tap("Add"); tap("Hands"); tap("Hour hand in picture"); time.sleep(4); shot("pick"); touch(150, 170); time.sleep(3); shot("picked"); fixed("pick"); low(); tap("Cancel"); check("Edit face" in texts() and "Hour hand in picture" in texts(), "cancel returns to Add")
-    tap("Plain hands"); time.sleep(3); shot("plain-hands")
+    tap("Add"); tap("Hands"); tap("Hour hand in picture"); time.sleep(4); shot("pick"); check("Select hour hand" in texts(), "the title says what to select"); touch(158, 200); time.sleep(3); shot("picked"); fixed("pick"); low(); tap("Cancel"); check("Edit face" in texts() and "Hour hand in picture" in texts(), "cancel returns to Add")
+    tap("Plain hands"); time.sleep(3); shot("plain-hands"); tap("Position"); shot("plain-position"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("plain-preview"); back()
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")
 if PART in ("stack", "bands", "slant", "dial"):

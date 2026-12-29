@@ -45,7 +45,7 @@ jobs:
           sleep 10
           adb shell wm size 1080x2340; adb shell wm density 540; adb shell settings put system font_scale 1.1 # Mark's Galaxy S26 Ultra
           if [ -f ci/release ]; then
-            curl -fsSL -o prev.apk "https://github.com/$GITHUB_REPOSITORY/releases/download/build-52/AmazWatch.apk"
+            curl -fsSL -o prev.apk "https://github.com/$GITHUB_REPOSITORY/releases/download/build-53/AmazWatch.apk"
             timeout 120 adb install prev.apk
           fi
           timeout 120 adb install -r app.apk
