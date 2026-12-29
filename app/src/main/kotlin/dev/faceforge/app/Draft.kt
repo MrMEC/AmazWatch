@@ -19,6 +19,8 @@ import dev.faceforge.core.Mask
 import dev.faceforge.core.Meter
 import dev.faceforge.core.MeterShape
 import dev.faceforge.core.RgbaImage
+import dev.faceforge.core.Shape
+import dev.faceforge.core.ShapeKind
 import dev.faceforge.core.TextCurve
 import dev.faceforge.core.TextElement
 import dev.faceforge.core.TouchTarget
@@ -62,7 +64,7 @@ private fun JSONObject.kind() = if (isNull("kind")) null else ComplicationKind.v
 private fun WatchfaceLayout.toJson(): JSONObject = JSONObject()
     .put("name", name).put("alwaysOn", alwaysOnDisplay).put("hourBehindHead", hourBehindHead)
     .put("flipByTime", flipByTime).put("flipBackground", flipBackground)
-    .put("images", JSONArray(images.map { JSONObject().put("id", it.id).put("box", it.box.toJson()).put("clip", it.clip.toJson()).put("showsWith", it.showsWith) }))
+    .put("images", JSONArray(images.map { JSONObject().put("id", it.id).put("box", it.box.toJson()).put("clip", if (it.shape == null) it.clip.toJson() else null).put("shape", it.shape?.toJson()).put("showsWith", it.showsWith) }))
     .put("backdrop", backdrop?.let { JSONObject().put("frames", frames(it.frames)).put("fps", it.fps).put("isSource", it.isSource) })
     .put("order", JSONArray(order))
     .put("targets", JSONArray(targets.map { JSONObject().put("id", it.id).put("box", it.box.toJson()).put("app", it.app?.name).put("cycle", JSONArray(it.cycle)).put("samePlace", it.samePlace).put("showsWith", it.showsWith) }))
@@ -79,11 +81,26 @@ private fun layout(json: JSONObject) = WatchfaceLayout(
     },
     json.getJSONArray("meters").all { meter(getJSONObject(it)) }, json.getBoolean("alwaysOn"),
     // Drafts from before build 26 have none of these.
-    json.optJSONArray("images")?.all { getJSONObject(it).let { i -> ImageLayer(i.getString("id"), box(i.getJSONArray("box")), clip(i.getJSONObject("clip")), i.optString("showsWith").ifEmpty { null }) } }.orEmpty(),
+    json.optJSONArray("images")?.all { image(getJSONObject(it)) }.orEmpty(),
     json.optJSONObject("backdrop")?.let { Backdrop(frames(it.getJSONArray("frames")), it.getInt("fps"), it.getBoolean("isSource")) },
     json.optJSONArray("order")?.all { getString(it) }.orEmpty(),
     json.optBoolean("hourBehindHead", true), json.optBoolean("flipByTime"), json.optBoolean("flipBackground"),
     json.optJSONArray("targets")?.all { target(getJSONObject(it)) }.orEmpty(),
+)
+
+private fun image(json: JSONObject): ImageLayer {
+    val id = json.getString("id"); val box = box(json.getJSONArray("box")); val showsWith = json.optString("showsWith").ifEmpty { null }
+    val shape = json.optJSONObject("shape")?.let(::shape) ?: return ImageLayer(id, box, clip(json.getJSONObject("clip")), showsWith)
+    return ImageLayer.of(id, shape, box.centerX, box.centerY, showsWith)
+}
+
+private fun Shape.toJson() = JSONObject()
+    .put("kind", kind.name).put("color", color).put("width", width).put("height", height).put("outline", outline)
+    .put("opacity", opacity.toDouble()).put("rounding", rounding.toDouble()).put("turn", turn)
+
+private fun shape(json: JSONObject) = Shape(
+    ShapeKind.valueOf(json.getString("kind")), json.getInt("color"), json.getInt("width"), json.getInt("height"),
+    if (json.has("outline")) json.getInt("outline") else null, json.getDouble("opacity").toFloat(), json.getDouble("rounding").toFloat(), json.getInt("turn"),
 )
 
 private fun target(json: JSONObject) = TouchTarget(

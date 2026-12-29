@@ -1051,7 +1051,7 @@ if PART == "degrees":
     back(); time.sleep(1); top_of_page(); touch(343, 301); tap("°C"); check(chosen() == {"°F": False, "°C": True}, "Celsius can be chosen"); time.sleep(2); shot("celsius-editor")
     tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("celsius"); back(); back(); check("Save changes?" in texts(), "asks to save"); tap("Save"); check(wait("Edit My face", 90), "saved")
     tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); touch(343, 301); check(chosen() == {"°F": False, "°C": True}, "the unit is kept")
-if PART in ("edit", "edit2", "edit3"):
+if PART in ("edit", "edit2", "edit3", "shapes", "shapes2"):
     from PIL import Image, ImageChops; import io
     files = art(); panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
@@ -1087,6 +1087,21 @@ if PART == "edit3":
     sh("shell", "input", "text", "abc"); time.sleep(2); shot("typed"); back(); time.sleep(1); shot("keyboard-closed"); tap("Close"); tap("Face"); low(); p = find("Name on the watch"); sh("shell", "input", "tap", "540", str(p[1] + 60)); time.sleep(4); shot("name-keyboard"); back(); time.sleep(1)
     tap("Add"); tap("Hands"); tap("Hour hand in picture"); time.sleep(4); shot("pick"); check("Select hour hand" in texts(), "the title says what to select"); touch(158, 200); time.sleep(3); shot("picked"); fixed("pick"); low(); tap("Cancel"); check("Edit face" in texts() and "Hour hand in picture" in texts(), "cancel returns to Add")
     tap("Plain hands"); time.sleep(3); shot("plain-hands"); tap("Position"); shot("plain-position"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("plain-preview"); back()
+if PART == "shapes":
+    tap("Shapes"); shot("add-shapes"); tap("Rectangle"); time.sleep(3); shot("rectangle"); check("Rectangle 1" in texts() and "Filled" in texts(), "a shape opens its style")
+    tap("Custom color"); time.sleep(1); shot("custom-color"); sh("shell", "input", "tap", "300", str(find("Hue")[1] + 100)); time.sleep(1); shot("custom-hue"); tap("Use color"); time.sleep(2); shot("custom-used")
+    tap("Filled"); time.sleep(2); shot("outline"); check(any(t.startswith("Outline 6") for t in texts()), "a shape can be an outline"); tap("Filled"); low(); shot("style-end")
+    tap("Position"); shot("position"); low(); shot("position-end"); tap("Send to back"); time.sleep(2); shot("behind")
+    sh("shell", "input", "swipe", "15", "1600", "15", "2200", "200"); time.sleep(1); size = [t for t in texts() if "Width" in t or "Height" in t]
+    sh("shell", "input", "swipe", *place(312, 283), *place(372, 323), "900"); time.sleep(2); shot("resized"); new = [t for t in texts() if "Width" in t or "Height" in t]; say(size, new); check(size != new, "dragging the corner resizes")
+    tap("Close"); tap("Layers"); low(); low(); shot("layers")
+if PART == "shapes2":
+    for k in ("Circle", "Line", "Triangle", "Diamond", "Hexagon", "Star"):
+        tap("Shapes"); tap(k); time.sleep(2); shot(k.lower()); sh("shell", "input", "swipe", *place(233, 233), *place({"Circle": 120, "Line": 233, "Triangle": 340, "Diamond": 120, "Hexagon": 340, "Star": 233}[k], {"Circle": 120, "Line": 70, "Triangle": 120, "Diamond": 340, "Hexagon": 340, "Star": 390}[k]), "900"); time.sleep(2); tap("Close")
+    shot("all"); touch(233, 72); check("Line 2" in texts(), "a thin line can be tapped"); tap("Position"); low(); y = find("Turned 0°")[1] + 100; sh("shell", "input", "tap", "300", str(y)); time.sleep(2); shot("turned"); tap("Close")
+    tap("Build"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install"); check("Edit" in texts(), "the face page has an edit link"); names, script = package("shapes"); check(all(f"assets/image{i}.png" in names for i in range(1, 7)), "all shapes are on the watch")
+    top_of_page(); tap("Edit"); check(wait("Edit face", 30), "edit returns to the editor"); time.sleep(8); shot("edited")
+    sh("shell", "am", "force-stop", P); start(); tap("My Faces"); time.sleep(3); shot("my-faces"); tap("My face"); check(wait("Install over Bluetooth", 60), "saved face opens"); time.sleep(3); shot("saved"); tap("Edit"); check(wait("Edit face", 60), "a saved face opens in the editor"); time.sleep(4); shot("saved-edit"); touch(120, 120); check("Circle 1" in texts() and "Filled" in texts(), "a shape stays a shape after saving"); shot("saved-shape")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")
 if PART in ("stack", "bands", "slant", "dial"):

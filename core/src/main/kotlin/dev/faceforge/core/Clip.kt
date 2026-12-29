@@ -9,9 +9,18 @@ class Clip(val original: List<RgbaImage>, val fps: Int = 0, val cutOut: Boolean 
     fun withCutOut(on: Boolean) = if (on == cutOut) this else Clip(original, fps, on)
 }
 
-/** A picture placed on the face. */
-data class ImageLayer(val id: String, val box: Box, val clip: Clip, /** As for a [TouchTarget]. */ val showsWith: String? = null) {
-    val label: String get() = (if (clip.moves) "GIF " else "Image ") + id.removePrefix("image")
+/** A picture placed on the face, or a [shape] drawn there. */
+data class ImageLayer(val id: String, val box: Box, val clip: Clip, /** As for a [TouchTarget]. */ val showsWith: String? = null, val shape: Shape? = null) {
+    val label: String get() = (shape?.kind?.label ?: if (clip.moves) "GIF" else "Image") + " " + id.removePrefix("image")
+
+    /** With another shape around the same point, or around a new one. */
+    fun with(shape: Shape, centerX: Int = box.centerX, centerY: Int = box.centerY) =
+        if (shape == this.shape) copy(box = shape.boxAt(centerX, centerY)) else copy(box = shape.boxAt(centerX, centerY), clip = Clip(listOf(shape.render())), shape = shape)
+
+    companion object {
+        fun of(id: String, shape: Shape, centerX: Int, centerY: Int, showsWith: String? = null) =
+            ImageLayer(id, shape.boxAt(centerX, centerY), Clip(listOf(shape.render())), showsWith, shape)
+    }
 }
 
 /** A picture used as a hand. */

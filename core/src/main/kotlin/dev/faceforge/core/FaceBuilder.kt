@@ -104,7 +104,7 @@ class FaceBuilder(private val spec: DeviceSpec, private val glyphs: GlyphRendere
         val order = layout.layers
         val hour = hands.hour ?: return none
         if (!layout.hourBehindHead || !hour.isArm || (hour.picture == null && !lift)) return none
-        for (layer in layout.images.filter { order.indexOf(it.id) < order.indexOf(WatchfaceLayout.HOUR) }.sortedByDescending { order.indexOf(it.id) }) {
+        for (layer in layout.images.filter { it.shape == null && order.indexOf(it.id) < order.indexOf(WatchfaceLayout.HOUR) }.sortedByDescending { order.indexOf(it.id) }) {
             val known = layerHeads.firstOrNull { it.layer == layer && it.cx == hands.centerX && it.cy == hands.centerY }
                 ?: LayerHead(layer, hands.centerX, hands.centerY, headOf(layer, hands.centerX, hands.centerY)).also { layerHeads = layerHeads.takeLast(3) + it }
             if (known.motion != null) return known.motion to true
