@@ -9,11 +9,13 @@ PASS tutorial text is gone
 gallery ['Gallery', 'Open source (69)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
 tapped Create
 tapped Choose image or GIF
-picker ['Photo taken on Dec 29, 2026, 2:39:40\u202fAM', 'Photo taken on Dec 25, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 24, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 23, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 22, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 21, 2026, 12:00:00\u202fPM']
+picker ['Photo taken on Dec 29, 2026, 2:48:09\u202fAM', 'Photo taken on Dec 25, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 24, 2026, 12:00:00\u202fPM', 'Photo taken on Dec 23, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 22, 2026, 12:00:00\u202fPM', 'GIF taken on Dec 21, 2026, 12:00:00\u202fPM']
 PASS opens in crop
 crop ['Drag, pinch or twist', 'Rotate when pinching', 'Detect parts', 'Reset', 'Choose another', 'Back', 'Fit to circle', 'Menu']
 tapped Detect parts
 PASS editor opens
+tapped Add
+tapped Face
 face ['Face', 'Add', 'Layers', 'Font for whole face', 'As in picture', 'Chakra Petch Bold', 'Bai Jamjuree Bold', 'Leading zero', 'Always-on display', 'My face', 'Name on the watch', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
 face-scrolled ['Face', 'Add', 'Layers', 'Font for whole face', 'As in picture', 'Chakra Petch Bold', 'Bai Jamjuree Bold', 'Leading zero', 'Always-on display', 'My face', 'Name on the watch', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
 PASS the face stays while scrolling: face
@@ -21,5 +23,37 @@ tapped Add
 add-values ['Face', 'Add', 'Layers', 'Hands', 'Images', 'Taps', 'Values', 'Text', 'Calories', "Today's high", "Today's low", 'Hours', 'Minutes', 'Day of month', 'Date', 'AM or PM', 'Seconds', 'Week number', 'Kilometers', 'Miles', 'Sunrise', 'Sunset', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
 add-scrolled ['Face', 'Add', 'Layers', 'Text', 'Calories', "Today's high", "Today's low", 'Hours', 'Minutes', 'Day of month', 'Date', 'AM or PM', 'Seconds', 'Week number', 'Kilometers', 'Miles', 'Sunrise', 'Sunset', 'Second time zone', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
 PASS the face stays while scrolling: add
-missing ['Face', 'Add', 'Layers', 'Text', 'Calories', "Today's high", "Today's low", 'Hours', 'Minutes', 'Day of month', 'Date', 'AM or PM', 'Seconds', 'Week number', 'Kilometers', 'Miles', 'Sunrise', 'Sunset', 'Second time zone', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
-FAIL: not found Hands ['Face', 'Add', 'Layers', 'Text', 'Calories', "Today's high", "Today's low", 'Hours', 'Minutes', 'Day of month', 'Date', 'AM or PM', 'Seconds', 'Week number', 'Kilometers', 'Miles', 'Sunrise', 'Sunset', 'Second time zone', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+tapped Hands
+add-hands ['Face', 'Add', 'Layers', 'Values', 'Images', 'Taps', 'Hands', 'Hour hand image', 'Minute hand image', 'Second hand image', 'Hour hand in picture', 'Minute hand in picture', 'Plain hands', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+tapped Images
+add-images ['Face', 'Add', 'Layers', 'Values', 'Hands', 'Taps', 'Images', 'Image or GIF', 'Background', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+tapped Taps
+add-taps ['Face', 'Add', 'Layers', 'Values', 'Hands', 'Images', 'Taps', 'Cycle values', 'Open an app', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+tapped Layers
+layers ['Face', 'Add', 'Layers', 'Move Heart rate up', 'Move Heart rate down', 'Heart rate', 'Move Steps up', 'Move Steps down', 'Steps', 'Move Temperature up', 'Move Temperature down', 'Temperature', 'Move Battery up', 'Move Battery down', 'Battery', 'Move Month up', 'Move Month down', 'Month', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+layers-scrolled ['Face', 'Add', 'Layers', 'Move Battery up', 'Move Battery down', 'Battery', 'Move Month up', 'Move Month down', 'Month', 'Move Weekday up', 'Move Weekday down', 'Weekday', 'Move Digital time up', 'Move Digital time down', 'Digital time', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+PASS the face stays while scrolling: layers
+time-style ['Close', 'Digital time', 'Delete', 'Style', 'Options', 'Position', 'Chakra Petch Bold', 'Bai Jamjuree Bold', 'Rajdhani Bold', 'Match color and font', 'Use font for whole face', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+time-style-scrolled ['Close', 'Digital time', 'Delete', 'Style', 'Options', 'Position', 'Chakra Petch Bold', 'Bai Jamjuree Bold', 'Rajdhani Bold', 'Match color and font', 'Use font for whole face', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+PASS the face stays while scrolling: time-style
+tapped Options
+time-options ['Close', 'Digital time', 'Delete', 'Style', 'Options', 'Position', 'Leading zero', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+tapped Position
+time-position ['Close', 'Digital time', 'Delete', 'Style', 'Options', 'Position', 'Left', 'Center', 'Right', 'x 106, y 165&#10;279 × 83', 'Left', 'Right', 'Up', 'Down', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+tapped Right
+tapped Down
+PASS arrows move the part
+other-part ['Close', 'Temperature', 'Delete', 'Style', 'Options', 'Position', 'Left', 'Center', 'Right', 'x 332, y 293&#10;35 × 16', 'Left', 'Right', 'Up', 'Down', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+PASS the tab stays for the next part
+tapped Options
+temperature-options ['Close', 'Temperature', 'Delete', 'Style', 'Options', 'Position', '°F', '°C', 'Show unit letter', 'Label', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+PASS back closes the panel, not the editor
+tapped Add
+tapped Values
+tapped Text
+text-new ['Close', 'Text', 'Delete', 'Options', 'Style', 'Position', 'Text', 'Text', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+keyboard ['Close', 'Text', 'Delete', 'Options', 'Style', 'Position', 'Text', 'Text', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+keyboard-closed ['Face', 'Add', 'Layers', 'Hands', 'Images', 'Taps', 'Values', 'Text', 'Calories', "Today's high", "Today's low", 'Hours', 'Minutes', 'Day of month', 'Date', 'AM or PM', 'Seconds', 'Week number', 'Kilometers', 'Miles', 'Sunrise', 'Sunset', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+PASS no crash logged
+PASS app never froze
+ALL PASSED
