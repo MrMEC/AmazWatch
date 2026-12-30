@@ -1107,7 +1107,7 @@ if PART == "sliders":
     sh("shell", "input", "swipe", "46", str(y), "500", str(y), "500"); time.sleep(2); shot("dragged"); t = texts(); check("Rectangle 1" in t and any(x.startswith("Rounded corners") and x != "Rounded corners 0%" for x in t), "a drag from the start moves the slider")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")
-if PART in ("stack", "bands", "slant", "dial"):
+if PART in ("stack", "bands", "slant", "dial", "chrono"):
     sys.path.insert(0, "ci"); import faces
     faces.FACES[PART]("stand.png"); subprocess.run(["cp", "stand.png", "shots/original.png"]); sh("push", "stand.png", "/sdcard/Pictures/face.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
@@ -1116,19 +1116,17 @@ if PART in ("stack", "bands", "slant", "dial"):
         "stack": (("Hours", "Minutes", "AM or PM", "Seconds", "Steps", "Calories", "Heart rate", "Temperature"), (233, 180)),
         "bands": (("Digital time", "Weekday", "Day of month", "Month", "Seconds", "Steps", "Battery", "Heart rate", "Temperature", "Today's high", "AM or PM"), (322, 105)),
         "slant": (("Hours", "Minutes", "Seconds", "Day of month", "Month", "Steps", "Calories", "Heart rate"), (297, 160)),
+        "chrono": (("Digital time", "Seconds", "Weekday", "Day of month", "Hour hand", "Minute hand", "Second hand", "Opens Heart rate", "Opens Workout"), (233, 325)),
         "dial": (("Hour hand", "Minute hand", "Day of month", "Steps", "Battery", "Heart rate"), (114, 109))}[PART]
     tap("Layers"); time.sleep(1); t = " ".join(texts()); shot("layers")
     for _ in range(4): sh("shell", "input", "swipe", "300", "2000", "300", "1300", "400"); time.sleep(1); t += " ".join(texts())
     t = t.replace("&apos;", "'").replace("&#39;", "'"); shot("layers-end")
     for part in parts: say("PASS" if part in t else "FAIL", part, "was found")
-    back(); time.sleep(1); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("preview"); back()
-    head = [x for x in re.findall(r"<node[^>]*>", dump()) if "drag to move" in x][0]; top = int(re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', head).group(1)) + 40
-    sh("shell", "input", "tap", str(int(54 + spot[0] * 972 / 466)), str(int(top + spot[1] * 972 / 466))); time.sleep(2); shot("selected")
-    sh("shell", "input", "swipe", "15", "1700", "15", "1100", "400"); time.sleep(2); shot("options"); tap("\u2192")
-    to_build(); shot("install"); names, script = package(PART)
-    # Fetching the face put it into My Faces.
-    time.sleep(10); sh("shell", "am", "force-stop", P); start(); tap("My Faces"); check(wait("Edit My face", 60), "it is in My Faces"); tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); shot("reopened")
-    tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("reopened-preview")
+    tap("Face"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("preview"); back(); wait("Edit face")
+    sh("shell", "input", "tap", str(int(44 + spot[0] * 992 / 466)), str(int(332 + spot[1] * 992 / 466))); time.sleep(2); shot("selected"); tap("Close")
+    if PART == "chrono": sh("shell", "input", "tap", str(int(44 + 345 * 992 / 466)), str(int(332 + 233 * 992 / 466))); time.sleep(2); shot("heart"); tap("Close")
+    tap("Build"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install"); names, script = package(PART)
+    time.sleep(10); sh("shell", "am", "force-stop", P); start(); tap("My Faces"); time.sleep(3); tap("My face"); check(wait("Install over Bluetooth", 60), "saved face opens"); time.sleep(3); tap("Edit"); check(wait("Edit face", 60), "opens again"); time.sleep(4); shot("reopened")
 if PART == "reads":
     sys.path.insert(0, "ci"); import faces
     FACES = {k: v for k, v in faces.FACES.items() if k.startswith("chrono")}

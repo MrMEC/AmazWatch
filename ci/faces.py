@@ -82,9 +82,9 @@ def chrono(path, second=True, cut=0):
         a = math.radians(i * 3); major = i % 10 == 0; r0, r1 = (206, 223)
         f.d.line([C + r1 * K * math.sin(a), C - r1 * K * math.cos(a), C + r0 * K * math.sin(a), C - r0 * K * math.cos(a)], fill=white if major else (95, 95, 95), width=(4 if major else 2) * K)
     for x, y in ((122, 232), (345, 232), (233, 343)): f.d.ellipse([(x - 60) * K, (y - 60) * K, (x + 60) * K, (y + 60) * K], fill=(26, 26, 26))
-    f.text("10:09:30", 233, 161, 29, white, "sans"); f.text("TUE", 233, 335, 18, red, "sansr"); f.text("19", 233, 376, 36, white, "sans")
+    f.text("10:09:30", 233, 130, 29, white, "sans"); f.text("TUE", 233, 335, 18, red, "sansr"); f.text("19", 233, 376, 36, white, "sans")
     f.icon("run", 122, 232, 64, (160, 240, 20))
-    d = f.d; h = [(345 + 40 * 16 * math.sin(t / 50) ** 3 / 16, 230 - 36 * (13 * math.cos(t / 50) - 5 * math.cos(t / 25) - 2 * math.cos(3 * t / 50) - math.cos(4 * t / 50)) / 15) for t in range(10, 270)]
+    d = f.d; h = [(345 + 40 * 16 * math.sin(t / 50) ** 3 / 16, 230 - 36 * (13 * math.cos(t / 50) - 5 * math.cos(t / 25) - 2 * math.cos(3 * t / 50) - math.cos(4 * t / 50)) / 15) for t in [*range(0, 95), *range(130, 315)]]
     for x, y in h: d.ellipse([(x - 4) * K, (y - 4) * K, (x + 4) * K, (y + 4) * K], fill=(235, 65, 40))
     def hand(turn, start, end, w):
         im = Image.new("RGBA", (S, S)); d = ImageDraw.Draw(im); d.rectangle([C - 3 * K, C - start * K, C + 3 * K, C], fill=white); d.rounded_rectangle([C - w * K, C - end * K, C + w * K, C - start * K], w * K, fill=white)
