@@ -171,7 +171,7 @@ if PART == "share":
 def start(): sh("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity"); wait("My Faces"); time.sleep(4)
 def edited(expect):
     """Waits until the editor has settled."""
-    check(wait("Edit parts", 90), expect)
+    check(wait("Edit face", 90), expect)
     for _ in range(90):
         if not {"Detecting parts", "Matching fonts"} & set(texts()): break
         time.sleep(1)
@@ -1051,6 +1051,60 @@ if PART == "degrees":
     back(); time.sleep(1); top_of_page(); touch(343, 301); tap("°C"); check(chosen() == {"°F": False, "°C": True}, "Celsius can be chosen"); time.sleep(2); shot("celsius-editor")
     tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("celsius"); back(); back(); check("Save changes?" in texts(), "asks to save"); tap("Save"); check(wait("Edit My face", 90), "saved")
     tap("Edit My face"); check(wait("Edit parts", 60), "opens again"); time.sleep(4); touch(343, 301); check(chosen() == {"°F": False, "°C": True}, "the unit is kept")
+if PART in ("edit", "edit2", "edit3", "shapes", "shapes2", "sliders"):
+    from PIL import Image, ImageChops; import io
+    files = art(); panel_face("panel.png"); sh("push", "panel.png", "/sdcard/Pictures/face.png")
+    sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
+    def place(x, y): return str(int(44 + x * 992 / 466)), str(int(332 + y * 992 / 466))
+    def touch(x, y): sh("shell", "input", "tap", *place(x, y)); time.sleep(2)
+    def face(): return Image.open(io.BytesIO(sh("exec-out", "screencap", "-p"))).convert("RGB").crop((44, 332, 1036, 1324))
+    def low(): sh("shell", "input", "swipe", "15", "2150", "15", "1600", "400"); time.sleep(2)
+    def fixed(tag):
+        a = face(); low(); shot(tag + "-scrolled"); check(ImageChops.difference(a, face()).getbbox() is None, "the face stays while scrolling: " + tag); sh("shell", "input", "swipe", "15", "1600", "15", "2200", "200"); time.sleep(2)
+    sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose(["face.png"] + files, "face.png"); check(wait("Detect parts"), "opens in crop"); time.sleep(1); shot("crop"); tap("Detect parts"); edited("editor opens"); tap("Add")
+if PART == "edit":
+    tap("Face"); shot("face"); fixed("face"); tap("Add"); shot("add-values"); fixed("add"); tap("Hands"); shot("add-hands"); tap("Images"); shot("add-images"); tap("Taps"); shot("add-taps")
+    tap("Layers"); shot("layers"); fixed("layers")
+    touch(233, 230); shot("time-style"); fixed("time-style"); tap("Options"); shot("time-options"); tap("Position"); shot("time-position")
+    before = [t for t in texts() if t.startswith("x ")]; tap("Right"); tap("Down"); check(before != [t for t in texts() if t.startswith("x ")], "arrows move the part")
+    touch(343, 301); shot("other-part"); check("Position" in texts() and "Left" in texts(), "the tab stays for the next part"); tap("Options"); shot("temperature-options")
+    back(); check("Layers" in texts() and "Close" not in texts(), "back closes the panel, not the editor")
+    tap("Add"); tap("Values"); tap("Text"); time.sleep(2); shot("text-new"); field = find("Good day!") or find("Text"); sh("shell", "input", "tap", "540", "1600"); time.sleep(3); shot("keyboard"); back(); time.sleep(1); shot("keyboard-closed")
+    if "Close" in texts(): tap("Close")
+if PART == "edit2":
+    tap("Taps"); tap("Cycle values"); time.sleep(2); shot("cycle-values"); fixed("cycle"); tap("Opens"); shot("cycle-opens"); tap("Position"); shot("cycle-position"); tap("Close")
+    tap("Taps"); tap("Open an app"); time.sleep(2); shot("app-opens"); tap("Delete"); check("Close" not in texts(), "delete closes the panel")
+    tap("Hands"); tap("Plain hands"); time.sleep(3); shot("hands-added"); tap("Close") if "Close" in texts() else None
+    tap("Layers"); tap("Minute hand"); time.sleep(1); shot("hand-style"); tap("Options"); shot("hand-options"); tap("Position"); shot("hand-position"); tap("Close")
+    tap("Add"); tap("Images"); tap("Image or GIF"); choose(["face.png"] + files, "ball.gif"); shot("image-options"); tap("Position"); shot("image-position"); tap("Close")
+    tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("preview"); back()
+    tap("Menu"); shot("menu"); back()
+    sh("shell", "cmd", "uimode", "night", "yes"); time.sleep(3); tap("Face"); shot("dark"); touch(233, 230); shot("dark-part"); tap("Close") if "Close" in texts() else None; sh("shell", "cmd", "uimode", "night", "no"); time.sleep(3)
+    tap("Build"); check(wait("Install over Bluetooth", 90), "watch face builds"); shot("install"); back(); check(wait("Edit face", 30), "back to the editor"); time.sleep(2); shot("returned")
+    back(); check("Save changes?" in texts(), "leaving still asks to save"); shot("save")
+if PART == "edit3":
+    tap("Values"); tap("Text"); time.sleep(2); sh("shell", "input", "tap", "540", "1725"); time.sleep(4); shot("keyboard"); check("mInputShown=true" in sh("shell", "dumpsys", "input_method").decode("utf8", "replace"), "keyboard is open")
+    sh("shell", "input", "text", "abc"); time.sleep(2); shot("typed"); back(); time.sleep(1); shot("keyboard-closed"); tap("Close"); tap("Face"); low(); p = find("Name on the watch"); sh("shell", "input", "tap", "540", str(p[1] + 60)); time.sleep(4); shot("name-keyboard"); back(); time.sleep(1)
+    tap("Add"); tap("Hands"); tap("Hour hand in picture"); time.sleep(4); shot("pick"); check("Select hour hand" in texts(), "the title says what to select"); touch(158, 200); time.sleep(3); shot("picked"); fixed("pick"); low(); tap("Cancel"); check("Edit face" in texts() and "Hour hand in picture" in texts(), "cancel returns to Add")
+    tap("Plain hands"); time.sleep(3); shot("plain-hands"); tap("Position"); shot("plain-position"); tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(2); shot("plain-preview"); back()
+if PART == "shapes":
+    tap("Shapes"); shot("add-shapes"); tap("Rectangle"); time.sleep(3); shot("rectangle"); check("Rectangle 1" in texts() and "Filled" in texts(), "a shape opens its style")
+    tap("Custom color"); time.sleep(1); shot("custom-color"); sh("shell", "input", "tap", "300", str(find("Hue")[1] + 100)); time.sleep(1); shot("custom-hue"); tap("Use color"); time.sleep(2); shot("custom-used")
+    tap("Filled"); time.sleep(2); shot("outline"); check(any(t.startswith("Outline 6") for t in texts()), "a shape can be an outline"); tap("Filled"); low(); shot("style-end")
+    tap("Position"); shot("position"); low(); shot("position-end"); tap("Send to back"); time.sleep(2); shot("behind")
+    sh("shell", "input", "swipe", "15", "1600", "15", "2200", "200"); time.sleep(1); size = [t for t in texts() if "Width" in t or "Height" in t]
+    sh("shell", "input", "swipe", *place(312, 283), *place(372, 323), "900"); time.sleep(2); shot("resized"); new = [t for t in texts() if "Width" in t or "Height" in t]; say(size, new); check(size != new, "dragging the corner resizes")
+    tap("Close"); tap("Layers"); low(); low(); shot("layers")
+if PART == "shapes2":
+    for k in ("Circle", "Line", "Triangle", "Diamond", "Hexagon", "Star"):
+        tap("Shapes"); tap(k); time.sleep(2); shot(k.lower()); sh("shell", "input", "swipe", *place(233, 233), *place({"Circle": 120, "Line": 233, "Triangle": 340, "Diamond": 120, "Hexagon": 340, "Star": 233}[k], {"Circle": 120, "Line": 70, "Triangle": 120, "Diamond": 340, "Hexagon": 340, "Star": 390}[k]), "900"); time.sleep(2); tap("Close")
+    shot("all"); touch(233, 72); check("Line 2" in texts(), "a thin line can be tapped"); tap("Position"); low(); y = find("Turned 0°")[1] + 100; sh("shell", "input", "tap", "300", str(y)); time.sleep(2); shot("turned"); tap("Close")
+    tap("Build"); check(wait("Install over Bluetooth", 90), "watch face builds"); time.sleep(1); shot("install"); check("Edit" in texts(), "the face page has an edit link"); names, script = package("shapes"); check(all(f"assets/image{i}.png" in names for i in range(1, 7)), "all shapes are on the watch")
+    top_of_page(); tap("Edit"); check(wait("Edit face", 30), "edit returns to the editor"); time.sleep(8); shot("edited")
+    sh("shell", "am", "force-stop", P); start(); tap("My Faces"); time.sleep(3); shot("my-faces"); tap("My face"); check(wait("Install over Bluetooth", 60), "saved face opens"); time.sleep(3); shot("saved"); tap("Edit"); check(wait("Edit face", 60), "a saved face opens in the editor"); time.sleep(4); shot("saved-edit"); touch(120, 120); check("Circle 1" in texts() and "Filled" in texts(), "a shape stays a shape after saving"); shot("saved-shape")
+if PART == "sliders":
+    tap("Shapes"); tap("Rectangle"); time.sleep(3); low(); shot("before"); y = find("Rounded corners 0%")[1] + 100
+    sh("shell", "input", "swipe", "46", str(y), "500", str(y), "500"); time.sleep(2); shot("dragged"); t = texts(); check("Rectangle 1" in t and any(x.startswith("Rounded corners") and x != "Rounded corners 0%" for x in t), "a drag from the start moves the slider")
 crash = sh("logcat", "-d", "-b", "crash").decode("utf8", "replace")
 check(P not in crash, "no crash logged"); check("ANR in " + P not in sh("logcat", "-d").decode("utf8", "replace"), "app never froze"); say("ALL PASSED")
 if PART in ("stack", "bands", "slant", "dial"):
@@ -1077,9 +1131,10 @@ if PART in ("stack", "bands", "slant", "dial"):
     tap("Preview"); check(wait("Fast forward", 60), "preview opens"); time.sleep(3); shot("reopened-preview")
 if PART == "reads":
     sys.path.insert(0, "ci"); import faces
-    for name, draw in faces.FACES.items():
+    FACES = {k: v for k, v in faces.FACES.items() if k.startswith("chrono")}
+    for name, draw in FACES.items():
         draw("stand.png"); subprocess.run(["cp", "stand.png", f"shots/{name}-original.png"]); sh("push", "stand.png", f"/sdcard/Pictures/{name}.png")
     sh("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); time.sleep(3)
-    for name in faces.FACES:
-        sh("logcat", "-c"); sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose([f + ".png" for f in reversed(faces.FACES)], name + ".png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); edited("editor opens"); shot(name)
+    for name in FACES:
+        sh("logcat", "-c"); sh("shell", "am", "force-stop", P); start(); tap("Create"); tap("Choose image or GIF"); choose([f + ".png" for f in reversed(FACES)], name + ".png"); check(wait("Detect parts"), "opens in crop"); tap("Detect parts"); edited("editor opens"); shot(name)
         open(f"shots/{name}-read.txt", "wb").write(sh("logcat", "-d", "-v", "raw", "-s", "AmazWatch"))

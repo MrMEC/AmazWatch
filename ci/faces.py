@@ -7,7 +7,7 @@ def get(url, to):
         if os.path.exists(to): return to
         subprocess.run(["curl", "-fsSL", "-o", to, url])
 G = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
-FONTS = {"barlow": G + "barlow/Barlow-SemiBold.ttf", "narrow": G + "barlowcondensed/BarlowCondensed-Bold.ttf", "wide": G + "michroma/Michroma-Regular.ttf"}
+FONTS = {"barlow": G + "barlow/Barlow-SemiBold.ttf", "narrow": G + "barlowcondensed/BarlowCondensed-Bold.ttf", "wide": G + "michroma/Michroma-Regular.ttf", "sans": "https://raw.githubusercontent.com/rsms/inter/v3.19/docs/font-files/Inter-Medium.otf", "sansr": "https://raw.githubusercontent.com/rsms/inter/v3.19/docs/font-files/Inter-Medium.otf"}
 class Face:
     def __init__(self, back):
         self.im = Image.new("RGB", (S, S), "black"); self.d = ImageDraw.Draw(self.im); self.d.ellipse([0, 0, S - 1, S - 1], fill=back)
@@ -75,6 +75,23 @@ def dial(path):
         im = Image.new("RGBA", (S, S)); d = ImageDraw.Draw(im); d.rounded_rectangle([C - 3 * K, C - start * K, C + 3 * K, C], 2, fill=white); d.rounded_rectangle([C - w * K, C - end * K, C + w * K, C - start * K], w * K, fill=white); d.rounded_rectangle([C - (w - 4) * K, C - (end - 4) * K, C + (w - 4) * K, C - (start + 4) * K], (w - 4) * K, fill=(6, 6, 7))
         im = im.rotate(-turn, Image.BICUBIC); f.im.paste(im, (0, 0), im)
     hand(304, 30, 126, 9); hand(51.5, 30, 214, 9); f.d.ellipse([C - 7 * K, C - 7 * K, C + 7 * K, C + 7 * K], fill=(240, 40, 40)); f.save(path)
-FACES = {"stack": stack, "bands": panel, "slant": slant, "dial": dial}
+def chrono(path, second=True, cut=0):
+    """An analog dial with a digital time to the second, round buttons with only an icon, and a hand across the date."""
+    f = Face((0, 0, 0)); white, red, C = (240, 240, 240), (225, 55, 50), S / 2
+    for i in range(120):
+        a = math.radians(i * 3); major = i % 10 == 0; r0, r1 = (206, 223)
+        f.d.line([C + r1 * K * math.sin(a), C - r1 * K * math.cos(a), C + r0 * K * math.sin(a), C - r0 * K * math.cos(a)], fill=white if major else (95, 95, 95), width=(4 if major else 2) * K)
+    for x, y in ((122, 232), (345, 232), (233, 343)): f.d.ellipse([(x - 60) * K, (y - 60) * K, (x + 60) * K, (y + 60) * K], fill=(26, 26, 26))
+    f.text("10:09:30", 233, 161, 29, white, "sans"); f.text("TUE", 233, 335, 18, red, "sansr"); f.text("19", 233, 376, 36, white, "sans")
+    f.icon("run", 122, 232, 64, (160, 240, 20))
+    d = f.d; h = [(345 + 40 * 16 * math.sin(t / 50) ** 3 / 16, 230 - 36 * (13 * math.cos(t / 50) - 5 * math.cos(t / 25) - 2 * math.cos(3 * t / 50) - math.cos(4 * t / 50)) / 15) for t in range(10, 270)]
+    for x, y in h: d.ellipse([(x - 4) * K, (y - 4) * K, (x + 4) * K, (y + 4) * K], fill=(235, 65, 40))
+    def hand(turn, start, end, w):
+        im = Image.new("RGBA", (S, S)); d = ImageDraw.Draw(im); d.rectangle([C - 3 * K, C - start * K, C + 3 * K, C], fill=white); d.rounded_rectangle([C - w * K, C - end * K, C + w * K, C - start * K], w * K, fill=white)
+        im = im.rotate(-turn, Image.BICUBIC); f.im.paste(im, (0, 0), im)
+    hand(306, 24, 120, 8); hand(56, 24, 200, 8)
+    if second or cut: d.rectangle([C - 1.25 * K, C - 38 * K, C + 1.25 * K, C + 218 * K], fill=red if second else (20, 20, 20))
+    f.d.ellipse([C - 5 * K, C - 5 * K, C + 5 * K, C + 5 * K], fill=red); f.save(path)
+FACES = {"chrono": chrono, "chronocut": lambda p: chrono(p, False, 3), "stack": stack, "bands": panel, "slant": slant, "dial": dial}
 if __name__ == "__main__":
     for name, draw in FACES.items(): draw(name + ".png")
