@@ -21,7 +21,10 @@ data class TextHit(
         private val DEGREES = Regex("""(-?\d{1,3})\s?[oO]\s?([CcFf])""")
 
         /** Signs in wide fonts come out as letters: 9o/o for 9%, 84oF for 84°F. */
-        fun signs(text: String): String = PERCENT.replace(DEGREES.replace(text) { it.groupValues[1] + "°" + it.groupValues[2].uppercase() }) { it.groupValues[1] + "%" }
+        fun signs(text: String): String = PERCENT.replace(DEGREES.replace(HOT.replace(text) { it.groupValues[1] + "°" + it.groupValues[2] }) { it.groupValues[1] + "°" + it.groupValues[2].uppercase() }) { it.groupValues[1] + "%" }
+
+        /** It is never 846 degrees: the last digit is the degree sign. */
+        private val HOT = Regex("""\b([2-9]\d)[06]([CF])\b""")
 
         private val DASHES = setOf("-", "–", "—", "_", "~")
 

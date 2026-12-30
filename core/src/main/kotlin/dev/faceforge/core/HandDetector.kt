@@ -62,7 +62,14 @@ object HandDetector {
         var tail = 0
         var gap = 0
         if (alone) for (r in 4..hand.length / 2) if (colorDistance(at(image, cx, cy, r.toDouble(), hand.angle + 180), color) < ALIKE) { tail = r; gap = 0 } else if (++gap > MAX_GAP) break
-        return hand.copy(halfWidth = min(hand.halfWidth, max(1, half)), tail = max(hand.tail, tail))
+        // A tick of the dial that the hand points at is not its tip.
+        var length = hand.length
+        while (length > hand.length * 3 / 4) {
+            val end = at(image, cx, cy, length.toDouble(), hand.angle)
+            if (colorDistance(end, color) < ALIKE || listOf(90, 180, 270).count { colorDistance(at(image, cx, cy, length.toDouble(), hand.angle + it), end) < ALIKE } < 2) break
+            length--
+        }
+        return hand.copy(halfWidth = min(max(hand.halfWidth, 2), max(1, half)), tail = max(hand.tail, tail), length = length)
     }
 
     private fun roughly(image: RgbaImage, cx: Int, cy: Int, ignore: List<Box>): AnalogHands? {
@@ -174,7 +181,9 @@ object HandDetector {
         }
         val pairs = kept.flatMap { hour -> kept.map { hour to it } }.mapNotNull { (hour, minute) ->
             val error = angleGap(hour.angle.mod(30.0) * 12, minute.angle)
-            if (hour === minute || hour.to > minute.to * 0.93 || minute.run < outer * 0.36 || error > MAX_CLOCK_ERROR / 2) return@mapNotNull null
+            // Two bars that look the same are hands, even when the picture doesn't set them exactly.
+            val alike = hour.side >= 3 && abs(hour.side - minute.side) <= 2 && colorDistance(hour.color, minute.color) < 40
+            if (hour === minute || hour.to > minute.to * 0.93 || minute.run < outer * 0.36 || error > MAX_CLOCK_ERROR * (if (alike) 0.75 else 0.5)) return@mapNotNull null
             Triple(hour, minute, hour.run + minute.run - error * 2 + (if (colorDistance(hour.color, minute.color) < 60) 40 else 0) - abs(hour.side - minute.side) * 3)
         }
         val (hour, minute) = pairs.maxByOrNull { it.third } ?: return null
@@ -282,26 +291,82 @@ object HandDetector {
 object HandSpriteMaker {
     private const val PAD = 4
     private const val HUB = 40
+    /** Half the width of a hand that is one line, such as a second hand. */
+    private const val THIN = 3
+    private const val SAME = 60
     private val SOFT = intArrayOf(1, 4, 6, 4, 1)
 
     /** Lifts the real pixels out of the screenshot by comparing it with the cleaned background. */
     fun extract(source: RgbaImage, clean: RgbaImage, cx: Int, cy: Int, pose: HandPose): HandSprite {
         val rad = pose.angle * PI / 180
+        val own = colorOf(source, cx, cy, pose)
+        val thin = pose.halfWidth <= THIN
         return paint(pose) { side, up ->
             val x = cx + side * cos(rad) + up * sin(rad)
             val y = cy + side * sin(rad) - up * cos(rad)
             val s = source.sample(x, y)
             val c = clean.sample(x, y)
             // Near the hub the other hands cross this one; keep only this hand's own strip there.
-            if (up < pose.from) return@paint 0
-            val strip = if (up < HUB) (pose.halfWidth + 1.5 - kotlin.math.abs(side)).coerceIn(0.0, 1.0) else 1.0
+            if (up < pose.from && (pose.from > 0 || !thin || own == null || up < -pose.tail)) return@paint 0
+            // The round middle of a thin hand is wider than the rest of it.
+            val strip = if (thin && own != null && hypot(side, up) <= pose.halfWidth + PAD && colorDistance(s, own) < SAME) 1.0 else if (up < HUB) (pose.halfWidth + 1.5 - kotlin.math.abs(side)).coerceIn(0.0, 1.0) else 1.0
             val alpha = ((colorDistance(s, c) - 14) / 44.0).coerceIn(0.0, 1.0) * strip
             if (alpha == 0.0) 0 else {
                 // Undo the blend with the dial so edges do not keep a halo of the old background.
                 fun channel(sv: Int, cv: Int) = ((sv - (1 - alpha) * cv) / alpha).roundToInt()
                 argbOf((alpha * 255).roundToInt(), channel(s.r, c.r), channel(s.g, c.g), channel(s.b, c.b))
             }
+        }.also { if (own != null) tidy(it, pose, own) }
+    }
+
+    /** The colour of a plain hand, or null when it has several. */
+    private fun colorOf(source: RgbaImage, cx: Int, cy: Int, pose: HandPose): Int? {
+        if (pose.outline != null || pose.length < HUB * 2) return null
+        val rad = pose.angle * PI / 180
+        val line = (HUB..pose.length * 9 / 10).map { source.sample(cx + it * sin(rad), cy - it * cos(rad)) }
+        fun mid(channel: (Int) -> Int) = line.map(channel).sorted()[line.size / 2]
+        val color = argbOf(255, mid { it.r }, mid { it.g }, mid { it.b })
+        return color.takeIf { line.count { colorDistance(it, color) < SAME } >= line.size * 0.7 }
+    }
+
+    /** Takes away what other hands, marks and texts left on a plain hand, and fills in what they covered. */
+    private fun tidy(sprite: HandSprite, pose: HandPose, own: Int) {
+        val image = sprite.image
+        val middle = sprite.pivotX
+        fun isOwn(x: Int, y: Int) = image[x, y].let { it.a > 100 && colorDistance(it, own) < SAME }
+        /** How far the hand reaches to both sides of its middle, or null where something else lies there. */
+        fun run(y: Int): IntRange? {
+            if (!isOwn(middle, y)) return null
+            var left = middle; while (left > 0 && isOwn(left - 1, y)) left--
+            var right = middle; while (right < image.width - 1 && isOwn(right + 1, y)) right++
+            return left..right
         }
+        fun copyRow(from: Int, to: Int) { for (x in 0 until image.width) image[x, to] = image[x, from] }
+        if (pose.halfWidth <= THIN) {
+            val rows = (sprite.pivotY - pose.length * 9 / 10..sprite.pivotY - HUB).mapNotNull { y -> run(y)?.let { y to it } }
+            val usual = rows.groupBy { it.second }.maxByOrNull { it.value.size }?.value ?: return
+            val clean = usual[usual.size / 2].first
+            fun foreign(x: Int, y: Int) = image[x, y].let { it.a > 0 && colorDistance(it, own) > SAME }
+            val plain = usual.size > rows.size * 0.6
+            for (y in 0 until image.height) {
+                val up = sprite.pivotY - y
+                if (up > pose.length || up < -pose.tail) { for (x in 0 until image.width) if (foreign(x, y)) image[x, y] = 0 }
+                else if (run(y) == null || plain && up in HUB..pose.length * 9 / 10 || abs(up) > HUB / 4 && (0 until image.width).any { foreign(it, y) || image[it, clean].a - image[it, y].a > 60 }) copyRow(clean, y)
+                else for (x in 0 until image.width) if (foreign(x, y)) image[x, y] = image[x, clean]
+            }
+            return
+        }
+        // Towards the middle the other hands come close, and the round cap of one of them covers this hand.
+        val stem = (pose.from until HUB).firstOrNull { up ->
+            val runs = (up..up + 4).map { run(sprite.pivotY - it) ?: return@firstOrNull false }
+            runs.all { abs(it.first - runs[0].first) <= 1 && abs(it.last - runs[0].last) <= 1 }
+        } ?: return
+        for (up in stem..HUB) {
+            val y = sprite.pivotY - up
+            val run = run(y) ?: continue
+            for (x in 0 until image.width) if (x < run.first - 1 || x > run.last + 1) image[x, y] = 0
+        }
+        for (up in pose.from until stem) copyRow(sprite.pivotY - stem - 2, sprite.pivotY - up)
     }
 
     /** Turns a hand with a shape of its own upright, and carries it on to the pivot, which the body covered in the picture. */

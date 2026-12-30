@@ -8,6 +8,7 @@ import java.awt.image.BufferedImage
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -1182,7 +1183,7 @@ class PipelineTest {
         // A digit that the shapes missed counts.
         assertEquals(listOf("1979"), joined(listOf(TextHit("1979", Box(100, 100, 60, 20))), shape("979", Box(112, 100, 48, 20))))
         assertEquals(listOf("49%"), joined(listOf(TextHit("49%", Box(100, 100, 60, 20))), shape("49", Box(100, 100, 40, 20))))
-        assertEquals(listOf("9%", "84\u00b0F", "86\u00b0F", "100%", "TODAY", "1000"), listOf("9o/o", "84oF", "86 oF", "1000/0", "TODAY", "1000").map(TextHit::signs))
+        assertEquals(listOf("9%", "84\u00b0F", "84\u00b0F", "100F", "86\u00b0F", "100%", "TODAY", "1000"), listOf("9o/o", "84oF", "846F", "100F", "86 oF", "1000/0", "TODAY", "1000").map(TextHit::signs))
     }
 
     @Test fun showsCurvedNumbersOneByOne() {
@@ -1232,6 +1233,32 @@ class PipelineTest {
         val under = TextClassifier.classify(ShapeReader.join(emptyList(), ShapeReader(fonts).read(clear)) { null }, spec, ClockFinder.find(clear))
         val all = TextClassifier.merged(first, under, hands, spec, { it.kind }, { it.box }, { it.confidence })
         assertEquals(setOf(null, ComplicationKind.SECONDS, ComplicationKind.WEEKDAY, ComplicationKind.DAY), all.map { it.kind }.toSet())
+    }
+
+    @Test fun leavesNoTraceOfHands() {
+        fun chrono(hands: Boolean) = drawn {
+            fun line(degrees: Double, from: Int, to: Int, width: Float) {
+                val x = sin(Math.toRadians(degrees)); val y = -cos(Math.toRadians(degrees))
+                stroke = BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+                draw(java.awt.geom.Line2D.Double(233 + from * x, 233 + from * y, 233 + to * x, 233 + to * y))
+            }
+            color = Color(28, 28, 30); fillOval(65, 175, 116, 116); fillOval(285, 175, 116, 116); fillOval(175, 285, 116, 116)
+            color = Color.WHITE; for (h in 0 until 12) line(h * 30.0, 208, 222, 4f)
+            if (hands) {
+                line(304.5, 0, 34, 6f); line(57.0, 0, 34, 6f); line(304.5, 34, 120, 14f); line(57.0, 34, 195, 14f)
+                color = Color(230, 50, 50); line(180.0, -38, 214, 3f); fillOval(228, 228, 10, 10)
+            }
+        }.circularMasked()
+        val face = chrono(true)
+        val hands = assertNotNull(HandDetector.detect(face, 233, 233))
+        val assets = FaceBuilder(spec, awt).build(face, WatchfaceLayout("Chrono", emptyList(), hands), true, -1)
+        val empty = chrono(false)
+        val left = (0 until 466 * 466).count { colorDistance(assets.background.argb[it], empty.argb[it]) > 16 && hypot(it % 466 - 233.0, it / 466 - 233.0) > 14 }
+        assertTrue(left < 60, "$left pixels differ from the empty dial")
+        // Nothing of the red hand is left on the white ones, and it keeps its tail.
+        for (sprite in listOf(assets.hands!!.hour!!, assets.hands!!.minute!!)) assertEquals(0, sprite.image.argb.count { it.a > 60 && it.r > it.g + 60 })
+        val second = assets.hands!!.second!!
+        assertTrue(second.image[second.pivotX, second.pivotY + 30].a > 200)
     }
 
     @Test fun opensTheAppOfAnIconOnItsOwn() {

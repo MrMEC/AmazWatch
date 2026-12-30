@@ -1,6 +1,8 @@
 package dev.faceforge.core
 
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -121,8 +123,23 @@ object Inpainter {
             fun mid(channel: (Int) -> Int) = if (seen.isEmpty()) 0 else seen.map(channel).sorted()[seen.size / 2]
             argbOf(255, mid { it.r }, mid { it.g }, mid { it.b })
         }
+        val discs = discs(image, mask)
+        /** Along the edge: what stands there at nearly all other hours, such as a tick. The plain dial only counts [beside] one. */
+        fun mark(radius: Double, start: Double, beside: Boolean): Int? {
+            if (radius < min(image.width, image.height) * 0.36) return null
+            val seen = (1..11).mapNotNull { k ->
+                val sx = cx + radius * sin(start + k * PI / 6)
+                val sy = cy - radius * cos(start + k * PI / 6)
+                if (image.contains(sx.roundToInt(), sy.roundToInt()) && !mask[sx.roundToInt(), sy.roundToInt()]) image.sample(sx, sy) else null
+            }
+            if (seen.size < 8) return null
+            fun mid(channel: (Int) -> Int) = seen.map(channel).sorted()[seen.size / 2]
+            val color = argbOf(255, mid { it.r }, mid { it.g }, mid { it.b })
+            return color.takeIf { (beside || colorDistance(it, usual(radius.roundToInt())) > 25) && seen.count { s -> colorDistance(s, color) < 50 } >= seen.size * 0.7 }
+        }
         for (y in 0 until image.height) for (x in 0 until image.width) {
             if (!mask[x, y]) continue
+            val disc = discs.firstOrNull { it.cover(x, y) > 0 }
             val radius = hypot((x - cx).toDouble(), (y - cy).toDouble())
             val start = kotlin.math.atan2((x - cx).toDouble(), (cy - y).toDouble())
             val step = 1.0 / max(radius, 1.0)
@@ -132,13 +149,19 @@ object Inpainter {
                     val t = start + direction * k * step
                     val sx = (cx + radius * sin(t)).roundToInt()
                     val sy = (cy - radius * cos(t)).roundToInt()
-                    if (image.contains(sx, sy) && !mask[sx, sy]) return image[sx, sy] to k
+                    if (image.contains(sx, sy) && !mask[sx, sy] && (disc != null || discs.none { it.away(sx, sy) < 2 })) return image[sx, sy] to k
                 }
                 return null
             }
             val left = probe(-1)
             val right = probe(1)
-            if (left == null || right == null) {
+            val mark = if (disc == null) mark(radius, start, left != null && right != null && colorDistance(left.first, right.first) > 12) else null
+            if (disc != null && listOf(left, right).any { it == null || colorDistance(it.first, disc.color) > 14 }) {
+                val outside = listOfNotNull(left, right).map { it.first }.maxByOrNull { colorDistance(it, disc.color) } ?: disc.color
+                out[x, y] = lerp(outside, disc.color, disc.cover(x, y))
+            } else if (mark != null) {
+                out[x, y] = mark
+            } else if (left == null || right == null) {
                 leftovers.bits[y * image.width + x] = true
             } else if (colorDistance(left.first, right.first) > 50) {
                 // A letter or icon ends on one side. Blending would draw it out into a smear.
@@ -150,6 +173,57 @@ object Inpainter {
             }
         }
         return if (leftovers.bits.any { it }) fillSmooth(out, leftovers) else out
+    }
+
+    /** A plain round area, such as a button or a small dial. */
+    private class Disc(val x: Double, val y: Double, val radius: Double, val color: Int) {
+        fun away(px: Int, py: Int) = hypot(px - x, py - y) - radius
+        fun cover(px: Int, py: Int) = (0.5 - away(px, py)).coerceIn(0.0, 1.0)
+    }
+
+    /** Round areas that reach under the [mask], by the part of their edge that can be seen. */
+    private fun discs(image: RgbaImage, mask: Mask): List<Disc> {
+        val w = image.width
+        val rim = mask.grown(3)
+        val beside = image.argb.indices.filter { rim.bits[it] && !mask.bits[it] }
+        val colors = beside.groupBy { i -> image.argb[i].let { Triple(it.r / 8, it.g / 8, it.b / 8) } }.values.filter { it.size > 20 }.sortedByDescending { it.size }.take(6)
+        val found = mutableListOf<Disc>()
+        for (group in colors) {
+            val color = image.argb[group[group.size / 2]]
+            val area = BooleanArray(image.argb.size) { !mask.bits[it] && colorDistance(image.argb[it], color) < 14 }
+            val done = BooleanArray(area.size)
+            for (start in group) {
+                if (!area[start] || done[start]) continue
+                val own = ArrayDeque(listOf(start)); done[start] = true
+                val all = mutableListOf<Int>()
+                while (own.isNotEmpty()) {
+                    val i = own.removeLast(); all += i
+                    for (n in intArrayOf(i - 1, i + 1, i - w, i + w)) if (n in area.indices && abs(n % w - i % w) <= 1 && area[n] && !done[n]) { done[n] = true; own += n }
+                }
+                if (all.size < 700 || all.maxOf { it % w } - all.minOf { it % w } > w / 2) continue
+                val mx = all.sumOf { it % w } / all.size.toDouble(); val my = all.sumOf { it / w } / all.size.toDouble()
+                val far = all.groupBy { ((atan2(it / w - my, it % w - mx) / (2 * PI) + 1) * 72).toInt() % 72 }.values.map { part -> part.maxBy { hypot(it % w - mx, it / w - my) } }
+                // Where a hand cuts it off is not its edge.
+                var edge = far.filter { !rim.bits[it] }.map { it % w + 0.0 to it / w + 0.0 }
+                var fit: Triple<Double, Double, Double>? = null
+                repeat(4) { fit = circle(edge); fit?.let { (x, y, r) -> edge = edge.filter { abs(hypot(it.first - x, it.second - y) - r) < 1.5 } } }
+                val (x, y, r) = fit ?: continue
+                if (edge.size >= 34 && r > 15) found += Disc(x, y, r + 0.5, color)
+            }
+        }
+        return found
+    }
+
+    /** The circle closest to these points: its middle and radius. */
+    private fun circle(points: List<Pair<Double, Double>>): Triple<Double, Double, Double>? {
+        if (points.size < 8) return null
+        val mx = points.sumOf { it.first } / points.size; val my = points.sumOf { it.second } / points.size
+        var uu = 0.0; var vv = 0.0; var uv = 0.0; var ru = 0.0; var rv = 0.0
+        for ((px, py) in points) { val u = px - mx; val v = py - my; val s = (u * u + v * v) / 2; uu += u * u; vv += v * v; uv += u * v; ru += s * u; rv += s * v }
+        val det = uu * vv - uv * uv
+        if (abs(det) < 1e-6) return null
+        val u = (ru * vv - rv * uv) / det; val v = (rv * uu - ru * uv) / det
+        return Triple(mx + u, my + v, kotlin.math.sqrt(u * u + v * v + (uu + vv) / points.size))
     }
 
     /** For text boxes. Push-pull pyramid fill: smooth, fast, no OpenCV needed. */
