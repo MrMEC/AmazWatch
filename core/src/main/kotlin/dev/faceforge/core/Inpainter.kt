@@ -95,6 +95,14 @@ class Mask(val width: Int, val height: Int) {
 }
 
 object Inpainter {
+    /** Without hands that are bars, so that what they cross can be read. */
+    fun withoutHands(image: RgbaImage, hands: AnalogHands): RgbaImage? {
+        val bars = hands.all.filter { it.cut == null }.ifEmpty { return null }
+        val mask = Mask(image.width, image.height)
+        bars.forEach { mask.addHand(image, hands.centerX, hands.centerY, it, grow = if (it.halfWidth > 2) 2 else 1) }
+        return fillAlongRings(image, mask, hands.centerX, hands.centerY)
+    }
+
     /**
      * For analog hands. Each hidden pixel is filled from the nearest visible pixels on the SAME
      * circle around the dial centre, so rings, tick tracks and sunburst textures survive.

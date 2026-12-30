@@ -1205,6 +1205,46 @@ class PipelineTest {
         assertEquals(ComplicationKind.STEPS, steps.kind); assertTrue(steps.curve!!.turn(steps.box) in -52.0..-40.0, "${steps.curve?.turn(steps.box)}")
     }
 
+    @Test fun readsWhatAHandLiesOver() {
+        val fonts = FontMatcher(File(root, "app/src/main/assets/fonts.bin").inputStream())
+        val font = Font.createFont(Font.TRUETYPE_FONT, File(root, "app/src/main/assets/watchfonts/Quantico@700.ttf"))
+        val face = drawn {
+            fun middle(text: String, size: Float, y: Int) { this.font = font.deriveFont(size); drawString(text, 233 - fontMetrics.stringWidth(text) / 2, y) }
+            color = Color(28, 28, 30); fillOval(65, 175, 116, 116); fillOval(285, 175, 116, 116)
+            color = Color.WHITE; middle("10:09:30", 40f, 130); middle("19", 48f, 385)
+            color = Color(230, 50, 50); middle("TUE", 26f, 335)
+            fun hand(degrees: Double, from: Int, to: Int, width: Float) {
+                val x = sin(Math.toRadians(degrees)); val y = -cos(Math.toRadians(degrees))
+                stroke = BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+                draw(java.awt.geom.Line2D.Double(233 + from * x, 233 + from * y, 233 + to * x, 233 + to * y))
+            }
+            color = Color.WHITE; hand(304.5, 0, 120, 14f); hand(57.0, 0, 195, 14f)
+            color = Color(230, 50, 50); hand(180.0, -38, 220, 3f)
+        }
+        val clock = assertNotNull(ClockFinder.find(face))
+        assertNotNull(clock.seconds); assertTrue(clock.box.x + clock.box.w < clock.seconds!!.x, "$clock")
+        val first = TextClassifier.classify(listOf(TextHit("10:09:30", Box(clock.box.x, clock.box.y, clock.seconds!!.x + clock.seconds!!.w - clock.box.x, clock.box.h))), spec, clock)
+        assertEquals(setOf(null, ComplicationKind.SECONDS), first.map { it.kind }.toSet())
+        val hands = assertNotNull(HandDetector.detect(face, 233, 233, first.map { it.box }))
+        val second = assertNotNull(hands.second)
+        assertTrue(second.halfWidth <= 2 && second.tail in 35..42, "$second")
+        val clear = assertNotNull(Inpainter.withoutHands(face, hands))
+        val under = TextClassifier.classify(ShapeReader.join(emptyList(), ShapeReader(fonts).read(clear)) { null }, spec, ClockFinder.find(clear))
+        val all = TextClassifier.merged(first, under, hands, spec, { it.kind }, { it.box }, { it.confidence })
+        assertEquals(setOf(null, ComplicationKind.SECONDS, ComplicationKind.WEEKDAY, ComplicationKind.DAY), all.map { it.kind }.toSet())
+    }
+
+    @Test fun opensTheAppOfAnIconOnItsOwn() {
+        val heart = drawn {
+            color = Color(30, 30, 32); fillOval(280, 175, 116, 116)
+            color = Color(230, 50, 50); fillOval(305, 205, 36, 36); fillOval(335, 205, 36, 36)
+            fillPolygon(intArrayOf(308, 368, 338), intArrayOf(232, 232, 268), 3)
+        }
+        val target = IconFinder.buttons(heart, emptyList()).single()
+        assertEquals(WatchApp.HEART_RATE, target.app); assertTrue(target.holds(338, 235))
+        assertEquals(emptyList(), IconFinder.buttons(heart, listOf(Box(300, 200, 80, 70))))
+    }
+
     @Test fun seesAPercentSign() {
         for (size in listOf(18f, 24f)) for ((sign, isPercent) in listOf("%" to true, "S" to false, "8" to false, "B" to false, "" to false)) {
             val font = Font.createFont(Font.TRUETYPE_FONT, File(root, "app/src/main/assets/watchfonts/Quantico@700.ttf")).deriveFont(size)

@@ -13,6 +13,8 @@ data class TextHit(
     val byShape: Boolean = false,
     /** Text recognition saw something here too. */
     val alsoRead: Boolean = false,
+    /** Those of a time such as 10:09:30. */
+    val isSeconds: Boolean = false,
 ) {
     companion object {
         private val PERCENT = Regex("""(\d{1,3}?)\s?[oO0]\s?/\s?[oO0]""")
@@ -105,8 +107,14 @@ object TextClassifier {
     }
 
     /** [found] is the clock as seen by [ClockFinder], which counts even when nobody could read its digits. */
-    fun classify(hits: List<TextHit>, spec: DeviceSpec, found: ClockFinder.Found? = null, /** The icon beside a value. */ icon: (Box) -> IconFinder.Icon? = { null }): List<Guess> {
+    fun classify(read: List<TextHit>, spec: DeviceSpec, found: ClockFinder.Found? = null, /** The icon beside a value. */ icon: (Box) -> IconFinder.Icon? = { null }): List<Guess> {
         val guesses = mutableListOf<Guess>()
+        val whole = read.flatMap { it.withoutSeconds(found) }
+        // Behind a second colon stand the seconds, whatever else the number could be.
+        val seconds = found?.seconds?.let { at -> Guess(ComplicationKind.SECONDS, at, 0.95f, whole.firstOrNull { at.holds(it.box) }?.text.orEmpty(), exact = true) }
+            ?: whole.firstOrNull { it.isSeconds }?.let { Guess(ComplicationKind.SECONDS, it.box, 0.9f, it.text) }
+        val hits = if (seconds == null) whole else whole.filter { !seconds.box.holds(it.box) }
+        if (seconds != null) guesses += seconds
         val parts = hits.flatMap { hit -> hit.words.ifEmpty { listOf(hit) } }.flatMap { words(it.text.trim().uppercase(), it.box) }
         val labels = parts.mapNotNull { (word, box) -> LABELS[word.trim(':', '.')]?.let { it to box } }
         val date = date(hits)
@@ -163,6 +171,10 @@ object TextClassifier {
         for ((i, guess) in guesses.withIndex()) {
             if (guess.kind == ComplicationKind.DAY && guess.box.h < 2 * (words.maxOfOrNull { it.box.h } ?: 0) && words.any { abs(it.box.centerY - guess.box.centerY) <= it.box.h / 2 }) guesses[i] = guess.copy(confidence = 0.8f)
         }
+        // So is one right below or above it, as on a leaf of a calendar.
+        for ((i, guess) in guesses.withIndex()) {
+            if (guess.kind == ComplicationKind.DAY && words.any { abs(it.box.centerX - guess.box.centerX) <= max(it.box.w, guess.box.w) / 4 && max(it.box.y - guess.box.y - guess.box.h, guess.box.y - it.box.y - it.box.h) <= max(it.box.h, guess.box.h) }) guesses[i] = guess.copy(confidence = max(0.8f, guess.confidence))
+        }
         // A number that takes the place of an hour on a dial with numerals, most often that of the 3, is the day.
         if (clockBox == null && numerals >= 2) for ((i, guess) in guesses.withIndex()) {
             if (guess.kind == ComplicationKind.DAY && inPlaceOfHour(guess.text, guess.box, spec)) guesses[i] = guess.copy(confidence = 0.8f)
@@ -209,6 +221,34 @@ object TextClassifier {
             below in -a.h / 8..near && abs(a.centerX - b.centerX) < max(a.w, b.w) * 3 / 4 ||
                 aside in -a.h / 8..near && min(a.y + a.h, b.y + b.h) - max(a.y, b.y) > min(a.h, b.h) / 2
         }.maxByOrNull { (hours, minutes) -> hours.box.h + minutes.box.h }
+    }
+
+    private val LONG_TIME = Regex("""(\d{1,2}[:.;·]\d{2})\s?[:.;·]\s?([0-5]\d)""")
+
+    /** 10:09:30 as the time and its seconds. Text recognition gives one box for all of it, so without [found] the two are shared out by their length. */
+    private fun TextHit.withoutSeconds(found: ClockFinder.Found?): List<TextHit> {
+        val (time, seconds) = LONG_TIME.matchEntire(text.trim())?.destructured
+            ?: return listOf(if (words.none { LONG_TIME.matches(it.text.trim()) }) this else copy(words = words.flatMap { it.withoutSeconds(found) }))
+        if (!isTime(time)) return listOf(this)
+        found?.seconds?.takeIf { box.holds(it) }?.let { return listOf(TextHit(time, found.box), TextHit(seconds, it)) }
+        val digit = box.w / (time.length + 2.0)
+        val start = (digit * 2).toInt()
+        return listOf(TextHit(time, box.copy(w = (box.w - digit * 2.4).toInt())), TextHit(seconds, box.copy(x = box.x + box.w - start, w = start), isSeconds = true))
+    }
+
+    /**
+     * Adds what a second look saw where hands were wiped out, see [Inpainter.withoutHands]. Elsewhere the first look counts,
+     * because wiping can also harm a letter.
+     */
+    fun <T> merged(first: List<T>, second: List<T>, hands: AnalogHands, spec: DeviceSpec, kind: (T) -> ComplicationKind?, box: (T) -> Box, confidence: (T) -> Float): List<T> {
+        val mask = Mask(spec.screenSize, spec.screenSize).also { m -> hands.all.filter { it.cut == null }.forEach { m.addHand(hands.centerX, hands.centerY, it, grow = 2) } }
+        fun crossed(b: Box) = (b.y until b.y + b.h).any { y -> (b.x until b.x + b.w).any { mask[it, y] } }
+        fun meet(a: Box, b: Box) = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+        val better = second.filter { new ->
+            kind(new) != null && confidence(new) >= 0.75f && crossed(box(new)) &&
+                first.none { old -> if (kind(old) == kind(new)) confidence(old) >= confidence(new) else meet(box(old), box(new)) && confidence(old) >= 0.75f }
+        }
+        return first.filter { old -> better.none { kind(it) == kind(old) || meet(box(it), box(old)) } } + better
     }
 
     private fun around(a: Box, b: Box): Box {

@@ -21,6 +21,7 @@ import dev.faceforge.core.FontStyle
 import dev.faceforge.core.HandDetector
 import dev.faceforge.core.HandPose
 import dev.faceforge.core.IconFinder
+import dev.faceforge.core.Inpainter
 import dev.faceforge.core.RgbaImage
 import dev.faceforge.core.ShapeReader
 import dev.faceforge.core.TextBoxSnapper
@@ -47,6 +48,8 @@ data class Detection(
     val captions: Map<String, Pair<String, Box>> = emptyMap(),
     /** Values that run along a circle. */
     val curved: List<TextElement> = emptyList(),
+    /** The picture without the hands, where it shows texts better. */
+    val clear: RgbaImage? = null,
 )
 
 /** One part of the detection that fails must not take the others with it. */
@@ -89,25 +92,45 @@ class OnDeviceDetector(private val spec: DeviceSpec, private val fonts: Fonts) :
                         )
                     }
             }
-            // Once as a whole, then closer up in overlapping parts, because small values are easily missed.
-            val part = image.width * 3 / 5
-            val far = image.width - part
-            val read = recognizer.read(bitmap, Box(0, 0, image.width, image.height), 2) +
-                listOf(0 to 0, far to 0, 0 to far, far to far).flatMap { (x, y) -> recognizer.read(bitmap, Box(x, y, part, part), 4) }
-            Triple(read, curvedHits, sideways)
+            Triple(recognizer.readAll(bitmap), curvedHits, sideways)
         } finally {
             recognizer.close()
         }
+        val (upright, hits) = texts(image, read)
+        curvedHits.forEachIndexed { i, (_, found) -> Log.i("AmazWatch", "Read on sheet $i: " + found.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" }) }
+        // Hands hide a part of what they lie over, so without them there is more to read.
+        val barred = withContext(Dispatchers.Default) {
+            val places = placesOf(upright + sideways)
+            val boxes = places + upright.mapNotNull { text -> TextClassifier.captionBehind(text.kind, text.box, hits)?.let { (_, at) -> TextBoxSnapper.snap(image, at, places) } }
+            safely("hands", null) { FigureHandFinder.find(image, spec.center, spec.center, boxes) ?: HandDetector.detect(image, spec.center, spec.center, boxes) }
+        }
+        val clear = barred?.let { withContext(Dispatchers.Default) { safely("what is under the hands", null) { Inpainter.withoutHands(image, it) } } }
+        val all = if (barred == null || clear == null) upright else safely("text under the hands", upright) {
+            val again = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            val under = try { again.readAll(clear.toBitmap()) } finally { again.close() }
+            TextClassifier.merged(upright, texts(clear, under).first, barred, spec, { it.kind }, { it.box }, { it.confidence })
+        }
+        return withContext(Dispatchers.Default) {
+            // A word on its side only says which half of the day it is when there is a digital time.
+            val texts = all + sideways.take(if (all.any { it.hasHours } && all.none { it.kind == ComplicationKind.AM_PM }) 1 else 0)
+            val captions = texts.mapNotNull { text -> TextClassifier.captionBehind(text.kind, text.box, hits)?.let { (word, at) -> text.id to (word to TextBoxSnapper.snap(image, at, texts.map { it.box })) } }.toMap()
+            val curved = safely("curved text", emptyList()) {
+                CurvedText.find(image, curvedHits, TextElement("", null, Box(0, 0, 1, 1), 0, fahrenheit = prefersFahrenheit(), weekFromSunday = weekStartsOnSunday()))
+            }
+            Detection(texts, barred, captions, curved, clear)
+        }
+    }
+
+    /** The texts in [image] by what ML Kit [read] and by their shape, with all that stands there. */
+    private suspend fun texts(image: RgbaImage, read: List<TextHit>): Pair<List<TextElement>, List<TextHit>> {
         val shapes = fonts.read(image)
         val icons = HashMap<Box, IconFinder.Icon?>()
         fun icon(box: Box) = icons.getOrPut(box) { IconFinder.beside(image, box, shapes.filter { it.text.length > 1 }.map { it.box }) }
         val hits = ShapeReader.join(read, shapes) { icon(it)?.box }
         Log.i("AmazWatch", "Read: " + read.flatMap { it.words.ifEmpty { listOf(it) } }.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" } + "; by shape: " + shapes.joinToString { it.text } + "; joined: " + hits.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" })
-        curvedHits.forEachIndexed { i, (_, found) -> Log.i("AmazWatch", "Read on sheet $i: " + found.joinToString { "${it.text} ${it.box.x},${it.box.y},${it.box.w},${it.box.h}" }) }
         return withContext(Dispatchers.Default) {
-            val clock = ClockFinder.find(image)
-            val guesses = TextClassifier.classify(hits, spec, clock, ::icon)
-            val upright = guesses.map { guess ->
+            val guesses = TextClassifier.classify(hits, spec, ClockFinder.find(image), ::icon)
+            guesses.map { guess ->
                 val box = if (guess.exact) guess.box else if (guess.kind == ComplicationKind.DATE) TextBoxSnapper.snapLine(image, guess.box) else TextBoxSnapper.snap(image, guess.box, guesses.map { it.box } + guesses.mapNotNull { it.icon?.box })
                 guess.fill(TextElement(
                     id = idFor(guess.kind),
@@ -123,18 +146,17 @@ class OnDeviceDetector(private val spec: DeviceSpec, private val fonts: Fonts) :
                     // Lined up with its caption: a longer value then grows to the right.
                     align = if (guess.kind != null && hits.any { abs(it.box.x - box.x) <= 3 && abs(it.box.centerY - box.centerY) in box.h * 2 / 3..box.h * 2 && it.box.w != box.w }) Align.LEFT else Align.CENTER,
                 ))
-            }
-            // A word on its side only says which half of the day it is when there is a digital time.
-            val texts = upright + sideways.take(if (upright.any { it.hasHours } && upright.none { it.kind == ComplicationKind.AM_PM }) 1 else 0)
-            val captions = texts.mapNotNull { text -> TextClassifier.captionBehind(text.kind, text.box, hits)?.let { (word, at) -> text.id to (word to TextBoxSnapper.snap(image, at, texts.map { it.box })) } }.toMap()
-            val boxes = placesOf(texts) + captions.values.map { it.second }
-            val hands = safely("hands", null) { FigureHandFinder.find(image, spec.center, spec.center, boxes) ?: HandDetector.detect(image, spec.center, spec.center, boxes) }
-            val curved = safely("curved text", emptyList()) {
-                CurvedText.find(image, curvedHits, TextElement("", null, Box(0, 0, 1, 1), 0, fahrenheit = prefersFahrenheit(), weekFromSunday = weekStartsOnSunday()))
-            }
-            Detection(texts, hands, captions, curved)
+            } to hits
         }
     }
+}
+
+/** Once as a whole, then closer up in overlapping parts, because small values are easily missed. */
+private suspend fun TextRecognizer.readAll(picture: Bitmap): List<TextHit> {
+    val part = picture.width * 3 / 5
+    val far = picture.width - part
+    return read(picture, Box(0, 0, picture.width, picture.height), 2) +
+        listOf(0 to 0, far to 0, 0 to far, far to far).flatMap { (x, y) -> read(picture, Box(x, y, part, part), 4) }
 }
 
 /** Text turned by more degrees is not read where it is. */
