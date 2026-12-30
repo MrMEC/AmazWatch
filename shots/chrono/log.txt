@@ -1,0 +1,49 @@
+PASS app opens
+tapped Menu
+tapped Settings
+PASS Settings shows build 58
+PASS screen behind Settings is hidden from screen readers
+PASS system back closes Settings
+PASS gallery loads
+PASS tutorial text is gone
+gallery ['Gallery', 'Open source (69)', 'Community (241)', 'More', 'Add to Favorites', '11 weeks', 'novvember', 'Add to Favorites', 'Anicorn K452 Nemesis', 'novvember', 'Add to Favorites', 'Add to Favorites', 'AmazWatch', 'Search', 'Sort and layout', 'Menu', 'Gallery', 'Create', 'My Faces', 'Favorites']
+PASS no crash logged
+PASS app never froze
+ALL PASSED
+tapped Create
+tapped Choose image or GIF
+picker ['Photo taken on Dec 30, 2026, 2:43:45\u202fAM']
+PASS opens in crop
+tapped Detect parts
+PASS editor opens
+editor ['Face', 'Add', 'Layers', 'Font for whole face', 'As in picture', 'Chiron GoRound TC', 'TASA Orbiter', 'Leading zero', 'Always-on display', 'My face', 'Name on the watch', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+tapped Layers
+layers ['Face', 'Add', 'Layers', 'Opens Workout', 'Opens Heart rate', 'Move Second hand up', 'Move Second hand down', 'Second hand', 'Move Minute hand up', 'Move Minute hand down', 'Minute hand', 'Move Hour hand up', 'Move Hour hand down', 'Hour hand', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+layers-end ['Face', 'Add', 'Layers', 'Move Day of month up', 'Move Day of month down', 'Day of month', 'Move Weekday up', 'Move Weekday down', 'Weekday', 'Move Seconds up', 'Move Seconds down', 'Seconds', 'Move Digital time up', 'Move Digital time down', 'Digital time', 'Background', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+PASS Digital time was found
+PASS Seconds was found
+PASS Weekday was found
+PASS Day of month was found
+PASS Hour hand was found
+PASS Minute hand was found
+PASS Second hand was found
+PASS Opens Heart rate was found
+PASS Opens Workout was found
+tapped Face
+tapped Preview
+PASS preview opens
+preview ['Close sheet', 'Drag handle', 'Preview of the watch face', 'Tap an outlined area', 'Fast forward', 'Tap areas']
+selected ['Close', 'Weekday', 'Delete', 'Style', 'Position', 'Chiron GoRound TC', 'Overlock Bold', 'Averia Libre', 'Custom color', 'Match color and font', 'Use font for whole face', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+tapped Close
+heart ['Close', 'Opens Heart rate', 'Delete', 'Opens', 'Position', 'Heart rate', 'Activity', 'Workout', 'Workout history', 'Weather', 'Sleep', 'Stress', 'Blood oxygen', 'One-tap measuring', 'Breathing', 'Alarm', 'Timer', 'Stopwatch', 'World clock', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
+tapped Close
+tapped Build
+PASS watch face builds
+install ['Preview of the watch face', 'Fast forward', 'Tap areas', 'My face', 'Made by you', 'Edit', 'Install over Bluetooth', 'Connect your watch in Zepp first', 'Install with QR code', 'Install QR code', 'Back', 'AmazWatch', 'Menu']
+chrono 55782 ['assets/bg.png', 'assets/preview.png', 'assets/hand_hour.png', 'assets/hand_minute.png', 'assets/hand_second.png', 'assets/time_0.png', 'assets/time_1.png', 'assets/time_2.png', 'assets/time_3.png', 'assets/time_4.png', 'assets/time_5.png', 'assets/time_6.png', 'assets/time_7.png', 'assets/time_8.png', 'assets/time_9.png', 'assets/time_colon.png', 'assets/seconds_0.png', 'assets/seconds_1.png', 'assets/seconds_2.png', 'assets/seconds_3.png', 'assets/seconds_4.png', 'assets/seconds_5.png', 'assets/seconds_6.png', 'assets/seconds_7.png', 'assets/seconds_8.png', 'assets/seconds_9.png', 'assets/weekday_word_0.png', 'assets/weekday_word_1.png', 'assets/weekday_word_2.png', 'assets/weekday_word_3.png', 'assets/weekday_word_4.png', 'assets/weekday_word_5.png', 'assets/weekday_word_6.png', 'assets/day_0.png', 'assets/day_1.png', 'assets/day_2.png', 'assets/day_3.png', 'assets/day_4.png', 'assets/day_5.png', 'assets/day_6.png', 'assets/day_7.png', 'assets/day_8.png', 'assets/day_9.png', 'assets/target_1.png']
+tapped My Faces
+tapped My face
+PASS saved face opens
+tapped Edit
+PASS opens again
+reopened ['Face', 'Add', 'Layers', 'Font for whole face', 'As in picture', 'Chiron GoRound TC', 'TASA Orbiter', 'Leading zero', 'Always-on display', 'My face', 'Name on the watch', 'Back', 'Edit face', 'Preview', 'Build', 'Menu']
