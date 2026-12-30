@@ -59,6 +59,42 @@ object IconFinder {
         return solid(image, area, corner).filter { (icon, _) -> max(icon.w, icon.h) > area.w / 2 }.mapNotNull { (icon, cover) -> whatIs(icon, cover) }.minByOrNull { it.second }?.takeIf { it.second < SURE }?.first
     }
 
+    /** Areas that open the app that a button's icon stands for. A person or a shoe also stands beside a step count, but alone it starts a workout or shows the day's activity. */
+    fun buttons(image: RgbaImage, taken: List<Box>): List<TouchTarget> = alone(image, taken).filter { it.second < BUTTON }.sortedBy { it.second }.mapNotNull { (icon, _) ->
+        val app = when (icon.kind) {
+            IconKind.HEART -> WatchApp.HEART_RATE
+            IconKind.STEPS -> if (icon.box.h > icon.box.w) WatchApp.WORKOUT else WatchApp.ACTIVITY
+            IconKind.FLAME -> WatchApp.ACTIVITY
+            IconKind.WEATHER -> WatchApp.WEATHER
+            IconKind.CALENDAR -> WatchApp.CALENDAR
+            else -> return@mapNotNull null
+        }
+        val size = max(TouchTarget.MIN_SIZE, max(icon.box.w, icon.box.h) * 5 / 4)
+        app to Box((icon.box.centerX - size / 2).coerceIn(0, image.width - size), (icon.box.centerY - size / 2).coerceIn(0, image.height - size), size, size)
+    }.distinctBy { it.first }.mapIndexed { i, (app, box) -> TouchTarget("target_${i + 1}", box, app) }
+
+    /** Large icons that stand on their own, away from what is [taken], as on a button. */
+    internal fun alone(image: RgbaImage, taken: List<Box>): List<Pair<Icon, Double>> {
+        val w = image.width; val h = image.height
+        fun meet(a: Box, b: Box) = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+        return listOf<(Int) -> Boolean>({ maxOf(it.r, it.g, it.b) > 120 }, { minOf(it.r, it.g, it.b) < 120 }).flatMap { ink ->
+            val shapes = ClockFinder.shapes(w, h, 0) { ink(image[it % w, it / w]) }.filter { it.w < w / 4 && it.h < h / 4 }.map { Box(it.left, it.top, it.w, it.h) }
+            val near = { a: Box, b: Box -> meet(Box(a.x - 4, a.y - 4, a.w + 8, a.h + 8), b) }
+            val groups = mutableListOf<Box>()
+            for (shape in shapes) {
+                var all = shape
+                while (true) {
+                    val with = groups.filter { near(it, all) }.ifEmpty { null } ?: break
+                    groups -= with
+                    all = (with + all).let { l -> Box(l.minOf { it.x }, l.minOf { it.y }, l.maxOf { it.x + it.w } - l.minOf { it.x }, l.maxOf { it.y + it.h } - l.minOf { it.y }) }
+                }
+                groups += all
+            }
+            groups.filter { box -> max(box.w, box.h) in LARGE..w / 5 && min(box.w, box.h) > LARGE / 2 && hypot(box.centerX - w / 2.0, box.centerY - h / 2.0) < w / 2 * 0.85 && taken.none { meet(it, box) } }
+                .mapNotNull { box -> whatIs(image, box)?.let { (kind, distance) -> Icon(kind, box, false) to distance } }
+        }
+    }
+
     /** Shapes that are lighter or darker than all around them, whatever the background of the value is. */
     private fun solid(image: RgbaImage, area: Box, paper: Int): List<Pair<Box, (Int, Int) -> Double>> {
         val left = max(0, area.x); val top = max(0, area.y)
@@ -124,6 +160,9 @@ object IconFinder {
     }
 
     private const val INK = 70
+    /** Icons beside a value are smaller. */
+    private const val LARGE = 34
+    private const val BUTTON = 0.115
     private const val SIZE = 16
     private const val LIKE = 0.13
     /** For a shape that is only told apart by how light it is. */

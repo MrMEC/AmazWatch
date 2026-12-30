@@ -38,7 +38,34 @@ object HandDetector {
 
     private class Candidate(val angle: Double, val length: Int, val halfWidth: Int)
 
-    fun detect(image: RgbaImage, cx: Int, cy: Int, ignore: List<Box> = emptyList()): AnalogHands? {
+    fun detect(image: RgbaImage, cx: Int, cy: Int, ignore: List<Box> = emptyList()): AnalogHands? =
+        roughly(image, cx, cy, ignore)?.let { hands -> hands.copy(second = hands.second?.let { measured(image, hands, it) }) }
+
+    /** A thin hand with its own width, and all of its tail. Both are easily taken for more or less among what it crosses. */
+    private fun measured(image: RgbaImage, hands: AnalogHands, hand: HandPose): HandPose {
+        val cx = hands.centerX
+        val cy = hands.centerY
+        val reach = LATEST / 2..hand.length * 9 / 10
+        if (reach.isEmpty()) return hand
+        val line = reach.map { at(image, cx, cy, it.toDouble(), hand.angle) }.toIntArray()
+        val color = argbOf(255, median(line) { it.r }, median(line) { it.g }, median(line) { it.b })
+        if (line.count { colorDistance(it, color) < ALIKE } < line.size * 0.6) return hand
+        val x = sin(hand.angle * PI / 180)
+        val y = -cos(hand.angle * PI / 180)
+        fun beside(r: Int, aside: Double) = image.sample(cx + r * x - aside * y, cy + r * y + aside * x)
+        val widths = reach.flatMap { r -> listOf(-1, 1).map { way ->
+            val dial = colorDistance(beside(r, way * 8.0), color)
+            (1..16).map { it / 2.0 }.firstOrNull { colorDistance(beside(r, way * it), color) > dial / 2 } ?: 8.0
+        } }.sorted()
+        val half = ceil(widths[widths.size / 2]).toInt()
+        val alone = hands.all.none { it !== hand && angleGap(it.angle, hand.angle + 180) < 14 }
+        var tail = 0
+        var gap = 0
+        if (alone) for (r in 4..hand.length / 2) if (colorDistance(at(image, cx, cy, r.toDouble(), hand.angle + 180), color) < ALIKE) { tail = r; gap = 0 } else if (++gap > MAX_GAP) break
+        return hand.copy(halfWidth = min(hand.halfWidth, max(1, half)), tail = max(hand.tail, tail))
+    }
+
+    private fun roughly(image: RgbaImage, cx: Int, cy: Int, ignore: List<Box>): AnalogHands? {
         // A digital clock across the middle leaves no place for hands.
         if (ignore.any { max(it.w, it.h) > image.width * 0.3 && cx in it.x until it.x + it.w && cy in it.y until it.y + it.h }) return null
         // Hands stand out from the dial: they are light on a dark one. The other way round, the dial inside of an outline would pass for a hand.

@@ -11,7 +11,10 @@ import kotlin.math.min
  */
 object ClockFinder {
     /** [confidence] is low when there was no colon to go by. */
-    data class Found(val box: Box, val confidence: Float)
+    data class Found(val box: Box, val confidence: Float, /** Two more digits behind a second colon. */ val seconds: Box? = null)
+
+    /** What stands on both sides of a colon. */
+    private class Pair(val left: List<Shape>, val right: List<Shape>) { val box = around(left + right) }
 
     internal class Shape(val left: Int, val top: Int, val right: Int, val bottom: Int, val fill: Double) {
         val w get() = right - left + 1
@@ -33,10 +36,16 @@ object ClockFinder {
                 val shapes = shapes(image.width, image.height, gap) { (grey[it] > level) == light }
                 val found = withColon(shapes) ?: withoutColon(shapes, image.width) ?: continue
                 val now = best
-                if (now == null || found.confidence > now.confidence || (found.confidence == now.confidence && area(found.box) > area(now.box))) best = found
+                if (now == null || found.confidence > now.confidence || (found.confidence == now.confidence && isBetter(found, now))) best = found
             }
         }
         return best
+    }
+
+    /** The larger one, unless one of them only saw the minutes and seconds of the other. */
+    private fun isBetter(a: Found, b: Found): Boolean {
+        val same = a.box.x < b.box.x + b.box.w && b.box.x < a.box.x + a.box.w && a.box.y < b.box.y + b.box.h && b.box.y < a.box.y + a.box.h
+        return if (same && (a.seconds == null) != (b.seconds == null)) a.seconds != null else area(a.box) > area(b.box)
     }
 
     private fun area(box: Box) = box.w * box.h
@@ -44,7 +53,7 @@ object ClockFinder {
     private fun withColon(shapes: List<Shape>): Found? {
         val tall = shapes.filter { it.h >= MIN_HEIGHT && it.w <= it.h * 2.4 && it.fill > 0.12 }
         val dots = shapes.filter { it.h >= 2 && it.fill > 0.5 }
-        var best: Box? = null
+        val pairs = mutableListOf<Pair>()
         for (upper in dots) for (lower in dots) {
             if (lower.top <= upper.bottom) continue
             val size = max(upper.h, upper.w)
@@ -61,12 +70,14 @@ object ClockFinder {
                 val right = run(tall, next, upper.right, h, 1) ?: continue
                 val before = tall.filter { sameLine(it, next) && it.right < max(upper.right, lower.right) }.maxByOrNull { it.right } ?: continue
                 val left = run(tall, before, upper.left, h, -1) ?: continue
-                val box = around(left + right)
-                if (box.w < box.h * 1.1) continue
-                if (best == null || box.h > best.h || (box.h == best.h && box.x < best.x)) best = box
+                Pair(left, right).let { if (it.box.w >= it.box.h * 1.1) pairs += it }
             }
         }
-        return best?.let { Found(it, 0.95f) }
+        val best = pairs.minWithOrNull(compareBy({ -it.box.h }, { it.box.x })) ?: return null
+        // In 10:09:30 the minutes have a colon on both sides.
+        val clock = pairs.firstOrNull { it.right.size == 2 && it.right.toSet() == best.left.toSet() } ?: best
+        val seconds = pairs.firstOrNull { it.right.size == 2 && clock.right.size == 2 && it.left.toSet() == clock.right.toSet() }
+        return Found(clock.box, 0.95f, seconds?.let { around(it.right) })
     }
 
     /** One or two digits next to the colon, starting with [first]. Digits that touch count as two. */

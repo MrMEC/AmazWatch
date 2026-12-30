@@ -20,6 +20,7 @@ import dev.faceforge.core.FigureHandFinder
 import dev.faceforge.core.FontStyle
 import dev.faceforge.core.HandPicture
 import dev.faceforge.core.HandPose
+import dev.faceforge.core.IconFinder
 import dev.faceforge.core.ImageLayer
 import dev.faceforge.core.MagicWand
 import dev.faceforge.core.Mask
@@ -496,16 +497,17 @@ class FaceViewModel(application: Application) : AndroidViewModel(application) {
         val found = detector.detect(image)
         if (state.value.layout.backdrop?.isSource == true) return keepTexts(image, found)
         mutable.update { it.copy(busy = "Matching fonts") }
-        val (texts, meters) = withContext(Dispatchers.Default) {
+        val (texts, meters, buttons) = withContext(Dispatchers.Default) {
             val boxes = placesOf(found.texts)
             // Without bars the rest is still worth having.
             val meters = safely("bars", emptyList()) { FigureHandFinder.besideFigure(image, found.hands, MeterFinder.find(image, boxes, found.hands), boxes) }
             val texts = CurvedText.join(found.texts, found.curved, meters)
-            MeterLinker.link(meters, placed(safely("fonts", texts) { fonts.match(image, texts) }, found.captions), spec)
+            val linked = MeterLinker.link(meters, placed(safely("fonts", texts) { fonts.match(found.clear ?: image, texts) }, found.captions), spec)
+            Triple(linked.texts, linked.meters, safely("buttons", emptyList()) { if (found.hands?.all.orEmpty().any { it.cut != null }) emptyList() else IconFinder.buttons(found.clear ?: image, placesOf(linked.texts)) })
         }
         mutable.update {
             it.copy(
-                layout = it.layout.copy(texts = texts, hands = found.hands, meters = meters),
+                layout = it.layout.copy(texts = texts, hands = found.hands, meters = meters, targets = it.layout.targets.ifEmpty { buttons }),
                 selection = null,
                 message = when {
                     texts.isEmpty() && found.hands == null && meters.isEmpty() -> "Nothing found. Add parts by hand."
